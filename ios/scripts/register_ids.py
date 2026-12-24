@@ -10,8 +10,18 @@ import jwt
 API = "https://api.appstoreconnect.apple.com/v1/"
 IDS = [("com.baturin.dontletitdie", "Dont Let It Die", ["PUSH_NOTIFICATIONS"]), ("com.baturin.dontletitdie.widgets", "Dont Let It Die Widgets", [])]
 
+
+
+def pem(raw):
+    """The key as pasted into the secret: with or without its BEGIN/END lines, with real or escaped line breaks."""
+    body = raw.replace("\\n", "\n").replace("\r", "")
+    body = "".join(l.strip() for l in body.split("\n") if l.strip() and "PRIVATE KEY" not in l).replace(" ", "")
+    print(f"key: {len(body)} characters of base64, header {'present' if 'BEGIN' in raw else 'missing'}")
+    return "-----BEGIN PRIVATE KEY-----\n" + "\n".join(body[i:i + 64] for i in range(0, len(body), 64)) + "\n-----END PRIVATE KEY-----\n"
+
+
 token = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": int(time.time()), "exp": int(time.time()) + 900, "aud": "appstoreconnect-v1"},
-                   os.environ["ASC_PRIVATE_KEY"], algorithm="ES256", headers={"kid": os.environ["ASC_KEY_ID"]})
+                   pem(os.environ["ASC_PRIVATE_KEY"]), algorithm="ES256", headers={"kid": os.environ["ASC_KEY_ID"]})
 
 
 def call(method, path, body=None):
