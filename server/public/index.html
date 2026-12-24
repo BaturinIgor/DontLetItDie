@@ -6,8 +6,8 @@
 <meta property="og:image" content="/og.png"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/icon.png">
 <!-- After release: <meta name="apple-itunes-app" content="app-id=..."> and set APP_ID below. -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;900&display=swap"><style>
-:root{--sky:#ffd02e;--ink:#2b1206;--card:#fff6d6;--floor:#f2ad12;--digit:#fff0a8}
-body.worry{--sky:#ff9d5c;--card:#ffe9d6;--floor:#e8793a;--digit:#ffc79c}
+:root{--sky:#ffd02e;--ink:#2b1206;--card:#fff6d6;--floor:#f2ad12;--digit:#2b1206}
+body.worry{--sky:#ff9d5c;--card:#ffe9d6;--floor:#e8793a;--digit:#2b1206}
 body.sick{--sky:#c3bccb;--card:#eeeaf2;--floor:#a49bb0;--digit:#d3202f}
 body.dead{--sky:#1f1a22;--ink:#f6eef2;--card:#342c39;--floor:#120e14}
 *{box-sizing:border-box;min-width:0}html,body{height:100%}
@@ -26,18 +26,20 @@ h1{margin:0;font-size:34px;font-weight:900;line-height:1.05}p{margin:0}
 @keyframes breathe{50%{transform:scale(1.025,.97)}}@keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
 .f{display:none}body:not(.worry,.sick,.dead) .f.ok,.worry .f.wo,.sick .f.si,.dead .f.de{display:block}
 .age{font-size:19px;font-weight:700;margin-top:8px}#line{min-height:48px;margin:14px 0}
-.get{display:block;background:#e0263a;color:#fff;font-size:22px;font-weight:900;text-decoration:none;border-radius:28px;padding:22px 18px;box-shadow:0 7px 0 #2b0a10}
+.go{display:block;width:100%;border:0;cursor:pointer;font-family:inherit;background:#e0263a;color:#fff;font-size:22px;font-weight:900;border-radius:28px;padding:22px 18px;box-shadow:0 7px 0 #2b0a10}.go:active{transform:translateY(4px);box-shadow:0 3px 0 #2b0a10}.go:disabled{background:var(--card);color:var(--ink);box-shadow:none;cursor:default;font-size:18px}.dead .go{display:none}
+.get{display:block;margin-top:14px;font-weight:900;font-size:18px}
 .small{margin-top:20px;font-size:15px}a{color:inherit}a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}</style></head><body>
 <main><h1 id="name">Is it still alive?</h1><p class="age" id="age">One creature for the whole world</p>
 <div id="stage"><div id="sec" role="timer"></div><div id="pet" role="img" aria-label="The creature"><div id="who"><img class="f ok" src="/kevin/fine.webp" alt=""><img class="f wo" src="/kevin/low.webp" alt=""><img class="f si" src="/kevin/critical.webp" alt=""><img class="f de" src="/kevin/dead.webp" alt=""><i id="cell"><b id="juice"></b></i></div></div></div><div id="floor"></div>
 <p id="line" aria-live="polite">Looking...</p>
-<a class="get" id="get" href="/support">Coming soon to iPhone</a>
+<button class="go" id="go" type="button">Keep it alive</button>
+<a class="get" id="get" href="/support">The app is coming soon to iPhone</a>
 <p class="small"><a href="/privacy">Privacy</a> &nbsp; <a href="/terms">Terms</a> &nbsp; <a href="/support">Support</a></p></main>
 <script>{
 const APP_ID='';
 const $=i=>document.getElementById(i),B=document.body.classList,two=x=>String(x).padStart(2,'0');
-if(APP_ID){$('get').href='https://apps.apple.com/app/id'+APP_ID;$('get').textContent='Press the button yourself'}
+if(APP_ID){$('get').href='https://apps.apple.com/app/id'+APP_ID;$('get').textContent='Get the app and keep watch'}
 const names=new Intl.DisplayNames(['en'],{type:'region'});
 const who=c=>c&&/^[A-Z]{2}$/.test(c)&&c!=='XX'?'someone in '+names.of(c):'someone, somewhere';
 const span=ms=>{const s=ms/1000|0,p=(n,u)=>n+' '+u+(n===1?'':'s'),d=s/86400|0,h=s%86400/3600|0,m=s%3600/60|0;return d?p(d,'day')+', '+p(h,'hour'):h?p(h,'hour')+', '+p(m,'minute'):m?p(m,'minute'):p(s,'second')};
@@ -47,7 +49,21 @@ function draw(){if(!w)return;const now=Date.now()+shift,left=w.died?0:Math.max(0
 B.toggle('dead',!!w.died);B.toggle('worry',!w.died&&f<=.5&&f>.2);B.toggle('sick',!w.died&&f<=.2);
 $('name').textContent=w.died?w.name+' is dead':w.name+' is alive';$('age').textContent=(w.died?'Lived ':'Alive for ')+span((w.died||now)-w.born);
 $('juice').style.width=Math.max(5,Math.min(1,f)*88)+'%';$('sec').textContent=t;$('sec').classList.toggle('long',t.length>2);
-$('line').textContent=fail>2?"We can't reach it right now.":w.died?(w.last?'Last to press: '+who(w.last.country)+'. Everyone else assumed someone would.':'Nobody pressed. Not one of us.'):w.last?'Last saved by '+who(w.last.country)+'. If nobody presses in time, it dies.':'Nobody has pressed yet. If nobody does, it dies.'}
+$('go').textContent=$('go').disabled?$('go').textContent:'Keep '+w.name+' alive';$('line').textContent=said&&!w.died?said:fail>2?"We can't reach it right now.":w.died?(w.last?'Last to press: '+who(w.last.country)+'. Everyone else assumed someone would.':'Nobody pressed. Not one of us.'):w.last?'Last saved by '+who(w.last.country)+'. If nobody presses in time, it dies.':'Nobody has pressed yet. If nobody does, it dies.'}
 async function look(){if(!document.hidden)try{const r=await fetch('/v1/state');if(!r.ok)throw 0;w=await r.json();shift=w.now-Date.now();fail=0}catch{if(++fail>2&&!w)$('line').textContent="We can't reach it right now."}setTimeout(look,w&&!w.died&&w.deadline-Date.now()-shift<1e4?2000:5000)}
+// One press from the browser, so a link is enough to save him. The code in the link says who called.
+const store=(k,v)=>{try{if(v!==undefined)localStorage.setItem(k,v);return localStorage.getItem(k)}catch{return null}};
+const ref=new URLSearchParams(location.search).get('r');if(ref&&/^[a-z0-9]{4,16}$/.test(ref))store('r',ref);
+let said='',busy=false;
+const post=async(p,t,b)=>{const r=await fetch(p,{method:'POST',headers:{'content-type':'application/json',...(t?{authorization:'Bearer '+t}:{})},body:JSON.stringify(b||{})});return{status:r.status,...(await r.json().catch(()=>({})))}};
+function done(t){said=t;$('go').disabled=true;$('go').textContent='You did your part. Come back tomorrow.'}
+if(store('p')>Date.now()-72e6)done('');
+$('go').onclick=async()=>{if(busy||!w)return;busy=true;try{
+let t=store('t');if(!t){const j=await post('/v1/join');if(!j.token)throw 0;t=store('t',j.token)||j.token}
+let r=await post('/v1/press',t,{n:w.n,ref:store('r')||undefined,tz:-new Date().getTimezoneOffset()});
+if(r.status===401){store('t','');throw 0}
+if(r.status===200){store('p',''+Date.now());if(r.state)w=r.state,shift=w.now-Date.now();done('You saved '+w.name+' with '+span(r.left)+' left. The whole world thanks you, briefly.')}
+else if(r.status===429)done('You already pressed today. One press a day.');
+else if(r.status===409)said='';else throw 0}catch{said='That did not go through. Try again.'}busy=false;draw()};
 look();setInterval(draw,250);
 }</script></body></html>

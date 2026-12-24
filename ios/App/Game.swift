@@ -26,6 +26,8 @@ final class Game {
 
     /// The server's clock, so that a wrong clock on the phone changes nothing.
     var now: Double { Date().timeIntervalSince1970 * 1000 + shift }
+    /// The live page, with this person's code: a friend who presses through it counts as called by them.
+    var link: URL { me?.ref.flatMap { URL(string: "\(Server.base.absoluteString)/?r=\($0)") } ?? Server.base }
 
     func start() {
         guard loop == nil else { return }

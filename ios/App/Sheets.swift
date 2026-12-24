@@ -268,12 +268,12 @@ struct ShareView: View {
         Page(title: "Tell the world") {
             if let image {
                 image.resizable().scaledToFit().clipShape(.rect(cornerRadius: 24)).frame(maxHeight: 460).frame(maxWidth: .infinity).accessibilityLabel(Text("Story picture"))
-                ShareLink(item: image, message: Text(verbatim: Server.base.absoluteString), preview: SharePreview(Text(verbatim: "Don't Let It Die"), image: image)) {
+                ShareLink(item: image, message: Text(verbatim: game.link.absoluteString), preview: SharePreview(Text(verbatim: "Don't Let It Die"), image: image)) {
                     Text("Share the picture").font(.system(.title3, design: .rounded, weight: .black)).frame(maxWidth: .infinity)
                 }
                 .buttonStyle(Pill(fill: Look.coral, ink: Look.wine, height: 60))
                 .simultaneousGesture(TapGesture().onEnded { Track.log("story_share", ["dead": game.world?.isDead == true ? 1 : 0]) })
-                ShareLink(item: Server.base) { Text("Share the live page").frame(maxWidth: .infinity) }.buttonStyle(Pill(fill: Color(hex: 0xF2DFA0)))
+                ShareLink(item: game.link) { Text("Share the live page").frame(maxWidth: .infinity) }.buttonStyle(Pill(fill: Color(hex: 0xF2DFA0)))
             }
         }
         .task(id: game.world?.n) { // the world may arrive after the sheet

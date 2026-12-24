@@ -41,7 +41,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You tried. There are a few minutes left to bring it back."
+            "value": "The socket was right there. A few minutes are left to bring %@ back."
           }
         }
       }
@@ -86,6 +86,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "We can't show “%@” to the whole world. Pick another one, it's already paid for."
+          }
+        }
+      }
+    },
+    "push.friend.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your friend pressed"
+          }
+        }
+      }
+    },
+    "push.friend.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Someone you called just saved %1$@ with %3$@ seconds left. You get 3 leaves."
           }
         }
       }

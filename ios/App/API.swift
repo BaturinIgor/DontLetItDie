@@ -27,6 +27,9 @@ struct Me: Codable, Equatable {
     var best: Rank?
     var streak: Int
     var credits: Int
+    /// The code in this person's own link, and how many friends pressed through it.
+    var ref: String? = nil
+    var friends: Int? = nil
     /// Paid for and not used yet: the choice was lost before the purchase arrived.
     var owedName: Int? = nil
     var owedOutfit: Int? = nil

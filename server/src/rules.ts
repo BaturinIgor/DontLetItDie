@@ -126,3 +126,6 @@ export function headline(w: { name: string; n: number; now: number; died: number
   return { pose: f < 0.2 ? 'critical' : f < 0.5 ? 'low' : 'fine', title: `${w.name} has ${clock(left)} left.`, text: `One ${w.name} for the whole world. If nobody presses in time, he dies. ${where ? `Last press: ${where}.` : 'Nobody has pressed yet.'}` };
 }
 
+
+/** What calling a friend pays, and how many friends a day count. */
+export const INVITE_LEAVES = 3, INVITES_A_DAY = 10;

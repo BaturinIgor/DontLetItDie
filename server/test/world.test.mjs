@@ -378,3 +378,16 @@ test('a shared link says what is happening right now', async () => {
   const d = headline({ ...w, died: 1_000_000 - 120_000 });
   assert.equal(d.pose, 'dead'); assert.equal(d.title, 'Kevin #4 died 2 min 0 s ago.'); assert.match(d.text, /Brazil/);
 });
+
+test('a friend who presses through your link pays you once', async () => {
+  const a = await join(); await call('POST', '/v1/press', a, {});
+  const ref = (await me(a)).me.ref; assert.match(ref, /^[a-z0-9]{7}$/);
+  const before = (await me(a)).me.leaves;
+  const b = await join(); await call('POST', '/v1/press', b, { ref });
+  const after = await me(a);
+  assert.equal(after.me.leaves, before + 3); assert.equal(after.me.friends, 1); assert.ok(after.me.badges.some(x => x.key === 'recruiter'));
+  await wait(21 * HOUR); await call('POST', '/v1/press', b, { ref });
+  assert.equal((await me(a)).me.friends, 1);
+  await call('POST', '/v1/press', a, { ref });
+  assert.equal((await me(a)).me.friends, 1);
+});

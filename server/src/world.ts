@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { sendPush, verifyTransaction, type PushEnv } from './apple';
-import { badgesFor, DAY, DUTY_EVERY, DUTY_REST, EGGS, FREE_OUTFITS, freeOutfit, GOLDEN_LEAVES, HOLD, HOUR, isParty, isReal, LEAVES_PACK, LEAVES_PRODUCT, leavesFor, MIN, NAME_PRODUCT, NAMES, nextPoll, optionsFor, OUTFIT_PRODUCT, PAID_OUTFITS, PARTY_COUNTRIES, POLL_KINDS, POLL_LENGTH, type PollKind, PRESS_EVERY, REVIVE_PRODUCTS, REVIVE_WINDOW, NURSERY_BANK, NURSERY_BIRTH, nurseryAdd, rankFor, stageFor, validName, windowFor } from './rules';
+import { badgesFor, DAY, DUTY_EVERY, DUTY_REST, EGGS, FREE_OUTFITS, freeOutfit, GOLDEN_LEAVES, HOLD, HOUR, isParty, isReal, LEAVES_PACK, LEAVES_PRODUCT, leavesFor, MIN, NAME_PRODUCT, NAMES, nextPoll, optionsFor, OUTFIT_PRODUCT, PAID_OUTFITS, PARTY_COUNTRIES, POLL_KINDS, POLL_LENGTH, type PollKind, PRESS_EVERY, REVIVE_PRODUCTS, REVIVE_WINDOW, NURSERY_BANK, NURSERY_BIRTH, nurseryAdd, rankFor, stageFor, validName, windowFor, INVITE_LEAVES, INVITES_A_DAY } from './rules';
 
 export interface Env extends PushEnv {
   WORLD: DurableObjectNamespace<World>;
@@ -38,6 +38,10 @@ export class World extends DurableObject<Env> {
       CREATE TABLE IF NOT EXISTS badge_count(key TEXT PRIMARY KEY, c INTEGER) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS held(n INTEGER, user TEXT, died INTEGER, PRIMARY KEY(n, user, died));
       CREATE TABLE IF NOT EXISTS tx(id TEXT PRIMARY KEY, user TEXT, product TEXT, at INTEGER);
+      CREATE TABLE IF NOT EXISTS invite(friend TEXT PRIMARY KEY, user TEXT, at INTEGER) WITHOUT ROWID;
+      CREATE INDEX IF NOT EXISTS invite_user ON invite(user, at);
+      CREATE TABLE IF NOT EXISTS ref(code TEXT PRIMARY KEY, user TEXT) WITHOUT ROWID;
+      CREATE INDEX IF NOT EXISTS ref_user ON ref(user);
       CREATE TABLE IF NOT EXISTS life(id INTEGER PRIMARY KEY, user TEXT, tier INTEGER, full INTEGER);
       CREATE TABLE IF NOT EXISTS owed(id INTEGER PRIMARY KEY, user TEXT, product TEXT);
       CREATE TABLE IF NOT EXISTS name(id INTEGER PRIMARY KEY, user TEXT, name TEXT, status TEXT, at INTEGER);
@@ -223,6 +227,25 @@ export class World extends DurableObject<Env> {
       feed: this.all(`SELECT id, country, at, left, kind FROM press WHERE n=? ORDER BY id DESC LIMIT 8`, c.n),
     };
   }
+  /** The short code in a person's own link. Whoever presses for the first time through it counts as their friend. */
+  private ref(user: string) {
+    const have = this.one<{ code: string }>(`SELECT code FROM ref WHERE user=?`, user);
+    if (have) return have.code;
+    const code = [...crypto.getRandomValues(new Uint8Array(7))].map(b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
+    this.sql.exec(`INSERT INTO ref VALUES(?,?)`, code, user);
+    return code;
+  }
+  /** A friend's first press pays the one who called them: leaves, a badge and word of it. Capped per day, so farming accounts is not worth it. */
+  private invited(code: unknown, friend: string, country: string, left: number, name: string) {
+    if (typeof code !== 'string' || code.length > 16) return;
+    const by = this.one<{ user: string }>(`SELECT user FROM ref WHERE code=?`, code)?.user, now = this.now();
+    if (!by || by === friend || !this.one(`SELECT 1 FROM user WHERE id=?`, by)) return;
+    if (this.one<{ c: number }>(`SELECT COUNT(*) c FROM invite WHERE user=? AND at > ?`, by, now - DAY)!.c >= INVITES_A_DAY) return;
+    this.sql.exec(`INSERT OR IGNORE INTO invite VALUES(?,?,?)`, friend, by, now);
+    this.leaves(by, INVITE_LEAVES);
+    this.award(by, ['recruiter']);
+    this.queue(by, 'friend', [name, country, String(Math.max(1, Math.round(left / 1000)))], now + HOUR);
+  }
   private tier(c: Creature) { return Math.min(c.revived, REVIVE_PRODUCTS.length - 1); }
   private product(c: Creature) { return REVIVE_PRODUCTS[this.tier(c)]; }
   /** Lives the person could use right now, or all they keep while it is alive. */
@@ -244,7 +267,7 @@ export class World extends DurableObject<Env> {
     return {
       nextPress: u.last_press + PRESS_EVERY, canPress: now >= u.last_press + PRESS_EVERY || (duty && !!u.duty_press),
       dutyUntil: duty ? u.duty_until : null, dutyDone: duty && !u.duty_press,
-      saves: u.saves, best: u.best === null ? null : rankFor(u.best), streak: now - u.last_press < 2 * DAY ? u.streak : 0, credits: this.lives(u.id), owedName: this.owed(u.id, NAME_PRODUCT), owedOutfit: this.owed(u.id, OUTFIT_PRODUCT), names, leaves: this.leaves(u.id),
+      saves: u.saves, best: u.best === null ? null : rankFor(u.best), streak: now - u.last_press < 2 * DAY ? u.streak : 0, ref: this.ref(u.id), friends: this.one<{ c: number }>(`SELECT COUNT(*) c FROM invite WHERE user=?`, u.id)!.c, credits: this.lives(u.id), owedName: this.owed(u.id, NAME_PRODUCT), owedOutfit: this.owed(u.id, OUTFIT_PRODUCT), names, leaves: this.leaves(u.id),
       cards: this.one<{ c: number }>(`SELECT COUNT(*) c FROM card WHERE user=?`, u.id)!.c, place: this.place(u.country, now), voted: this.one<{ choice: string }>(`SELECT choice FROM vote WHERE poll=? AND user=?`, this.poll()?.id ?? 0, u.id)?.choice ?? null,
       badges: this.all(`SELECT key, at FROM badge WHERE user=? ORDER BY at DESC`, u.id),
       shares: Object.fromEntries(this.all<{ key: string; c: number }>(`SELECT * FROM badge_count`).map(b => [b.key, Math.min(1, b.c / pressers)])),
@@ -308,7 +331,8 @@ export class World extends DurableObject<Env> {
         if (fresh().saves > 0) this.sql.exec(`UPDATE meta SET v=v-1 WHERE k='pressers'`);
         this.sql.exec(`UPDATE edition SET last=NULL WHERE n IN (SELECT n FROM card WHERE user=?) AND last=?`, id, id);
         for (const t of ['press', 'tx', 'name', 'wear', 'golden']) this.sql.exec(`UPDATE ${t} SET user=NULL WHERE user=?`, id);
-        for (const t of ['held', 'outbox', 'badge', 'leaf', 'vote', 'card', 'life', 'owed']) this.sql.exec(`DELETE FROM ${t} WHERE user=?`, id);
+        this.sql.exec(`DELETE FROM invite WHERE friend=? OR user=?`, id, id);
+        for (const t of ['held', 'outbox', 'badge', 'leaf', 'vote', 'card', 'life', 'owed', 'ref']) this.sql.exec(`DELETE FROM ${t} WHERE user=?`, id);
         this.sql.exec(`DELETE FROM user WHERE id=?`, id);
         return ok({});
       case 'POST /v1/push': {
@@ -328,7 +352,7 @@ export class World extends DurableObject<Env> {
         const left = c.deadline - now, frac = left / c.win;
         if (daily) this.sql.exec(`UPDATE user SET streak=CASE WHEN ? - last_press < ? THEN streak+1 ELSE 1 END, last_press=? WHERE id=?`, now, 2 * DAY, now, id);
         const duty = u.duty_until > now && !!u.duty_press, firstOfCreature = c.saves === 0, stage = stageFor(now - c.born);
-        if (u.saves === 0) this.sql.exec(`INSERT INTO meta VALUES('pressers',1) ON CONFLICT(k) DO UPDATE SET v=v+1`);
+        if (u.saves === 0) { this.sql.exec(`INSERT INTO meta VALUES('pressers',1) ON CONFLICT(k) DO UPDATE SET v=v+1`); this.invited(b?.ref, id, country, left, c.name); }
         if (u.duty_until > now) this.sql.exec(`UPDATE user SET duty_press=0 WHERE id=?`, id);
         this.sql.exec(`UPDATE user SET saves=saves+1, best=MIN(COALESCE(best,1), ?), country=? WHERE id=?`, frac, country, id);
         this.reset(c, id, country, left, frac, 'press');

@@ -19,7 +19,7 @@ enum Tier: Int, CaseIterable, Identifiable {
 /// The server decides who earned what. This is only how it looks and reads.
 enum Badge: String, CaseIterable, Identifiable {
     case first, streak3, duty, witness
-    case streak7, coldblood, three, week, night, needless, newborn
+    case streak7, coldblood, three, week, night, needless, newborn, recruiter
     case legend, streak30, necro, month, lastone, golden
     case second, streak100, hundred, thirteen
     // Easter eggs
@@ -29,7 +29,7 @@ enum Badge: String, CaseIterable, Identifiable {
     var tier: Tier {
         switch self {
         case .first, .streak3, .duty, .witness: .common
-        case .streak7, .coldblood, .three, .week, .night, .needless, .newborn, .poke, .dizzy: .rare
+        case .streak7, .coldblood, .three, .week, .night, .needless, .newborn, .recruiter, .poke, .dizzy: .rare
         case .legend, .streak30, .necro, .month, .lastone, .golden, .upside, .respect: .legendary
         case .second, .streak100, .hundred, .thirteen, .sos, .party: .mythic
         }
@@ -53,6 +53,7 @@ enum Badge: String, CaseIterable, Identifiable {
         case .legend: String(localized: "Legend")
         case .streak30: String(localized: "No life of my own")
         case .necro: String(localized: "Necromancer")
+        case .recruiter: String(localized: "Recruiter")
         case .month: String(localized: "Moustache club")
         case .lastone: String(localized: "It was not enough")
         case .golden: String(localized: "Golden touch")
@@ -85,6 +86,7 @@ enum Badge: String, CaseIterable, Identifiable {
         case .legend: String(localized: "Press with almost no time left.")
         case .streak30: String(localized: "Press 30 days in a row.")
         case .necro: String(localized: "Bring one back to life.")
+        case .recruiter: String(localized: "Call for help, and have a friend press for the first time.")
         case .month: String(localized: "Save one that is over a month old.")
         case .lastone: String(localized: "You were the last to press. It died anyway.")
         case .golden: String(localized: "Catch the golden moment of the day.")
@@ -117,6 +119,7 @@ enum Badge: String, CaseIterable, Identifiable {
         case .legend: "bolt.fill"
         case .streak30: "flame.fill"
         case .necro: "wand.and.stars"
+        case .recruiter: "person.2.fill"
         case .month: "mustache.fill"
         case .lastone: "heart.slash.fill"
         case .golden: "sparkles"
