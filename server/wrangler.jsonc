@@ -6,6 +6,6 @@
   "durable_objects": { "bindings": [{ "name": "WORLD", "class_name": "World" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["World"] }],
   "ratelimits": [{ "name": "JOIN_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }],
-  "vars": { "BUNDLE_ID": "com.baturin.dontletitdie", "TEAM_ID": "46V47ZSX5V" }
+  "vars": { "BUNDLE_ID": "com.baturin.dontletitdie", "TEAM_ID": "46V47ZSX5V", "NURSERY": "40" }
   // Secrets (wrangler secret put): ADMIN_KEY, APNS_KEY_ID, APNS_KEY
 }

@@ -1,10 +1,10 @@
 import { DurableObject } from 'cloudflare:workers';
 import { sendPush, verifyTransaction, type PushEnv } from './apple';
-import { badgesFor, DAY, DUTY_EVERY, DUTY_REST, EGGS, FREE_OUTFITS, freeOutfit, GOLDEN_LEAVES, HOLD, HOUR, isParty, isReal, LEAVES_PACK, LEAVES_PRODUCT, leavesFor, MIN, NAME_PRODUCT, NAMES, nextPoll, optionsFor, OUTFIT_PRODUCT, PAID_OUTFITS, PARTY_COUNTRIES, POLL_KINDS, POLL_LENGTH, type PollKind, PRESS_EVERY, REVIVE_PRODUCTS, REVIVE_WINDOW, rankFor, stageFor, validName, windowFor } from './rules';
+import { badgesFor, DAY, DUTY_EVERY, DUTY_REST, EGGS, FREE_OUTFITS, freeOutfit, GOLDEN_LEAVES, HOLD, HOUR, isParty, isReal, LEAVES_PACK, LEAVES_PRODUCT, leavesFor, MIN, NAME_PRODUCT, NAMES, nextPoll, optionsFor, OUTFIT_PRODUCT, PAID_OUTFITS, PARTY_COUNTRIES, POLL_KINDS, POLL_LENGTH, type PollKind, PRESS_EVERY, REVIVE_PRODUCTS, REVIVE_WINDOW, NURSERY_BANK, NURSERY_BIRTH, nurseryAdd, rankFor, stageFor, validName, windowFor } from './rules';
 
 export interface Env extends PushEnv {
   WORLD: DurableObjectNamespace<World>;
-  ADMIN_KEY?: string; TEST_CLOCK?: string; ROOT_SHA256?: string;
+  ADMIN_KEY?: string; TEST_CLOCK?: string; ROOT_SHA256?: string; NURSERY?: string;
   JOIN_LIMIT?: { limit(o: { key: string }): Promise<{ success: boolean }> };
 }
 type Creature = { n: number; name: string; born: number; died: number | null; saves: number; revived: number; last_country: string | null; last_at: number | null; last_left: number | null; win: number; deadline: number; revive_until: number | null; hold_by: string | null; hold_until: number | null };
@@ -64,6 +64,9 @@ export class World extends DurableObject<Env> {
     return this.counted.c;
   }
 
+  /** Whether so few people play that the creature is in the nursery (see rules). Off unless NURSERY is set. */
+  private nursery(now: number) { const n = Number(this.env.NURSERY ?? 0); return n > 0 && this.players(now) < n; }
+
   private hatch(at: number) {
     const last = this.one<{ n: number; name: string }>(`SELECT n, name FROM creature ORDER BY n DESC LIMIT 1`);
     const paid = this.one<{ id: number; name: string; user: string | null }>(`SELECT * FROM name WHERE status='approved' ORDER BY user IS NULL, id LIMIT 1`);
@@ -71,7 +74,7 @@ export class World extends DurableObject<Env> {
     if (paid) this.sql.exec(`UPDATE name SET status='used' WHERE id=?`, paid.id);
     if (!name) name = last ? NAMES.filter(x => x !== last.name)[Math.floor(Math.random() * (NAMES.length - 1))] : NAMES[0];
     if (paid?.user) this.queue(paid.user, 'named', [name], at + DAY);
-    const win = windowFor(this.players(at));
+    const win = this.nursery(at) ? NURSERY_BIRTH : windowFor(this.players(at));
     this.sql.exec(`INSERT INTO creature(n, name, born, win, deadline) VALUES(?,?,?,?,?)`, (last?.n ?? 0) + 1, name, at, win, at + win);
   }
 
@@ -429,7 +432,10 @@ export class World extends DurableObject<Env> {
     const now = this.now();
     this.sql.exec(`INSERT INTO press(n, user, at, left, frac, country, kind) VALUES(?,?,?,?,?,?,?)`, c.n, user, now, left, frac, country, kind);
     if (kind === 'press') this.sql.exec(`INSERT INTO meta VALUES('total',1) ON CONFLICT(k) DO UPDATE SET v=v+1`);
-    const win = Math.round(windowFor(this.players(now)) / (this.danger(now) ? 2 : 1));
+    const half = this.danger(now) ? 2 : 1;
+    const win = this.nursery(now)
+      ? Math.min(NURSERY_BANK, Math.max(c.deadline, now) - now + Math.round(nurseryAdd(this.players(now)) / half))
+      : Math.round(windowFor(this.players(now)) / half);
     this.sql.exec(`UPDATE creature SET saves=saves+1, last_country=?, last_at=?, last_left=?, win=?, deadline=? WHERE n=?`, country, now, left, win, now + win, c.n);
   }
 

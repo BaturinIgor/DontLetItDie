@@ -318,3 +318,19 @@ test('strangers get nothing, and leaving removes the account', async () => {
   assert.equal((await me(t)).status, 401);
   assert.equal((await call('GET', '/v1/state')).saves, 1);
 });
+
+test('in the nursery a creature is born with a day, presses add up, and the bank stops at a week', async () => {
+  await mf.dispose(); mf = new Miniflare({ ...options, bindings: { ...options.bindings, NURSERY: '40' } });
+  const a = await join(), b = await join();
+  let s = (await call('GET', '/v1/state')).window;
+  assert.equal(s, DAY);
+  await wait(HOUR);
+  const first = (await press(a)).state;
+  assert.ok(Math.abs(first.deadline - first.now - (23 * HOUR + rules.nurseryAdd(1))) < 5000); // what was left, plus the share of the one player there is
+  const second = (await press(b)).state;
+  assert.ok(second.deadline > first.deadline);
+  for (let i = 0; i < 12; i++) { await wait(21 * HOUR); await press(a); await press(b); }
+  const late = (await call('GET', '/v1/state'));
+  assert.ok(late.died === null && late.deadline - late.now <= 7 * DAY);
+  assert.equal(rules.nurseryAdd(1000), HOUR);
+});

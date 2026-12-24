@@ -29,6 +29,16 @@ export function windowFor(playersPerDay: number): number {
   return Math.round(Math.min(6 * HOUR, Math.max(MIN, (Math.log(5 * n) * DAY) / n)));
 }
 
+/**
+ * The nursery: while fewer people than this press in a day, the creature is not reset to a short timer.
+ * It is born with a day in hand, every press adds time on top of what is left, and it can bank up to a week.
+ * Each press adds 36 hours shared between the day's players, so a handful of people who each press daily keep it alive.
+ */
+export const NURSERY_BIRTH = DAY, NURSERY_BANK = 7 * DAY;
+export function nurseryAdd(playersPerDay: number): number {
+  return Math.round(Math.min(36 * HOUR, Math.max(HOUR, (36 * HOUR) / Math.max(1, playersPerDay))));
+}
+
 export type Rank = 'overprotective' | 'responsible' | 'calm' | 'coldblood' | 'legend';
 export function rankFor(fractionLeft: number): Rank {
   if (fractionLeft > 0.75) return 'overprotective';
