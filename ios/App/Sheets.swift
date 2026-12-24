@@ -1,6 +1,6 @@
 import SwiftUI
 
-private struct Page<Content: View>: View {
+struct Page<Content: View>: View {
     var title: LocalizedStringKey
     @ViewBuilder var content: Content
     @Environment(\.dismiss) private var dismiss
@@ -105,6 +105,7 @@ struct YardView: View {
     var open: (Sheet) -> Void
     @Environment(Game.self) private var game
     @State private var graves: [Grave]?
+    @State private var flowers: Set<Int> = []
     @State private var failed = false
 
     var body: some View {
@@ -115,12 +116,15 @@ struct YardView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(alignment: .firstTextBaseline) {
                             Text(verbatim: "\(g.name) #\(g.n)").font(.system(.headline, design: .rounded, weight: .heavy))
+                            if flowers.contains(g.n) { Image(systemName: "camera.macro").foregroundStyle(Look.red).transition(.scale).accessibilityLabel(Text("A flower")) }
                             Spacer()
                             Text(verbatim: Say.span(g.died - g.born)).multilineTextAlignment(.trailing)
                         }
                         epitaph(g).font(.system(.subheadline, design: .rounded))
                     }
                     .accessibilityElement(children: .combine)
+                    .contentShape(.rect)
+                    .onLongPressGesture { withAnimation(.spring) { _ = flowers.insert(g.n) }; game.found(.respect) }
                     Divider().overlay(Color(hex: 0xD9C27A))
                 }
             } else if failed {
@@ -179,15 +183,36 @@ struct AboutView: View {
 struct StoryCard: View {
     var world: World
     var result: (left: Double, rank: Rank)?
+    var badge: Badge?
+    var share: Double?
 
     var body: some View {
-        let dead = world.isDead
+        if let badge { medal(badge) } else { creature }
+    }
+
+    private func medal(_ b: Badge) -> some View {
         VStack(alignment: .leading, spacing: 14) {
+            Text(verbatim: b.title).font(.system(size: 50, weight: .black, design: .rounded)).minimumScaleFactor(0.5)
+            Text(verbatim: b.secret ? String(localized: "Secret badge. I am not telling you how.") : b.how).font(.system(size: 20, weight: .bold, design: .rounded))
+            Medal(badge: b, size: 220).frame(maxWidth: .infinity, maxHeight: .infinity)
+            Text(verbatim: [b.tier.title, rarity(share)].compactMap { $0 }.joined(separator: ". ")).font(.system(size: 20, weight: .bold, design: .rounded))
+            Text(verbatim: "Don't Let It Die").font(.system(size: 19, weight: .black, design: .rounded))
+        }
+        .padding(.horizontal, 28).padding(.vertical, 56)
+        .frame(width: 360, height: 640)
+        .foregroundStyle(Look.wine)
+        .background(Look.paper)
+        .environment(\.dynamicTypeSize, .large)
+    }
+
+    private var creature: some View {
+        let dead = world.isDead
+        return VStack(alignment: .leading, spacing: 14) {
             Group {
                 if dead { Text("\(world.name) is dead.") } else if let r = result { Text("I saved \(world.name) with \(Say.countdown(r.left)) left.") } else { Text("\(world.name) is alive. For now.") }
             }
             .font(.system(size: 46, weight: .black, design: .rounded)).minimumScaleFactor(0.5).fixedSize(horizontal: false, vertical: true)
-            Creature(mood: dead ? .dead : result.map { $0.rank == .legend || $0.rank == .coldblood ? .sick : .happy } ?? .happy, stage: world.stage).frame(maxWidth: .infinity, maxHeight: .infinity)
+            Creature(mood: dead ? .dead : result.map { $0.rank == .legend || $0.rank == .coldblood ? .sick : .happy } ?? .happy, stage: world.stage, party: world.party).frame(maxWidth: .infinity, maxHeight: .infinity)
             Group {
                 if dead { Text("Lived \(Say.span(world.age(at: 0))). The last person who cared: \(Say.someone(world.last?.country)).") }
                 else if let r = result { Text("My rank: \(r.rank.title). What is yours?") }
@@ -205,6 +230,7 @@ struct StoryCard: View {
 }
 
 struct ShareView: View {
+    var badge: Badge?
     @Environment(Game.self) private var game
     @State private var image: Image?
 
@@ -221,7 +247,7 @@ struct ShareView: View {
         }
         .task {
             guard image == nil, let w = game.world else { return }
-            let r = ImageRenderer(content: StoryCard(world: w, result: game.result))
+            let r = ImageRenderer(content: StoryCard(world: w, result: game.result, badge: badge, share: badge.flatMap { game.me?.shares[$0.rawValue] }))
             r.scale = 3
             image = r.uiImage.map { Image(uiImage: $0) }
         }

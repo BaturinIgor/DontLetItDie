@@ -33,6 +33,29 @@ export function stageFor(age: number): number {
   return [DAY, 7 * DAY, 30 * DAY, 100 * DAY].filter(x => age >= x).length;
 }
 
+/** What one press earns. The texts and rarities live in the app, the decision lives here. */
+export function badgesFor(p: { left: number; frac: number; streak: number; stage: number; firstOfCreature: boolean; creatures: number; duty: boolean; localHour: number | null }): string[] {
+  const out = ['first'];
+  const add = (yes: boolean, key: string) => { if (yes) out.push(key); };
+  add(p.streak >= 3, 'streak3'); add(p.streak >= 7, 'streak7'); add(p.streak >= 30, 'streak30'); add(p.streak >= 100, 'streak100');
+  add(p.duty, 'duty'); add(p.creatures >= 3, 'three');
+  add(p.stage >= 2, 'week'); add(p.stage >= 3, 'month'); add(p.stage >= 4, 'hundred');
+  const rank = rankFor(p.frac);
+  add(rank === 'coldblood' || rank === 'legend', 'coldblood'); add(rank === 'legend', 'legend'); add(p.left < 1000, 'second');
+  add(p.frac > 0.99, 'needless'); add(Math.ceil(p.left / 1000) === 13, 'thirteen'); add(p.firstOfCreature, 'newborn');
+  add(p.localHour !== null && p.localHour >= 2 && p.localHour < 5, 'night');
+  return out;
+}
+
+/** Easter eggs that happen on the phone. The server takes the app's word for these. */
+export const EGGS = ['poke', 'dizzy', 'upside', 'respect', 'sos'];
+/** Presses from this many different countries in a row put a party hat on the creature, for everyone. */
+export const PARTY_COUNTRIES = 7;
+export function isParty(countries: (string | null)[]): boolean {
+  const real = countries.filter(c => c && c !== 'XX' && c !== 'T1');
+  return real.length === PARTY_COUNTRIES && new Set(real).size === PARTY_COUNTRIES;
+}
+
 export const NAMES = ['Kevin', 'Brenda', 'Gordon', 'Mr. Soup', 'Dumpling', 'Greg', 'Beans', 'Tiny Steve', 'Pudding', 'Doris', 'Gary', 'Lord Potato', 'Susan', 'Nugget', 'Barry', 'Pickle', 'Linda', 'Waffles', 'Todd', 'Turnip'];
 
 /** First filter only. A person still approves every paid name before the world sees it. */

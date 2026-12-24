@@ -4,7 +4,7 @@ import XCTest
 @MainActor
 final class GameTests: XCTestCase {
     func testReadsTheServersAnswer() throws {
-        let json = #"{"state":{"now":1000,"n":1,"name":"Kevin","born":0,"died":null,"stage":0,"window":60000,"deadline":31000,"saves":1,"revived":0,"players":1,"last":{"country":"NO","at":900,"left":5},"revive":null,"feed":[{"id":1,"country":"NO","at":900,"left":5,"kind":"press"}]},"me":{"nextPress":5,"canPress":false,"dutyUntil":null,"dutyDone":false,"saves":1,"best":"legend","streak":1,"credits":0,"names":[]},"left":5,"rank":"legend"}"#
+        let json = #"{"state":{"now":1000,"n":1,"name":"Kevin","born":0,"died":null,"stage":0,"window":60000,"deadline":31000,"saves":1,"revived":0,"players":1,"party":false,"last":{"country":"NO","at":900,"left":5},"revive":null,"feed":[{"id":1,"country":"NO","at":900,"left":5,"kind":"press"}]},"me":{"nextPress":5,"canPress":false,"dutyUntil":null,"dutyDone":false,"saves":1,"best":"legend","streak":1,"credits":0,"names":[],"badges":[{"key":"first","at":1}],"shares":{"first":0.5}},"left":5,"rank":"legend"}"#
         let r = try JSONDecoder().decode(Reply.self, from: Data(json.utf8))
         XCTAssertEqual(r.rank, .legend)
         XCTAssertEqual(r.state.left(at: 1000), 30_000)
@@ -38,6 +38,27 @@ final class GameTests: XCTestCase {
         XCTAssertNotNil(g.notice)
         XCTAssertNotNil(g.world)
         XCTAssertFalse(g.offline)
+    }
+
+    func testNewBadgeIsAnnouncedOnce() async {
+        let api = DemoAPI(scene: "sick"), g = Game(api: api)
+        UserDefaults.standard.removeObject(forKey: "seenBadges")
+        await g.refresh()
+        XCTAssertEqual(g.news, [], "Badges from before are not news")
+        await g.press()
+        XCTAssertEqual(g.news, [.legend])
+        g.newsShown()
+        await g.refresh()
+        XCTAssertEqual(g.news, [])
+    }
+
+    func testMorse() async {
+        let g = Game(api: DemoAPI(scene: "alive"))
+        await g.refresh()
+        let e = Eggs(game: g)
+        var t = Date()
+        for long in [false, false, false, true, true, true, false, false, false] { t += 0.6; e.touch(seconds: long ? 0.6 : 0.1, at: t) }
+        XCTAssertEqual(e.says, "Help is on the way.")
     }
 
     func testUnknownCountryIsNotNamed() {

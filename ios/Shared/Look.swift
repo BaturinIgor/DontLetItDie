@@ -27,6 +27,8 @@ struct Creature: View {
     var mood: Mood
     var stage: Int
     var shadow = true
+    var party = false
+    var dizzy = false
 
     var body: some View {
         Canvas { c, size in
@@ -95,7 +97,12 @@ struct Creature: View {
             m.addCurve(to: pt(204, 168), control1: pt(162, 194), control2: pt(196, 194)); m.addCurve(to: pt(150, 168), control1: pt(188, 180), control2: pt(166, 152))
             c.fill(m, with: .color(Color(hex: 0x4A1D12)))
         }
-        if stage >= 4 { // a hundred days: royalty
+        if party, mood != .dead {
+            var h = Path(); h.move(to: pt(104, 78)); h.addLine(to: pt(150, -4)); h.addLine(to: pt(196, 78)); h.addQuadCurve(to: pt(104, 78), control: pt(150, 62))
+            c.fill(h, with: .linearGradient(Gradient(colors: [Color(hex: 0x4DB6FF), Color(hex: 0x1763C6)]), startPoint: pt(110, 0), endPoint: pt(196, 80)))
+            for (x, y, r) in [(150.0, 30.0, 6.0), (132, 54, 7), (168, 56, 7)] { dot(&c, x, y, r, Color(hex: 0xFFE27A)) }
+            dot(&c, 150, 0, 11, .white)
+        } else if stage >= 4 { // a hundred days: royalty
             var k = Path()
             k.move(to: pt(100, 74)); k.addLine(to: pt(88, 18)); k.addLine(to: pt(122, 42)); k.addLine(to: pt(150, 4)); k.addLine(to: pt(178, 42)); k.addLine(to: pt(212, 18)); k.addLine(to: pt(200, 74))
             k.addCurve(to: pt(100, 74), control1: pt(172, 60), control2: pt(128, 60))
@@ -105,6 +112,17 @@ struct Creature: View {
     }
 
     private func face(_ c: inout GraphicsContext, _ ink: Color) {
+        if dizzy, mood != .dead {
+            for x in [108.0, 192.0] {
+                dot(&c, x, 140, 26, .white)
+                line(&c, ink, 5) { p in
+                    p.move(to: pt(x, 140))
+                    for i in 1...44 { let a = Double(i) * 0.32, r = Double(i) * 0.45; p.addLine(to: pt(x + r * cos(a), 140 + r * sin(a))) }
+                }
+            }
+            line(&c, ink, 8) { $0.move(to: pt(124, 192)); $0.addQuadCurve(to: pt(150, 192), control: pt(137, 176)); $0.addQuadCurve(to: pt(176, 192), control: pt(163, 208)) }
+            return
+        }
         switch mood {
         case .happy:
             for (x, px) in [(108.0, 112.0), (192.0, 188.0)] { dot(&c, x, 138, 21, .white); dot(&c, px, 140, 12, ink); dot(&c, px + 4, 135, 4, .white) }

@@ -12,7 +12,7 @@ export default {
     const url = new URL(req.url), { method } = req;
     if (!/^\/(v1|admin)\//.test(url.pathname)) return json({ error: 'not found' }, 404);
     const world = env.WORLD.get(env.WORLD.idFromName('earth'));
-    const country = String(req.cf?.country ?? 'XX'), auth = req.headers.get('authorization');
+    const country = (env.TEST_CLOCK === '1' && req.headers.get('x-country')) || String(req.cf?.country ?? 'XX'), auth = req.headers.get('authorization');
 
     if (method === 'GET' && (url.pathname === '/v1/state' || url.pathname === '/v1/graves')) {
       const key = url.pathname + (url.searchParams.get('before') ?? '');

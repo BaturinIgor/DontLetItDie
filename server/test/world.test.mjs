@@ -147,6 +147,51 @@ test('a paid name waits for approval, then the next one gets it', async () => {
   assert.equal((await me(t)).state.name, 'Zed');
 });
 
+const keys = r => r.me.badges.map(b => b.key).sort();
+
+test('badges: what a press earns', () => {
+  const p = { left: 30e3, frac: .5, streak: 1, stage: 0, firstOfCreature: false, creatures: 1, duty: false, localHour: 12 };
+  const got = more => rules.badgesFor({ ...p, ...more });
+  assert.deepEqual(got({}), ['first']);
+  assert.deepEqual(got({ streak: 30 }), ['first', 'streak3', 'streak7', 'streak30']);
+  assert.deepEqual(got({ stage: 4 }), ['first', 'week', 'month', 'hundred']);
+  assert.deepEqual(got({ left: 900, frac: .015 }), ['first', 'coldblood', 'legend', 'second']);
+  assert.deepEqual(got({ left: 12_400 }), ['first', 'thirteen']);
+  assert.deepEqual(got({ localHour: 4 }), ['first', 'night']);
+  assert.deepEqual(got({ localHour: 5 }), ['first']);
+});
+
+test('badges are kept once, with the share of players who have them', async () => {
+  const [a, b] = [await join(), await join()];
+  assert.deepEqual(keys(await press(a)), ['first', 'needless', 'newborn']);
+  const second = await press(b);
+  assert.deepEqual(keys(second), ['first', 'needless']);
+  assert.equal(second.me.shares.newborn, .5); assert.equal(second.me.shares.first, 1);
+  await wait(second.state.window + 1000);
+  assert.deepEqual(keys(await me(b)), ['first', 'lastone', 'needless', 'witness']);
+  assert.ok(!keys(await me(a)).includes('lastone'));
+  const r = await call('POST', '/v1/revive', a, { jws: await buy('revive.1', 'z') });
+  assert.ok(keys(r).includes('necro'));
+  await call('DELETE', '/v1/me', a);
+  assert.equal((await me(b)).me.shares.newborn, 0);
+});
+
+test('seven countries in a row throw a party for everyone', async () => {
+  const from = async country => { const t = await join(); const r = await mf.dispatchFetch('http://x/v1/press', { method: 'POST', headers: { authorization: `Bearer ${t}`, 'x-country': country }, body: '{}' }); return { t, ...(await r.json()) }; };
+  const guests = [];
+  for (const c of ['NO', 'JP', 'JP', 'BR', 'DE', 'US', 'FR', 'IN']) guests.push(await from(c));
+  assert.equal(guests[6].state.party, false);
+  assert.equal(guests[7].state.party, true);
+  assert.ok(keys(await me(guests[2].t)).includes('party')); assert.ok(!keys(await me(guests[0].t)).includes('party'));
+  await wait(61 * MIN); assert.equal((await me(guests[0].t)).state.party, false);
+});
+
+test('easter eggs from the phone', async () => {
+  const t = await join();
+  assert.deepEqual(keys(await call('POST', '/v1/egg', t, { key: 'sos' })), ['sos']);
+  assert.equal((await call('POST', '/v1/egg', t, { key: 'legend' })).status, 400);
+});
+
 test('strangers get nothing, and leaving removes the account', async () => {
   assert.equal((await me('a.b')).status, 401);
   assert.equal((await call('GET', '/admin/names', 'wrong')).status, 401);

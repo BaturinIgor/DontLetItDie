@@ -10,7 +10,7 @@ struct KevinEntry: TimelineEntry {
 }
 
 struct KevinProvider: TimelineProvider {
-    static let sample = World(now: 0, n: 47, name: "Kevin", born: 0, died: nil, stage: 1, window: 60_000, deadline: 52_000, saves: 0, revived: 0, players: 0, last: nil, revive: nil, feed: [])
+    static let sample = World(now: 0, n: 47, name: "Kevin", born: 0, died: nil, stage: 1, window: 60_000, deadline: 52_000, saves: 0, revived: 0, players: 0, party: false, last: nil, revive: nil, feed: [])
 
     func placeholder(in context: Context) -> KevinEntry { KevinEntry(date: Date(), world: nil) }
     func getSnapshot(in context: Context, completion: @escaping (KevinEntry) -> Void) {
@@ -18,7 +18,7 @@ struct KevinProvider: TimelineProvider {
         Task { completion(await entries().first!) }
     }
     func getTimeline(in context: Context, completion: @escaping (Timeline<KevinEntry>) -> Void) {
-        Task { completion(Timeline(entries: await entries(), policy: .after(Date(timeIntervalSinceNow: 15 * 60)))) }
+        Task { completion(Timeline(entries: await entries(), policy: .after(Date(timeIntervalSinceNow: 60 * 60)))) }
     }
 
     private func sampleEntry() -> KevinEntry {
@@ -61,7 +61,7 @@ struct KevinWidgetView: View {
             default:
                 VStack(spacing: 2) {
                     title.font(.system(.subheadline, design: .rounded, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.7)
-                    Creature(mood: entry.mood, stage: entry.world?.stage ?? 1)
+                    Creature(mood: entry.mood, stage: entry.world?.stage ?? 1, party: entry.world?.party ?? false)
                     status.font(.system(.title3, design: .rounded, weight: .black).monospacedDigit()).multilineTextAlignment(.center).lineLimit(1).minimumScaleFactor(0.6)
                 }
             }

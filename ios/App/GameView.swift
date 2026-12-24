@@ -1,13 +1,16 @@
 import SwiftUI
 
-enum Sheet: String, Identifiable { case yard, buy, name, share, about; var id: String { rawValue } }
+enum Sheet: String, Identifiable { case yard, badges, buy, name, share, about; var id: String { rawValue } }
 
 struct GameView: View {
     @Environment(Game.self) private var game
     @Environment(Shop.self) private var shop
     @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.scenePhase) private var phase
     @State private var sheet: Sheet? = UserDefaults.standard.string(forKey: "sheet").flatMap(Sheet.init)
     @State private var squash = false
+    @State private var eggs: Eggs?
+    @State private var touched: Date?
     @State private var breathe = false
     @State private var askWatch = false
     @AppStorage("watchAsked") private var watchAsked = false
@@ -25,8 +28,25 @@ struct GameView: View {
             .animation(.easeInOut(duration: 0.6), value: mood)
             .preferredColorScheme(mood == .dead ? .dark : .light)
         }
+        .overlay(alignment: .top) {
+            if let b = game.news.first {
+                BadgeToast(badge: b, share: game.me?.shares[b.rawValue])
+                    .padding(.horizontal, 14).padding(.top, 6)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .onTapGesture { game.newsShown(); sheet = .badges }
+                    .accessibilityIdentifier("toast")
+                    .task(id: b) { try? await Task.sleep(for: .seconds(4)); if !Task.isCancelled { game.newsShown() } }
+            }
+        }
+        .animation(still ? nil : .spring(duration: 0.5), value: game.news)
         .font(.system(.body, design: .rounded, weight: .medium))
         .sensoryFeedback(.success, trigger: game.pressed)
+        .sensoryFeedback(.impact(weight: .light), trigger: eggs?.poked ?? 0)
+        .onReceive(NotificationCenter.default.publisher(for: .shaken)) { _ in eggs?.shaken() }
+        .onChange(of: phase, initial: true) {
+            if eggs == nil { eggs = Eggs(game: game) }
+            if phase == .active { eggs?.watch() } else { eggs?.rest() }
+        }
         .onChange(of: game.pressed) {
             guard !still else { return offerWatch() }
             withAnimation(.easeOut(duration: 0.12)) { squash = true }
@@ -38,6 +58,7 @@ struct GameView: View {
             Group {
                 switch which {
                 case .yard: YardView(open: { sheet = $0 })
+                case .badges: BadgesView()
                 case .buy: BuyView()
                 case .name: NameView()
                 case .share: ShareView()
@@ -87,7 +108,7 @@ struct GameView: View {
     }
 
     private func header(_ w: World, _ now: Double, _ look: Look) -> some View {
-        HStack(alignment: .top, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: "\(w.name) #\(w.n)").font(.system(.title, design: .rounded, weight: .black)).lineLimit(1).minimumScaleFactor(0.6)
                 Group {
@@ -96,10 +117,13 @@ struct GameView: View {
                 .font(.system(.callout, design: .rounded, weight: .bold)).lineLimit(2)
             }
             .accessibilityElement(children: .combine)
-            Spacer(minLength: 0)
+            HStack(spacing: 8) {
+            Button("Badges") { sheet = .badges }.buttonStyle(Pill(fill: look.card)).accessibilityIdentifier("badges")
             Button("Graveyard") { sheet = .yard }.buttonStyle(Pill(fill: look.card)).accessibilityIdentifier("yard")
             Button { sheet = .about } label: { Image(systemName: "gearshape.fill") }.buttonStyle(Pill(fill: look.card, side: 13)).accessibilityLabel(Text("Settings"))
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 8)
     }
 
@@ -130,10 +154,18 @@ struct GameView: View {
                         .position(x: g.size.width / 2, y: g.size.height * 0.33)
                         .accessibilityLabel(Text("Time left: \(digits)"))
                 }
-                Creature(mood: mood, stage: w.stage)
+                Creature(mood: mood, stage: w.stage, party: w.party, dizzy: eggs?.dizzy ?? false)
                     .scaleEffect(x: squash ? 1.16 : breathe && !w.isDead ? 1.02 : 1, y: squash ? 0.8 : breathe && !w.isDead ? 0.975 : 1, anchor: .bottom)
                     .offset(x: mood == .sick && !still ? CGFloat(Int(now / 250) % 2) * 6 - 3 : 0)
                     .frame(width: min(250, g.size.width * 0.68), height: g.size.height * 0.6)
+                    .rotationEffect(.degrees(eggs?.flipped == true && !w.isDead ? 180 : 0))
+                    .animation(.spring(duration: 0.6), value: eggs?.flipped)
+                    .contentShape(.rect)
+                    .gesture(DragGesture(minimumDistance: 0)
+                        .onChanged { _ in if touched == nil { touched = Date() } }
+                        .onEnded { _ in if let t = touched, !w.isDead { eggs?.touch(seconds: Date().timeIntervalSince(t)) }; touched = nil })
+                    .overlay(alignment: .top) { if let s = eggs?.says { Bubble(text: s).fixedSize(horizontal: false, vertical: true).offset(y: -34).transition(.scale(scale: 0.6).combined(with: .opacity)) } }
+                    .animation(still ? nil : .spring(duration: 0.3), value: eggs?.says)
                     .padding(.bottom, g.size.height * 0.05)
             }
         }

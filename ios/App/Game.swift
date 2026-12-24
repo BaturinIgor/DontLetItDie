@@ -12,6 +12,8 @@ final class Game {
     var result: (left: Double, rank: Rank)?
     var notice: String?
     private(set) var pressed = 0
+    /// Badges earned but not shown yet.
+    private(set) var news: [Badge] = []
     @ObservationIgnored let api: WorldAPI
     @ObservationIgnored private var shift = 0.0
     @ObservationIgnored private var loop: Task<Void, Never>?
@@ -32,10 +34,12 @@ final class Game {
                 guard let self else { return }
                 // Look often while the world is visible, faster when something is about to happen.
                 let left = self.world?.left(at: self.now) ?? 0
-                try? await Task.sleep(for: .seconds(self.offline ? 5 : left < 10_000 ? 1.5 : 4))
+                // With a long timer little happens, so ask less often: every request counts towards the server's limit.
+                let calm = min(20, max(4, (self.world?.window ?? 0) / 60_000))
+                try? await Task.sleep(for: .seconds(self.offline ? 5 : self.world?.isDead == true ? 4 : left < 10_000 ? 1.5 : left < 60_000 ? 4 : calm))
                 if Task.isCancelled { return }
                 turn += 1
-                if turn % 15 == 0 || self.me == nil || self.offline { await self.refresh() } else { await self.look() }
+                if turn % 12 == 0 || self.me == nil || self.offline { await self.refresh() } else { await self.look() }
             }
         }
     }
@@ -56,14 +60,31 @@ final class Game {
     private func take(_ w: World) {
         shift = w.now - Date().timeIntervalSince1970 * 1000
         if let old = world, old.n != w.n { result = nil }
+        let died = w.isDead && world?.isDead == false
         world = w
+        if died { Task { await refresh() } } // tells the server that the player saw it
     }
+
+    private func take(_ m: Me) {
+        me = m
+        let keys = m.badges.map(\.key), store = UserDefaults.standard
+        // On a new phone the old badges are not news.
+        guard DemoAPI.scene != nil ? demoSeen != nil : store.array(forKey: "seenBadges") != nil else { return remember(keys) }
+        let seen = Set(DemoAPI.scene != nil ? demoSeen ?? [] : store.stringArray(forKey: "seenBadges") ?? [])
+        let fresh = keys.reversed().filter { !seen.contains($0) }.compactMap(Badge.init)
+        if !fresh.isEmpty { news += fresh; remember(keys) }
+    }
+    @ObservationIgnored private var demoSeen: [String]?
+    private func remember(_ keys: [String]) {
+        if DemoAPI.scene != nil { demoSeen = keys } else { UserDefaults.standard.set(keys, forKey: "seenBadges") }
+    }
+    func newsShown() { if !news.isEmpty { news.removeFirst() } }
 
     @discardableResult
     func run(_ call: () async throws -> Reply) async -> Reply? {
         do {
             let r = try await call()
-            take(r.state); me = r.me; offline = false
+            take(r.state); take(r.me); offline = false
             return r
         } catch let e as Refusal where e.status != 0 && e.status < 500 {
             offline = false
@@ -85,6 +106,11 @@ final class Game {
         case "payment": String(localized: "The App Store has not confirmed the purchase. If you were charged, it will arrive by itself.")
         default: String(localized: "That did not work. Try again.")
         }
+    }
+
+    func found(_ egg: Badge) {
+        guard let me, !me.badges.contains(where: { $0.key == egg.rawValue }) else { return }
+        Task { await run { try await self.api.egg(egg.rawValue) } }
     }
 
     func press() async {

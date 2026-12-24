@@ -4,12 +4,14 @@ import Foundation
 actor DemoAPI: WorldAPI {
     static let scene = UserDefaults.standard.string(forKey: "demo")
     private var world: World
-    private var mine = Me(nextPress: 0, canPress: true, dutyUntil: nil, dutyDone: false, saves: 11, best: .coldblood, streak: 6, credits: 0, names: [])
+    private var mine = Me(nextPress: 0, canPress: true, dutyUntil: nil, dutyDone: false, saves: 11, best: .coldblood, streak: 6, credits: 0, names: [],
+                          badges: ["coldblood", "night", "streak3", "witness", "first"].map { .init(key: $0, at: 0) },
+                          shares: ["first": 1, "streak3": 0.41, "duty": 0.22, "witness": 0.37, "streak7": 0.12, "coldblood": 0.09, "three": 0.08, "week": 0.31, "night": 0.04, "needless": 0.18, "newborn": 0.002, "legend": 0.006, "streak30": 0.011, "necro": 0.0004, "lastone": 0.0021])
     private static var ms: Double { Date().timeIntervalSince1970 * 1000 }
 
     init(scene: String) {
         let now = Self.ms, day = 86_400_000.0
-        var w = World(now: now, n: 47, name: "Kevin", born: now - 6 * day - 15_000_000, died: nil, stage: 1, window: 60_000, deadline: now + 52_000, saves: 41_208, revived: 0, players: 18_430,
+        var w = World(now: now, n: 47, name: "Kevin", born: now - 6 * day - 15_000_000, died: nil, stage: 1, window: 60_000, deadline: now + 52_000, saves: 41_208, revived: 0, players: 18_430, party: scene == "party",
                       last: .init(country: "BR", at: now - 8000, left: 9000), revive: nil,
                       feed: [.init(id: 4, country: "BR", at: now - 8000, left: 9000, kind: "press"), .init(id: 3, country: "JP", at: now - 40_000, left: 31_000, kind: "press")])
         switch scene {
@@ -36,10 +38,12 @@ actor DemoAPI: WorldAPI {
         let now = Self.ms, left = world.deadline - now
         world.deadline = now + world.window
         mine.canPress = false; mine.nextPress = now + 72_000_000; mine.saves += 1
+        if !mine.badges.contains(where: { $0.key == "legend" }), left < 13_000 { mine.badges.insert(.init(key: "legend", at: now), at: 0) }
         world.last = .init(country: "NO", at: now, left: left)
         return reply(left: left, rank: left > 45_000 ? .overprotective : left > 12_000 ? .calm : .coldblood)
     }
     func hold() async throws -> Reply { reply() }
+    func egg(_ key: String) async throws -> Reply { mine.badges.insert(.init(key: key, at: 0), at: 0); return reply() }
     func revive(jws: String?) async throws -> Reply {
         world.died = nil; world.revive = nil; world.revived += 1; world.deadline = Self.ms + world.window
         return reply(revived: true)

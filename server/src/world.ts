@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { sendPush, verifyTransaction, type PushEnv } from './apple';
-import { DAY, DUTY_EVERY, DUTY_REST, HOLD, HOUR, MIN, NAME_PRODUCT, NAMES, PRESS_EVERY, REVIVE_PRODUCTS, REVIVE_WINDOW, rankFor, stageFor, validName, windowFor } from './rules';
+import { badgesFor, DAY, DUTY_EVERY, DUTY_REST, EGGS, HOLD, HOUR, isParty, MIN, NAME_PRODUCT, NAMES, PARTY_COUNTRIES, PRESS_EVERY, REVIVE_PRODUCTS, REVIVE_WINDOW, rankFor, stageFor, validName, windowFor } from './rules';
 
 export interface Env extends PushEnv {
   WORLD: DurableObjectNamespace<World>;
@@ -29,6 +29,9 @@ export class World extends DurableObject<Env> {
       CREATE INDEX IF NOT EXISTS user_duty ON user(last_duty) WHERE push IS NOT NULL;
       CREATE TABLE IF NOT EXISTS press(id INTEGER PRIMARY KEY, n INTEGER, user TEXT, at INTEGER, left INTEGER, frac REAL, country TEXT, kind TEXT);
       CREATE INDEX IF NOT EXISTS press_n ON press(n, user);
+      CREATE INDEX IF NOT EXISTS press_user ON press(user, n);
+      CREATE TABLE IF NOT EXISTS badge(user TEXT, key TEXT, at INTEGER, PRIMARY KEY(user, key)) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS badge_count(key TEXT PRIMARY KEY, c INTEGER) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS held(n INTEGER, user TEXT, died INTEGER, PRIMARY KEY(n, user, died));
       CREATE TABLE IF NOT EXISTS tx(id TEXT PRIMARY KEY, user TEXT, product TEXT, at INTEGER);
       CREATE TABLE IF NOT EXISTS name(id INTEGER PRIMARY KEY, user TEXT, name TEXT, status TEXT, at INTEGER);
@@ -41,7 +44,12 @@ export class World extends DurableObject<Env> {
   private all<T>(q: string, ...a: SqlStorageValue[]): T[] { return this.sql.exec(q, ...a).toArray() as T[]; }
   private now() { return Date.now() + this.shift; }
   private current() { return this.one<Creature>(`SELECT * FROM creature ORDER BY n DESC LIMIT 1`)!; }
-  private players(now: number) { return this.one<{ c: number }>(`SELECT COUNT(*) c FROM user WHERE last_press > ?`, now - DAY)!.c; }
+  /** Counting reads one row per player, so the answer is kept for a minute. */
+  private counted = { at: -Infinity, c: 0 };
+  private players(now: number) {
+    if (Math.abs(now - this.counted.at) > MIN) this.counted = { at: now, c: this.one<{ c: number }>(`SELECT COUNT(*) c FROM user WHERE last_press > ?`, now - DAY)!.c };
+    return this.counted.c;
+  }
 
   private hatch(at: number) {
     const last = this.one<{ n: number; name: string }>(`SELECT n, name FROM creature ORDER BY n DESC LIMIT 1`);
@@ -54,6 +62,14 @@ export class World extends DurableObject<Env> {
     this.sql.exec(`INSERT INTO creature(n, name, born, win, deadline) VALUES(?,?,?,?,?)`, (last?.n ?? 0) + 1, name, at, win, at + win);
   }
 
+  private award(user: string, keys: string[]) {
+    for (const key of keys) {
+      if (this.one(`SELECT 1 FROM badge WHERE user=? AND key=?`, user, key)) continue;
+      this.sql.exec(`INSERT INTO badge VALUES(?,?,?)`, user, key, this.now());
+      this.sql.exec(`INSERT INTO badge_count VALUES(?,1) ON CONFLICT(key) DO UPDATE SET c=c+1`, key);
+    }
+  }
+
   /** Brings the world up to the present. Safe to call at any time. */
   private tick(): Creature {
     const now = this.now();
@@ -63,6 +79,8 @@ export class World extends DurableObject<Env> {
       if (c.died === null) {
         if (now < c.deadline) break;
         this.sql.exec(`UPDATE creature SET died=deadline, revive_until=deadline+?, hold_by=NULL, hold_until=NULL WHERE n=?`, REVIVE_WINDOW, c.n);
+        const last = this.one<{ user: string | null }>(`SELECT user FROM press WHERE n=? ORDER BY id DESC LIMIT 1`, c.n)?.user;
+        if (last && this.one(`SELECT 1 FROM user WHERE id=?`, last)) this.award(last, ['lastone']);
         this.sql.exec(`INSERT INTO outbox(user, kind, args, expires) SELECT DISTINCT p.user, 'death', ?, ? FROM press p JOIN user u ON u.id=p.user WHERE p.n=? AND u.push IS NOT NULL LIMIT 5000`, JSON.stringify([c.name]), c.deadline + REVIVE_WINDOW, c.n);
       } else {
         const end = Math.max(c.revive_until!, c.hold_until ?? 0);
@@ -77,7 +95,10 @@ export class World extends DurableObject<Env> {
     const c = this.current(), now = this.now();
     const life = c.died === null ? c.deadline : Math.max(c.revive_until!, c.hold_until ?? 0);
     const mail = this.one(`SELECT id FROM outbox LIMIT 1`) ? now + 1000 : Infinity;
-    await this.ctx.storage.setAlarm(Math.max(Date.now() + 50, Math.min(life, mail, now + DUTY_EVERY) - this.shift));
+    const at = Math.max(Date.now() + 50, Math.min(life, mail, now + DUTY_EVERY) - this.shift);
+    // Every change of the alarm is a paid write. One that rings a little early is harmless, so only a sooner one replaces it.
+    const set = await this.ctx.storage.getAlarm();
+    if (set === null || at < set) await this.ctx.storage.setAlarm(at);
   }
 
   async alarm() {
@@ -120,7 +141,7 @@ export class World extends DurableObject<Env> {
     const now = this.now();
     return {
       now, n: c.n, name: c.name, born: c.born, died: c.died, stage: stageFor((c.died ?? now) - c.born), window: c.win, deadline: c.deadline,
-      saves: c.saves, revived: c.revived, players: this.players(now),
+      saves: c.saves, revived: c.revived, party: c.died === null && (this.one<{ v: number }>(`SELECT v FROM meta WHERE k='party'`)?.v ?? 0) > now, players: this.players(now),
       last: c.last_at ? { country: c.last_country, at: c.last_at, left: c.last_left } : null,
       revive: c.died === null ? null : { until: Math.max(c.revive_until!, c.hold_until ?? 0), product: this.product(c), held: (c.hold_until ?? 0) > now },
       feed: this.all(`SELECT id, country, at, left, kind FROM press WHERE n=? ORDER BY id DESC LIMIT 8`, c.n),
@@ -131,10 +152,13 @@ export class World extends DurableObject<Env> {
   private mine(u: User) {
     const now = this.now(), names = this.all(`SELECT name, status FROM name WHERE user=? ORDER BY id DESC LIMIT 5`, u.id);
     const duty = u.duty_until > now;
+    const pressers = Math.max(1, this.one<{ v: number }>(`SELECT v FROM meta WHERE k='pressers'`)?.v ?? 0);
     return {
       nextPress: u.last_press + PRESS_EVERY, canPress: now >= u.last_press + PRESS_EVERY || (duty && !!u.duty_press),
       dutyUntil: duty ? u.duty_until : null, dutyDone: duty && !u.duty_press,
       saves: u.saves, best: u.best === null ? null : rankFor(u.best), streak: now - u.last_press < 2 * DAY ? u.streak : 0, credits: u.credits, names,
+      badges: this.all(`SELECT key, at FROM badge WHERE user=? ORDER BY at DESC`, u.id),
+      shares: Object.fromEntries(this.all<{ key: string; c: number }>(`SELECT * FROM badge_count`).map(b => [b.key, Math.min(1, b.c / pressers)])),
     };
   }
 
@@ -177,10 +201,14 @@ export class World extends DurableObject<Env> {
     const reply = (extra = {}) => ok({ state: this.view(this.tick()), me: this.mine(fresh()), ...extra });
 
     switch (`${method} ${path}`) {
-      case 'GET /v1/me': return reply();
+      case 'GET /v1/me':
+        if (c.died !== null && this.tick().died !== null) this.award(id, ['witness']);
+        return reply();
       case 'DELETE /v1/me':
+        this.sql.exec(`UPDATE badge_count SET c=c-1 WHERE key IN (SELECT key FROM badge WHERE user=?)`, id);
+        if (fresh().saves > 0) this.sql.exec(`UPDATE meta SET v=v-1 WHERE k='pressers'`);
         for (const t of ['press', 'tx', 'name']) this.sql.exec(`UPDATE ${t} SET user=NULL WHERE user=?`, id);
-        for (const t of ['held', 'outbox']) this.sql.exec(`DELETE FROM ${t} WHERE user=?`, id);
+        for (const t of ['held', 'outbox', 'badge']) this.sql.exec(`DELETE FROM ${t} WHERE user=?`, id);
         this.sql.exec(`DELETE FROM user WHERE id=?`, id);
         return ok({});
       case 'POST /v1/push': {
@@ -199,11 +227,25 @@ export class World extends DurableObject<Env> {
         if (!daily && !(u.duty_until > now && u.duty_press)) return no(429, 'used');
         const left = c.deadline - now, frac = left / c.win;
         if (daily) this.sql.exec(`UPDATE user SET streak=CASE WHEN ? - last_press < ? THEN streak+1 ELSE 1 END, last_press=? WHERE id=?`, now, 2 * DAY, now, id);
+        const duty = u.duty_until > now && !!u.duty_press, firstOfCreature = c.saves === 0, stage = stageFor(now - c.born);
+        if (u.saves === 0) this.sql.exec(`INSERT INTO meta VALUES('pressers',1) ON CONFLICT(k) DO UPDATE SET v=v+1`);
         if (u.duty_until > now) this.sql.exec(`UPDATE user SET duty_press=0 WHERE id=?`, id);
         this.sql.exec(`UPDATE user SET saves=saves+1, best=MIN(COALESCE(best,1), ?), country=? WHERE id=?`, frac, country, id);
         this.reset(c, id, country, left, frac, 'press');
+        const tz = typeof b?.tz === 'number' && Math.abs(b.tz) <= 840 ? b.tz : null;
+        const creatures = this.one<{ c: number }>(`SELECT COUNT(*) c FROM (SELECT DISTINCT n FROM press WHERE user=? LIMIT 3)`, id)!.c;
+        const row = this.all<{ country: string; user: string }>(`SELECT country, user FROM press WHERE n=? AND kind='press' ORDER BY id DESC LIMIT ?`, c.n, PARTY_COUNTRIES);
+        if (isParty(row.map(r => r.country))) {
+          this.sql.exec(`INSERT OR REPLACE INTO meta VALUES('party', ?)`, now + HOUR);
+          for (const r of row) if (this.one(`SELECT 1 FROM user WHERE id=?`, r.user)) this.award(r.user, ['party']);
+        }
+        this.award(id, badgesFor({ left, frac, streak: fresh().streak, stage, firstOfCreature, creatures, duty, localHour: tz === null ? null : new Date(now + tz * MIN).getUTCHours() }));
         return reply({ left, rank: rankFor(frac) });
       }
+      case 'POST /v1/egg':
+        if (!EGGS.includes(b?.key)) return no(400, 'egg');
+        this.award(id, [b.key]);
+        return reply();
       case 'POST /v1/revive/hold': {
         c = this.tick();
         const now = this.now();
@@ -232,6 +274,7 @@ export class World extends DurableObject<Env> {
         this.sql.exec(`UPDATE creature SET died=NULL, revive_until=NULL, hold_by=NULL, hold_until=NULL, revived=revived+1 WHERE n=?`, c.n);
         this.sql.exec(`DELETE FROM outbox WHERE kind='death'`);
         this.reset(c, id, country, 0, 0, 'revive');
+        this.award(id, ['necro']);
         return reply({ revived: true });
       }
       case 'POST /v1/name': {

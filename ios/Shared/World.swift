@@ -17,6 +17,7 @@ struct World: Codable, Equatable {
     var saves: Int
     var revived: Int
     var players: Int
+    var party: Bool
     var last: Last?
     var revive: Revive?
     var feed: [Press]

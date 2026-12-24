@@ -21,9 +21,9 @@ final class ScreensTests: XCTestCase {
         add(shot)
     }
 
-    func testMoods() { for s in ["alive", "worried", "sick", "dead", "small", "week", "month", "hundred", "used", "duty"] { snap(open(s), s) } }
+    func testMoods() { for s in ["alive", "worried", "sick", "dead", "small", "week", "month", "hundred", "used", "duty", "party"] { snap(open(s), s) } }
     func testSheets() {
-        for s in ["yard", "name", "about"] { snap(open("alive", sheet: s), "sheet-\(s)") }
+        for s in ["yard", "badges", "name", "about"] { snap(open("alive", sheet: s), "sheet-\(s)") }
         for s in ["buy", "share"] { snap(open("dead", sheet: s), "sheet-\(s)") }
     }
     func testLargeText() {
@@ -40,6 +40,12 @@ final class ScreensTests: XCTestCase {
         app.buttons["share"].tap()
         XCTAssertTrue(app.buttons["close"].waitForExistence(timeout: 5))
         snap(app, "sheet-show-off")
+    }
+
+    func testBadgeToast() {
+        let app = open("sick")
+        app.buttons["press"].tap()
+        snap(app, "new-badge")
     }
 
     func testBringItBack() {

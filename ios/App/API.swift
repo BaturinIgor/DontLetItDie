@@ -16,6 +16,7 @@ enum Rank: String, Codable, CaseIterable {
 }
 
 struct Me: Codable, Equatable {
+    struct Got: Codable, Equatable { var key: String; var at: Double }
     struct Named: Codable, Equatable { var name: String; var status: String }
     var nextPress: Double
     var canPress: Bool
@@ -26,6 +27,8 @@ struct Me: Codable, Equatable {
     var streak: Int
     var credits: Int
     var names: [Named]
+    var badges: [Got]
+    var shares: [String: Double]
 }
 
 struct Reply: Codable {
@@ -42,6 +45,7 @@ protocol WorldAPI {
     func me() async throws -> Reply
     func press(n: Int) async throws -> Reply
     func hold() async throws -> Reply
+    func egg(_ key: String) async throws -> Reply
     func revive(jws: String?) async throws -> Reply
     func name(_ name: String, jws: String?) async throws -> Reply
     func push(token: String, sandbox: Bool) async throws
@@ -94,7 +98,8 @@ actor LiveAPI: WorldAPI {
     }
 
     func me() async throws -> Reply { try await call("GET", "v1/me") }
-    func press(n: Int) async throws -> Reply { try await call("POST", "v1/press", ["n": n]) }
+    func press(n: Int) async throws -> Reply { try await call("POST", "v1/press", ["n": n, "tz": TimeZone.current.secondsFromGMT() / 60]) }
+    func egg(_ key: String) async throws -> Reply { try await call("POST", "v1/egg", ["key": key]) }
     func hold() async throws -> Reply { try await call("POST", "v1/revive/hold") }
     func revive(jws: String?) async throws -> Reply { try await call("POST", "v1/revive", jws.map { ["jws": $0] } ?? [:]) }
     func name(_ name: String, jws: String?) async throws -> Reply { try await call("POST", "v1/name", ["name": name].merging(jws.map { ["jws": $0] } ?? [:]) { a, _ in a }) }
