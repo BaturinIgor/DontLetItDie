@@ -10,7 +10,7 @@ struct WardrobeView: View {
         let w = game.world, total = w?.total ?? 0, name = w?.name ?? ""
         Page(title: "Wardrobe") {
             Text("There is only one creature, so whatever it wears, the whole world sees.")
-            Text("Dress it for a day").font(.system(.title3, design: .rounded, weight: .black)).accessibilityAddTraits(.isHeader)
+            Text("Dress \(name) for a day").font(.system(.title3, design: .rounded, weight: .black)).accessibilityAddTraits(.isHeader)
             HStack(spacing: 10) {
                 ForEach(Outfit.allCases.filter { $0.needs == nil }) { o in
                     Button { chosen = o } label: { tile(o, open: true).overlay { if chosen == o { RoundedRectangle(cornerRadius: 22).strokeBorder(Look.red, lineWidth: 4) } } }

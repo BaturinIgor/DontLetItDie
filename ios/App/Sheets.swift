@@ -216,7 +216,7 @@ struct StoryCard: View {
         let dead = world.isDead
         return VStack(alignment: .leading, spacing: 14) {
             Group {
-                if dead { Text("\(world.name) #\(world.n) is dead.") } else if let r = result { Text("I saved \(world.name) with \(Say.countdown(r.left)) left.") } else { Text("\(world.name) is alive. For now.") }
+                if dead { Text("\(world.name) #\(world.n) is dead.") } else if let r = result { Text("I saved \(world.name) with \(Say.span(r.left)) left.") } else { Text("\(world.name) is alive. For now.") }
             }
             .font(.system(size: 46, weight: .black, design: .rounded)).minimumScaleFactor(0.5).fixedSize(horizontal: false, vertical: true)
             if dead {
@@ -229,10 +229,9 @@ struct StoryCard: View {
                 else { Text("One creature for the whole world. Somebody has to press.") }
             }
             .font(.system(size: 19, weight: .bold, design: .rounded))
-            HStack {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: "Don't Let It Die").font(.system(size: 19, weight: .black, design: .rounded))
-                Spacer()
-                Text(verbatim: Server.host).font(.system(size: 13, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.6)
+                Text(verbatim: Server.host).font(.system(size: 15, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.6).opacity(0.8)
             }
         }
         .padding(.horizontal, 28).padding(.vertical, 56)
