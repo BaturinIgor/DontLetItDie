@@ -172,7 +172,7 @@ struct GameView: View {
                         .position(x: g.size.width / 2, y: g.size.height * 0.33)
                         .accessibilityLabel(Text("Time left: \(digits)"))
                 }
-                Creature(mood: mood, stage: w.stage, party: w.party, dizzy: eggs?.dizzy ?? false, outfit: w.outfit.flatMap { Outfit(rawValue: $0.key) })
+                Creature(mood: mood, stage: w.stage, party: w.party, dizzy: eggs?.dizzy ?? false, outfit: w.outfit.flatMap { Outfit(rawValue: $0.key) }, charge: w.isDead ? 0 : w.left(at: now) / max(1, w.window))
                     .scaleEffect(x: squash ? 1.16 : breathe && !w.isDead ? 1.02 : 1, y: squash ? 0.8 : breathe && !w.isDead ? 0.975 : 1, anchor: .bottom)
                     .offset(x: mood == .sick && !still ? CGFloat(Int(now / 250) % 2) * 6 - 3 : 0)
                     .frame(width: min(250, g.size.width * 0.68), height: g.size.height * 0.6)
