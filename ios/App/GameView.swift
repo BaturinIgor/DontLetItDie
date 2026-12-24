@@ -166,13 +166,20 @@ struct GameView: View {
                 Ellipse().fill(look.floor).frame(width: g.size.width * 1.7, height: 150).position(x: g.size.width / 2, y: g.size.height * 0.76 + 75)
                 Rectangle().fill(look.floor).frame(width: g.size.width + 60, height: 900).position(x: g.size.width / 2, y: g.size.height * 0.76 + 510)
                 if !w.isDead {
-                    Text(verbatim: digits)
-                        .font(.system(size: digits.count > 5 ? 96 : digits.count > 2 ? 140 : min(270, g.size.height * 0.62), weight: .black, design: .rounded))
-                        .monospacedDigit().lineLimit(1).minimumScaleFactor(0.3)
-                        .foregroundStyle(look.digit)
-                        .frame(width: g.size.width, height: g.size.height * 0.66)
-                        .position(x: g.size.width / 2, y: g.size.height * 0.33)
-                        .accessibilityLabel(Text("Time left: \(digits)"))
+                    // The time stands clear above his head, in full contrast: it is the one thing to read.
+                    VStack(spacing: 0) {
+                        Text(verbatim: digits)
+                            .font(.system(size: digits.count > 5 ? 72 : digits.count > 2 ? 104 : min(150, g.size.height * 0.3), weight: .black, design: .rounded))
+                            .monospacedDigit().lineLimit(1).minimumScaleFactor(0.3)
+                            .contentTransition(.numericText(countsDown: true))
+                            .animation(still ? nil : .snappy(duration: 0.25), value: digits)
+                        Text("until \(w.name)'s battery is flat").font(.system(.footnote, design: .rounded, weight: .bold)).opacity(0.7)
+                    }
+                    .foregroundStyle(mood == .sick ? Look.red : look.ink)
+                    .frame(width: g.size.width - 16, height: g.size.height * 0.34)
+                    .position(x: g.size.width / 2, y: g.size.height * 0.17)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text("Time left: \(digits)"))
                 }
                 LiveCreature(world: w, mood: mood, dizzy: eggs?.dizzy ?? false, saved: saved, time: { game.now })
                     .scaleEffect(x: squash ? 1.16 : 1, y: squash ? 0.8 : 1, anchor: .bottom)
@@ -197,12 +204,12 @@ struct GameView: View {
             feed(w).font(.system(.callout, design: .rounded, weight: .semibold)).multilineTextAlignment(.center).frame(minHeight: 44)
             Button { Task { await game.press() } } label: {
                 Group {
-                    if can || game.me == nil { Text("Keep it alive").font(.system(.title2, design: .rounded, weight: .black)) }
+                    if can || game.me == nil { Text("Keep \(w.name) alive").font(.system(.title2, design: .rounded, weight: .black)) }
                     else { Text("You did your part. Back in \(Say.span((game.me?.nextPress ?? now) - now)).").font(.system(.headline, design: .rounded, weight: .heavy)) }
                 }
                 .multilineTextAlignment(.center)
             }
-            .buttonStyle(BigButton(fraction: can ? w.left(at: now) / max(1, w.window) : nil, look: look))
+            .buttonStyle(BigButton(fraction: can ? 1 : nil, look: look))
             .disabled(!can || game.busy)
             .accessibilityIdentifier("press")
             HStack(spacing: 10) {
@@ -229,13 +236,13 @@ struct GameView: View {
 
     private func feed(_ w: World) -> Text {
         if game.result != nil, game.golden { return Text("You caught the golden moment. Only one person a day does.") }
-        if let r = game.result { return Text("You saved it with \(Say.span(r.left)) left") }
-        if let o = w.outfit, let c = o.country, Int(game.now / 6000) % 3 == 0 { return Text("\(Say.someone(c).capitalizedFirst) dressed it today") }
+        if let r = game.result { return Text("You saved \(w.name) with \(Say.span(r.left)) left") }
+        if let o = w.outfit, let c = o.country, Int(game.now / 6000) % 3 == 0 { return Text("\(Say.someone(c).capitalizedFirst) dressed \(w.name) today") }
         guard let p = w.feed.first else { return Text("Nobody has pressed yet. This one is on you.") }
         let who = Say.someone(p.country).capitalizedFirst
-        if p.kind == "revive" { return Text("\(who) paid to bring it back") }
+        if p.kind == "revive" { return Text("\(who) paid to bring \(w.name) back") }
         switch p.id % 4 {
-        case 0: return Text("\(who) just saved it")
+        case 0: return Text("\(who) just saved \(w.name)")
         case 1: return Text("\(who) pressed. Hero.")
         case 2: return Text("\(who) woke up for this")
         default: return Text("\(who) pressed, probably from the bathroom")
@@ -245,19 +252,18 @@ struct GameView: View {
     private func death(_ w: World, _ now: Double, _ look: Look) -> some View {
         let left = max(0, (w.revive?.until ?? now) - now)
         return VStack(spacing: 10) {
-            Text("It died.").font(.system(.largeTitle, design: .rounded, weight: .black))
+            Text("\(w.name) is dead.").font(.system(.largeTitle, design: .rounded, weight: .black)).lineLimit(1).minimumScaleFactor(0.5)
             Group {
-                if w.last == nil { Text("Nobody pressed. Not one of us.") } else { Text("Last to press: \(Say.someone(w.last?.country)). Everyone else assumed someone would.") }
+                if w.last == nil { Text("The socket was right there. Nobody pressed. Not one of us.") } else { Text("The socket was right there. Last to press: \(Say.someone(w.last?.country)). Everyone else assumed someone would.") }
             }
             .multilineTextAlignment(.center)
-            Button { sheet = .buy } label: { Text("Bring it back").font(.system(.title3, design: .rounded, weight: .black)).frame(maxWidth: .infinity) }
+            Button { sheet = .buy } label: { Text("Bring \(w.name) back").font(.system(.title3, design: .rounded, weight: .black)).frame(maxWidth: .infinity) }
                 .buttonStyle(Pill(fill: Look.coral, ink: Look.wine, height: 60)).disabled(left <= 0).accessibilityIdentifier("revive")
             Text("Gone forever in \(Say.countdown(left))").monospacedDigit()
-            HStack(spacing: 10) {
-                Button { sheet = .share } label: { Text("Share the news").frame(maxWidth: .infinity) }.accessibilityIdentifier("share")
-                Button { sheet = .name } label: { Text("Name the next").frame(maxWidth: .infinity) }.accessibilityIdentifier("name")
-            }
-            .buttonStyle(Pill(fill: look.card, side: 8))
+            Button { sheet = .share } label: { Text("Tell everyone who let this happen").font(.system(.headline, design: .rounded, weight: .black)).frame(maxWidth: .infinity) }
+                .buttonStyle(Pill(fill: .white, ink: Look.wine, height: 54)).accessibilityIdentifier("share")
+            Button { sheet = .name } label: { Text("Name the next").frame(maxWidth: .infinity) }.accessibilityIdentifier("name")
+                .buttonStyle(Pill(fill: look.card, side: 8))
         }
     }
 }

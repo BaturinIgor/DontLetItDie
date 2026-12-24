@@ -135,13 +135,20 @@ enum Say {
         let f = DateComponentsFormatter()
         f.unitsStyle = .full
         f.maximumUnitCount = 2
-        f.allowedUnits = [.day, .hour, .minute, .second]
+        // Two neighbouring units only: "34 days, 3 seconds" reads like a mistake.
+        f.allowedUnits = ms >= 86_400_000 ? [.day, .hour] : ms >= 3_600_000 ? [.hour, .minute] : [.minute, .second]
         return f.string(from: max(0, ms / 1000)) ?? ""
     }
 
     static func country(_ code: String?) -> String? {
         guard let code, code.count == 2, code != "XX", code != "T1" else { return nil }
         return Locale.current.localizedString(forRegionCode: code)
+    }
+
+    /// The flag of a country, from its two letters.
+    static func flag(_ code: String) -> String {
+        guard code.count == 2, code != "XX", code != "T1" else { return "" }
+        return String(String.UnicodeScalarView(code.uppercased().unicodeScalars.compactMap { UnicodeScalar(127_397 + $0.value) }))
     }
 
     static func someone(_ code: String?) -> String {

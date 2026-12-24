@@ -31,7 +31,7 @@ struct BuyView: View {
     var body: some View {
         let id = game.world?.revive?.product ?? "revive.1"
         let spare = (game.me?.credits ?? 0) > 0
-        Page(title: "Bring it back for everyone?") {
+        Page(title: "Bring \(game.world?.name ?? "Kevin") back for everyone?") {
             Text("The whole world gets \(game.world?.name ?? "") back, and everyone sees which country it was. The next time it dies, it costs more.")
             Button {
                 Task { if await shop.revive() { dismiss() } }
@@ -190,6 +190,8 @@ struct StoryCard: View {
     var result: (left: Double, rank: Rank)?
     var badge: Badge?
     var share: Double?
+    /// How the sharer's own country did.
+    var mine: Me.Place?
 
     var body: some View {
         if let badge { medal(badge) } else { creature }
@@ -214,23 +216,46 @@ struct StoryCard: View {
         let dead = world.isDead
         return VStack(alignment: .leading, spacing: 14) {
             Group {
-                if dead { Text("\(world.name) is dead.") } else if let r = result { Text("I saved \(world.name) with \(Say.countdown(r.left)) left.") } else { Text("\(world.name) is alive. For now.") }
+                if dead { Text("\(world.name) #\(world.n) is dead.") } else if let r = result { Text("I saved \(world.name) with \(Say.countdown(r.left)) left.") } else { Text("\(world.name) is alive. For now.") }
             }
             .font(.system(size: 46, weight: .black, design: .rounded)).minimumScaleFactor(0.5).fixedSize(horizontal: false, vertical: true)
+            if dead {
+                Text("Lived \(Say.span(world.age(at: 0)))").font(.system(size: 30, weight: .black, design: .rounded)).minimumScaleFactor(0.5).lineLimit(1)
+            }
             Creature(mood: dead ? .dead : result.map { $0.rank == .legend || $0.rank == .coldblood ? .sick : .happy } ?? .happy, stage: world.stage, party: world.party, outfit: world.outfit.flatMap { Outfit(rawValue: $0.key) }).frame(maxWidth: .infinity, maxHeight: .infinity)
             Group {
-                if dead { Text("Lived \(Say.span(world.age(at: 0))). The last person who cared: \(Say.someone(world.last?.country)).") }
+                if dead { blame }
                 else if let r = result { Text("My rank: \(r.rank.title). What is yours?") }
                 else { Text("One creature for the whole world. Somebody has to press.") }
             }
             .font(.system(size: 19, weight: .bold, design: .rounded))
-            Text(verbatim: "Don't Let It Die").font(.system(size: 19, weight: .black, design: .rounded))
+            HStack {
+                Text(verbatim: "Don't Let It Die").font(.system(size: 19, weight: .black, design: .rounded))
+                Spacer()
+                Text(verbatim: Server.host).font(.system(size: 13, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.6)
+            }
         }
         .padding(.horizontal, 28).padding(.vertical, 56)
         .frame(width: 360, height: 640)
         .foregroundStyle(Look.wine)
         .background(dead ? Look.coral : Look.of(.happy).sky)
         .environment(\.dynamicTypeSize, .large)
+    }
+
+    /// A death needs somebody to blame: who tried, who was last, and what the sharer's own country did.
+    @ViewBuilder private var blame: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if let top = world.countries.first, let name = Say.country(top.country) {
+                Text("\(Say.flag(top.country)) \(name) tried: \(top.saves) presses.")
+            }
+            if let last = world.last?.country, let name = Say.country(last) {
+                Text("\(Say.flag(last)) \(name) pressed last.")
+            } else { Text("Nobody pressed. Not one of us.") }
+            if let mine, mine.country != world.countries.first?.country, let name = Say.country(mine.country) {
+                Text("\(Say.flag(mine.country)) \(name) pressed \(mine.saves) times. Not enough.")
+            }
+            Text("The socket was right there.")
+        }
     }
 }
 
@@ -253,7 +278,7 @@ struct ShareView: View {
         }
         .task(id: game.world?.n) { // the world may arrive after the sheet
             guard image == nil, let w = game.world else { return }
-            let r = ImageRenderer(content: StoryCard(world: w, result: game.result, badge: badge, share: badge.flatMap { game.me?.shares[$0.rawValue] }))
+            let r = ImageRenderer(content: StoryCard(world: w, result: game.result, badge: badge, share: badge.flatMap { game.me?.shares[$0.rawValue] }, mine: game.me?.place))
             r.scale = 3
             image = r.uiImage.map { Image(uiImage: $0) }
         }
