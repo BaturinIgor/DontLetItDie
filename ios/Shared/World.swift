@@ -25,6 +25,8 @@ struct World: Codable, Equatable {
     var outfit: Worn?
     /// For an hour the timer is half as long and leaves are doubled.
     var danger: Bool = false
+    /// The minute of danger: once a day the battery fails and a minute is left.
+    var panic: Bool? = nil
     var poll: Poll?
     /// Leaves given to each question. The richest one is asked next.
     var pool: [String: Int] = [:]

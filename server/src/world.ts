@@ -4,7 +4,7 @@ import { badgesFor, DAY, DUTY_EVERY, DUTY_REST, EGGS, FREE_OUTFITS, freeOutfit, 
 
 export interface Env extends PushEnv {
   WORLD: DurableObjectNamespace<World>;
-  ADMIN_KEY?: string; TEST_CLOCK?: string; ROOT_SHA256?: string; NURSERY?: string;
+  ADMIN_KEY?: string; TEST_CLOCK?: string; ROOT_SHA256?: string; NURSERY?: string; PANIC?: string;
   JOIN_LIMIT?: { limit(o: { key: string }): Promise<{ success: boolean }> };
   ASSETS?: { fetch(r: Request): Promise<Response> };
 }
@@ -56,6 +56,7 @@ export class World extends DurableObject<Env> {
       CREATE TABLE IF NOT EXISTS card(user TEXT, n INTEGER, no INTEGER, saves INTEGER, golden INTEGER DEFAULT 0, PRIMARY KEY(user, n)) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS edition(n INTEGER PRIMARY KEY, c INTEGER, first TEXT, last TEXT, top TEXT);
       CREATE TABLE IF NOT EXISTS tally(n INTEGER, country TEXT, c INTEGER, PRIMARY KEY(n, country)) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS panic(day INTEGER PRIMARY KEY, at INTEGER, done INTEGER DEFAULT 0);
       CREATE TABLE IF NOT EXISTS golden(day INTEGER PRIMARY KEY, at INTEGER, user TEXT, country TEXT, found INTEGER);
       CREATE TABLE IF NOT EXISTS outbox(id INTEGER PRIMARY KEY, user TEXT, kind TEXT, args TEXT, expires INTEGER);
       CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v INTEGER);`);
@@ -126,6 +127,34 @@ export class World extends DurableObject<Env> {
     if (!g()) this.sql.exec(`INSERT INTO golden(day, at) VALUES(?,?)`, day, now + Math.floor(Math.random() * ((day + 1) * DAY - now)));
     return g()!;
   }
+  /**
+   * The minute of danger: once a day, at a moment nobody knows, the battery fails and a minute is left, however much
+   * was saved up. Without it a creature of a small crowd lives for days and nothing ever happens. Off unless PANIC is set.
+   * The moment is drawn between 15:00 and 21:00 UTC, when most of the world is awake.
+   */
+  private panic(now: number) {
+    if (!this.env.PANIC) return null;
+    const day = Math.floor(now / DAY);
+    const p = () => this.one<{ day: number; at: number; done: number }>(`SELECT * FROM panic WHERE day=?`, day);
+    if (!p()) {
+      const at = day * DAY + 15 * HOUR + Math.floor(Math.random() * 6 * HOUR);
+      this.sql.exec(`INSERT INTO panic(day, at, done) VALUES(?,?,?)`, day, at, at <= now ? 1 : 0); // a day that is joined late has none
+    }
+    return p()!;
+  }
+  /** Whether the minute of danger is running: it began, and nobody has pressed since. */
+  private panicking(c: Creature, now: number) {
+    const p = this.panic(now);
+    return !!p && p.done === 1 && c.died === null && now < p.at + MIN + 5000 && now >= p.at && (c.last_at ?? 0) < p.at && c.deadline - now <= MIN;
+  }
+  private strike(now: number) {
+    const p = this.panic(now), c = this.current();
+    if (!p || p.done || now < p.at) return;
+    this.sql.exec(`UPDATE panic SET done=1, at=? WHERE day=?`, now, p.day);
+    if (c.died !== null || c.deadline - now <= MIN) return;
+    this.sql.exec(`UPDATE creature SET win=?, deadline=? WHERE n=?`, MIN, now + MIN, c.n);
+    this.sql.exec(`INSERT INTO outbox(user, kind, args, expires) SELECT id, 'panic', ?, ? FROM user WHERE push IS NOT NULL LIMIT 5000`, JSON.stringify([c.name]), now + 5 * MIN);
+  }
   /** Saves by country for one creature. Kept for half a minute, because it reads a row per country. */
   private race = { n: 0, at: -Infinity, rows: [] as { country: string; saves: number }[] };
   private countries(n: number, now: number) {
@@ -160,6 +189,7 @@ export class World extends DurableObject<Env> {
         this.hatch(end);
       }
     }
+    this.strike(now);
     this.settlePolls(now);
     this.golden(now);
     return this.current();
@@ -169,7 +199,8 @@ export class World extends DurableObject<Env> {
     const c = this.current(), now = this.now();
     const life = c.died === null ? c.deadline : Math.max(c.revive_until!, c.hold_until ?? 0);
     const mail = this.one(`SELECT id FROM outbox LIMIT 1`) ? now + 1000 : Infinity;
-    const at = Math.max(Date.now() + 50, Math.min(life, mail, now + DUTY_EVERY) - this.shift);
+    const p = this.panic(now), fail = p && !p.done ? p.at : Infinity;
+    const at = Math.max(Date.now() + 50, Math.min(life, mail, fail, now + DUTY_EVERY) - this.shift);
     // Every change of the alarm is a paid write. One that rings a little early is harmless, so only a sooner one replaces it.
     const set = await this.ctx.storage.getAlarm();
     if (set === null || at < set) await this.ctx.storage.setAlarm(at);
@@ -198,7 +229,7 @@ export class World extends DurableObject<Env> {
   }
 
   private async flush() {
-    const batch = this.all<{ id: number; user: string; kind: string; args: string; expires: number }>(`SELECT * FROM outbox ORDER BY (kind='duty') DESC, id LIMIT 40`);
+    const batch = this.all<{ id: number; user: string; kind: string; args: string; expires: number }>(`SELECT * FROM outbox ORDER BY (kind IN ('duty','panic')) DESC, id LIMIT 40`);
     if (!batch.length) return;
     this.sql.exec(`DELETE FROM outbox WHERE id IN (${batch.map(b => b.id).join(',')})`);
     await Promise.all(batch.map(async b => {
@@ -221,7 +252,7 @@ export class World extends DurableObject<Env> {
       last: c.last_at ? { country: c.last_country, at: c.last_at, left: c.last_left } : null,
       revive: c.died === null ? null : { until: Math.max(c.revive_until!, c.hold_until ?? 0), product: this.product(c), held: (c.hold_until ?? 0) > now },
       outfit: worn ? { key: worn.key, country: worn.country, until: worn.until } : free ? { key: free, country: null, until: null } : null,
-      danger: this.danger(now), golden: (g => ({ found: g.found, country: g.country }))(this.golden(now)), countries: this.countries(c.n, now).slice(0, 5), pool: this.pool(),
+      danger: this.danger(now), panic: this.panicking(c, now), golden: (g => ({ found: g.found, country: g.country }))(this.golden(now)), countries: this.countries(c.n, now).slice(0, 5), pool: this.pool(),
       poll: poll ? { id: poll.id, kind: poll.kind, options: JSON.parse(poll.options), counts: this.counts(poll), until: poll.until, result: poll.result } : null,
       total, goal: goal?.[0] ?? null, wardrobeFree: this.one<{ m: number | null }>(`SELECT MAX(until) m FROM wear WHERE until > ?`, now)?.m ?? null,
       feed: this.all(`SELECT id, country, at, left, kind FROM press WHERE n=? ORDER BY id DESC LIMIT 8`, c.n),
@@ -355,11 +386,12 @@ export class World extends DurableObject<Env> {
         if (u.saves === 0) { this.sql.exec(`INSERT INTO meta VALUES('pressers',1) ON CONFLICT(k) DO UPDATE SET v=v+1`); this.invited(b?.ref, id, country, left, c.name); }
         if (u.duty_until > now) this.sql.exec(`UPDATE user SET duty_press=0 WHERE id=?`, id);
         this.sql.exec(`UPDATE user SET saves=saves+1, best=MIN(COALESCE(best,1), ?), country=? WHERE id=?`, frac, country, id);
+        const panic = this.panicking(c, now);
         this.reset(c, id, country, left, frac, 'press');
         const g = this.golden(now), golden = g.found === null && now >= g.at;
         if (golden) this.sql.exec(`UPDATE golden SET user=?, country=?, found=? WHERE day=?`, id, country, now, g.day);
         this.collect(c.n, id, country, golden);
-        const leaves = leavesFor(fresh().streak, duty, this.danger(now)) + (golden ? GOLDEN_LEAVES : 0);
+        const leaves = leavesFor(fresh().streak, duty, this.danger(now) || panic) + (golden ? GOLDEN_LEAVES : 0);
         this.leaves(id, leaves);
         const tz = typeof b?.tz === 'number' && Math.abs(b.tz) <= 840 ? b.tz : null;
         const creatures = this.one<{ c: number }>(`SELECT COUNT(*) c FROM (SELECT n FROM card WHERE user=? LIMIT 3)`, id)!.c;

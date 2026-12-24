@@ -225,6 +225,7 @@ struct GameView: View {
             HStack(spacing: 10) {
                 Group {
                     if game.offline { Text("No connection. Trying again.") }
+                    else if w.panic == true, game.result == nil { Text("The battery just failed. \(w.name) has one minute.") }
                     else if w.danger, game.result == nil { Text("An hour of danger: half the time, twice the leaves.") }
                     else if let r = game.result { Text("Your rank: \(r.rank.title)") }
                     else if let me = game.me, me.streak > 1 { Text("\(me.streak) days in a row. One press a day.") }

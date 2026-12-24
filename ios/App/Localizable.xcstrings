@@ -1,25 +1,13 @@
 {
   "sourceLanguage": "en",
-  "version": "1.0",
   "strings": {
-    "push.duty.title": {
+    "push.death.body": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You are on watch"
-          }
-        }
-      }
-    },
-    "push.duty.body": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ is your problem now. You get one extra press."
+            "value": "The socket was right there. A few minutes are left to bring %@ back."
           }
         }
       }
@@ -35,57 +23,35 @@
         }
       }
     },
-    "push.death.body": {
+    "push.duty.body": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The socket was right there. A few minutes are left to bring %@ back."
+            "value": "%@ is your problem now. You get one extra press."
           }
         }
       }
     },
-    "push.named.title": {
+    "push.duty.title": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ has hatched"
+            "value": "You are on watch"
           }
         }
       }
     },
-    "push.named.body": {
+    "push.friend.body": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You named it. Now keep it alive."
-          }
-        }
-      }
-    },
-    "push.rejected.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "About that name"
-          }
-        }
-      }
-    },
-    "push.rejected.body": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "We can't show “%@” to the whole world. Pick another one, it's already paid for."
+            "value": "Someone you called just saved %1$@ with %3$@ seconds left. You get 3 leaves."
           }
         }
       }
@@ -101,16 +67,72 @@
         }
       }
     },
-    "push.friend.body": {
+    "push.named.body": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Someone you called just saved %1$@ with %3$@ seconds left. You get 3 leaves."
+            "value": "You named it. Now keep it alive."
+          }
+        }
+      }
+    },
+    "push.named.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ has hatched"
+          }
+        }
+      }
+    },
+    "push.panic.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The battery just failed. One press saves %@."
+          }
+        }
+      }
+    },
+    "push.panic.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ has 60 seconds"
+          }
+        }
+      }
+    },
+    "push.rejected.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We can't show “%@” to the whole world. Pick another one, it's already paid for."
+          }
+        }
+      }
+    },
+    "push.rejected.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About that name"
           }
         }
       }
     }
-  }
+  },
+  "version": "1.0"
 }

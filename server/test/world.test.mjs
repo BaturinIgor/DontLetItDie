@@ -391,3 +391,19 @@ test('a friend who presses through your link pays you once', async () => {
   await call('POST', '/v1/press', a, { ref });
   assert.equal((await me(a)).me.friends, 1);
 });
+
+test('once a day the battery fails: a minute is left, a press saves it and earns double, and without one it dies', async () => {
+  await mf.dispose(); mf = new Miniflare({ ...options, bindings: { ...options.bindings, NURSERY: '40', PANIC: '1' } });
+  const a = await join(), b = await join(), c = await join();
+  await press(a);
+  const strike = async () => { for (let i = 0; i < 100; i++) { await wait(30 * MIN); const s = (await me(a)).state; if (s.panic) return s; } };
+  let s = await strike();
+  assert.ok(s && s.died === null && s.deadline - s.now <= MIN);
+  const saved = await press(b);
+  assert.equal(saved.leaves - (saved.golden ? 10 : 0), 2); assert.equal(saved.state.panic, false);
+  assert.ok(saved.state.deadline - saved.state.now > HOUR);
+  s = await strike();
+  assert.ok(s, 'it strikes again the next day');
+  await wait(MIN + 1000);
+  assert.notEqual((await me(c)).state.died, null);
+});
