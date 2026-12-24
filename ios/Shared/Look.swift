@@ -22,7 +22,7 @@ struct Look {
     static let ink = Color(hex: 0x2B1206), paper = Color(hex: 0xFFF6D6), red = Color(hex: 0xE0263A), coral = Color(hex: 0xFF5A4E), wine = Color(hex: 0x2B0A10), empty = Color(hex: 0x5C1A24)
 }
 
-/// Kevin: one picture per mood on a 520 × 520 field, with the battery in his belly drawn live.
+/// Kevin: one picture per mood on a 1024 × 1024 field, with the battery in his belly drawn live.
 struct Creature: View {
     var mood: Mood
     var stage: Int
@@ -32,13 +32,28 @@ struct Creature: View {
     var outfit: Outfit?
     /// How full the battery is, 0...1. Without it the battery shows what the mood implies.
     var charge: Double?
+    /// Eyes shut for a moment, and the look he has right after someone cared.
+    var blink = false
+    var saved = false
 
     private var pose: String {
-        switch mood { case .happy: "kevin-fine"; case .worried: "kevin-low"; case .sick: "kevin-critical"; case .dead: "kevin-dead" }
+        if saved, mood != .dead { return "kevin-saved" }
+        switch mood {
+        case .happy: return blink ? "kevin-blink" : "kevin-fine"
+        case .worried: return "kevin-low"
+        case .sick: return "kevin-critical"
+        case .dead: return "kevin-dead"
+        }
     }
     /// Where the top of the head is, and how wide the head is next to the old drawing, for things he wears.
     private var head: (x: CGFloat, y: CGFloat, k: CGFloat)? {
-        switch mood { case .happy: (272, 128, 1.16); case .worried: (194, 112, 1.1); case .sick: (262, 120, 1.07); case .dead: nil }
+        if saved, mood != .dead { return (490, 196, 2.19) }
+        switch mood {
+        case .happy: return (495, 170, 2.19)
+        case .worried: return (382, 221, 2.17)
+        case .sick: return (515, 160, 2.3)
+        case .dead: return nil
+        }
     }
     private var level: Double { min(1, max(0, charge ?? (mood == .happy ? 0.8 : mood == .worried ? 0.35 : 0.06))) }
     private var juice: Color { level > 0.5 ? Color(hex: 0x34C759) : level > 0.2 ? Color(hex: 0xFFCC00) : Color(hex: 0xFF3B30) }
@@ -48,7 +63,7 @@ struct Creature: View {
             .colorMultiply(outfit == .gold ? Color(hex: 0xFFD75E) : .white)
             .overlay { Canvas { c, size in paint(&c, size) } }
             .background(alignment: .bottom) {
-                if shadow { Ellipse().fill(Look.wine.opacity(0.22)).frame(height: 18).padding(.horizontal, 36).offset(y: 4) }
+                if shadow { Ellipse().fill(Look.wine.opacity(0.22)).frame(height: 18).padding(.horizontal, 36).offset(y: -6) }
             }
             .scaleEffect(stage == 0 ? 0.7 : 1, anchor: .bottom)
             .rotationEffect(.degrees(dizzy && mood != .dead ? -9 : 0), anchor: .bottom)
@@ -57,16 +72,12 @@ struct Creature: View {
     }
 
     private func paint(_ c: inout GraphicsContext, _ size: CGSize) {
-        c.scaleBy(x: size.width / 520, y: size.height / 520)
+        c.scaleBy(x: size.width / 1024, y: size.height / 1024)
         let dark = Color(hex: 0x141412)
-        switch mood {
-        case .happy: cell(&c, CGRect(x: 218, y: 362, width: 104, height: 46), dark)
-        case .worried: cell(&c, CGRect(x: 162, y: 378, width: 88, height: 38), dark)
-        case .sick: break // the plug covers it
-        case .dead:
-            var p = Path(); p.move(to: pt(138, 320)); p.addLine(to: pt(158, 298)); p.addLine(to: pt(232, 342)); p.addLine(to: pt(214, 366)); p.closeSubpath()
-            c.fill(p, with: .color(dark))
-        }
+        if saved, mood != .dead { cell(&c, CGRect(x: 382, y: 652, width: 199, height: 89), dark)
+        } else if mood == .happy { cell(&c, CGRect(x: 397, y: 647, width: 213, height: 95), dark)
+        } else if mood == .worried { cell(&c, CGRect(x: 319, y: 744, width: 173, height: 75), dark) }
+        // sitting, the plug covers the battery; dead, it is painted black in the picture
         guard let head else { return }
         c.translateBy(x: head.x, y: head.y); c.scaleBy(x: head.k, y: head.k); c.translateBy(x: -150, y: -62)
         if party {
@@ -88,9 +99,9 @@ struct Creature: View {
 
     /// The inside of the battery: dark glass and as much colour as there is charge.
     private func cell(_ c: inout GraphicsContext, _ r: CGRect, _ dark: Color) {
-        c.fill(Path(roundedRect: r, cornerRadius: 7), with: .color(dark))
-        let inner = r.insetBy(dx: 6, dy: 6)
-        c.fill(Path(roundedRect: CGRect(x: inner.minX, y: inner.minY, width: max(7, inner.width * level), height: inner.height), cornerRadius: 4), with: .color(juice))
+        c.fill(Path(roundedRect: r, cornerRadius: 14), with: .color(dark))
+        let inner = r.insetBy(dx: 12, dy: 12)
+        c.fill(Path(roundedRect: CGRect(x: inner.minX, y: inner.minY, width: max(14, inner.width * level), height: inner.height), cornerRadius: 8), with: .color(juice))
     }
 
     private func line(_ c: inout GraphicsContext, _ color: Color, _ w: CGFloat, _ build: (inout Path) -> Void) {

@@ -9,6 +9,7 @@ struct GameView: View {
     @Environment(\.scenePhase) private var phase
     @State private var sheet: Sheet? = UserDefaults.standard.string(forKey: "sheet").flatMap(Sheet.init)
     @State private var squash = false
+    @State private var saved = false
     @State private var eggs: Eggs?
     @State private var touched: Date?
     @State private var breathe = false
@@ -50,6 +51,8 @@ struct GameView: View {
         .onChange(of: game.pressed) {
             guard !still else { return offerWatch() }
             withAnimation(.easeOut(duration: 0.12)) { squash = true }
+            saved = true
+            Task { try? await Task.sleep(for: .seconds(2.5)); saved = false }
             withAnimation(.spring(duration: 0.45, bounce: 0.6).delay(0.12)) { squash = false }
             offerWatch()
         }
@@ -172,7 +175,7 @@ struct GameView: View {
                         .position(x: g.size.width / 2, y: g.size.height * 0.33)
                         .accessibilityLabel(Text("Time left: \(digits)"))
                 }
-                Creature(mood: mood, stage: w.stage, party: w.party, dizzy: eggs?.dizzy ?? false, outfit: w.outfit.flatMap { Outfit(rawValue: $0.key) }, charge: w.isDead ? 0 : w.left(at: now) / max(1, w.window))
+                Creature(mood: mood, stage: w.stage, party: w.party, dizzy: eggs?.dizzy ?? false, outfit: w.outfit.flatMap { Outfit(rawValue: $0.key) }, charge: w.isDead ? 0 : w.left(at: now) / max(1, w.window), blink: !still && Int(now / 250) % 17 == 0, saved: saved)
                     .scaleEffect(x: squash ? 1.16 : breathe && !w.isDead ? 1.02 : 1, y: squash ? 0.8 : breathe && !w.isDead ? 0.975 : 1, anchor: .bottom)
                     .offset(x: mood == .sick && !still ? CGFloat(Int(now / 250) % 2) * 6 - 3 : 0)
                     .frame(width: min(250, g.size.width * 0.68), height: g.size.height * 0.6)
