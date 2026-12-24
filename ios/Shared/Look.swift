@@ -50,7 +50,7 @@ struct Creature: View {
         if saved, mood != .dead { return (490, 196, 2.19) }
         switch mood {
         case .happy: return (495, 170, 2.19)
-        case .worried: return (382, 221, 2.17)
+        case .worried: return (390, 150, 2.2)
         case .sick: return (515, 160, 2.3)
         case .dead: return nil
         }
@@ -76,7 +76,7 @@ struct Creature: View {
         let dark = Color(hex: 0x141412)
         if saved, mood != .dead { cell(&c, CGRect(x: 382, y: 652, width: 199, height: 89), dark)
         } else if mood == .happy { cell(&c, CGRect(x: 397, y: 647, width: 213, height: 95), dark)
-        } else if mood == .worried { cell(&c, CGRect(x: 319, y: 744, width: 173, height: 75), dark) }
+        } else if mood == .worried { cell(&c, CGRect(x: 349, y: 682, width: 168, height: 76), dark) }
         // sitting, the plug covers the battery; dead, it is painted black in the picture
         guard let head else { return }
         c.translateBy(x: head.x, y: head.y); c.scaleBy(x: head.k, y: head.k); c.translateBy(x: -150, y: -62)
