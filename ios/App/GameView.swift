@@ -12,7 +12,6 @@ struct GameView: View {
     @State private var saved = false
     @State private var eggs: Eggs?
     @State private var touched: Date?
-    @State private var breathe = false
     @State private var askWatch = false
     @AppStorage("watchAsked") private var watchAsked = false
 
@@ -56,7 +55,6 @@ struct GameView: View {
             withAnimation(.spring(duration: 0.45, bounce: 0.6).delay(0.12)) { squash = false }
             offerWatch()
         }
-        .onAppear { if !still { withAnimation(.easeInOut(duration: 1.3).repeatForever()) { breathe = true } } }
         .onChange(of: sheet) { if let sheet { Track.log("sheet_open", ["sheet": sheet.rawValue]) } }
         .sheet(item: $sheet) { which in
             Group {
@@ -176,9 +174,8 @@ struct GameView: View {
                         .position(x: g.size.width / 2, y: g.size.height * 0.33)
                         .accessibilityLabel(Text("Time left: \(digits)"))
                 }
-                Creature(mood: mood, stage: w.stage, party: w.party, dizzy: eggs?.dizzy ?? false, outfit: w.outfit.flatMap { Outfit(rawValue: $0.key) }, charge: w.isDead ? 0 : w.left(at: now) / max(1, w.window), blink: !still && Int(now / 250) % 17 == 0, saved: saved)
-                    .scaleEffect(x: squash ? 1.16 : breathe && !w.isDead ? 1.02 : 1, y: squash ? 0.8 : breathe && !w.isDead ? 0.975 : 1, anchor: .bottom)
-                    .offset(x: mood == .sick && !still ? CGFloat(Int(now / 250) % 2) * 6 - 3 : 0)
+                LiveCreature(world: w, mood: mood, dizzy: eggs?.dizzy ?? false, saved: saved, time: { game.now })
+                    .scaleEffect(x: squash ? 1.16 : 1, y: squash ? 0.8 : 1, anchor: .bottom)
                     .frame(width: min(250, g.size.width * 0.68), height: g.size.height * 0.6)
                     .rotationEffect(.degrees(eggs?.flipped == true && !w.isDead ? 180 : 0))
                     .animation(.spring(duration: 0.6), value: eggs?.flipped)
@@ -269,6 +266,41 @@ extension String {
     var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
 }
 
+/// Kevin on the main screen. Everything that moves is tied to the display's own clock, so nothing ticks or jumps:
+/// he breathes and sways on a sine, trembles when the battery is nearly flat, the battery drains continuously,
+/// and a change of pose springs in while the old one fades.
+struct LiveCreature: View {
+    @Environment(\.accessibilityReduceMotion) private var still
+    var world: World
+    var mood: Mood
+    var dizzy: Bool
+    var saved: Bool
+    /// The server's time in milliseconds.
+    var time: () -> Double
+
+    var body: some View {
+        TimelineView(.animation(paused: still || DemoAPI.scene != nil)) { frame in
+            let t = frame.date.timeIntervalSinceReferenceDate
+            let now = time()
+            let alive = !world.isDead && !still
+            let breath = alive ? sin(t * 2 * .pi / 3.4) : 0
+            let tremble = alive && mood == .sick ? sin(t * 2 * .pi * 7) * 1.6 : 0
+            ZStack(alignment: .bottom) {
+                Creature(mood: mood, stage: world.stage, party: world.party, dizzy: dizzy, outfit: world.outfit.flatMap { Outfit(rawValue: $0.key) },
+                         charge: world.isDead ? 0 : world.left(at: now) / max(1, world.window),
+                         blink: alive && t.truncatingRemainder(dividingBy: 4.6) < 0.13, saved: saved)
+                    .id(saved && !world.isDead ? 9 : mood.rawValue)
+                    .transition(.asymmetric(insertion: .scale(scale: 0.9, anchor: .bottom).combined(with: .opacity), removal: .opacity))
+            }
+            .scaleEffect(x: 1 - 0.012 * breath, y: 1 + 0.018 * breath, anchor: .bottom)
+            .rotationEffect(.degrees(alive ? sin(t * 2 * .pi / 5.3) * 0.9 : 0), anchor: .bottom)
+            .offset(x: tremble)
+            .animation(still ? nil : .spring(duration: 0.5, bounce: 0.35), value: mood)
+            .animation(still ? nil : .spring(duration: 0.45, bounce: 0.4), value: saved)
+        }
+    }
+}
+
 struct Pill: ButtonStyle {
     var fill: Color
     var ink: Color?
@@ -296,7 +328,7 @@ struct BigButton: ButtonStyle {
             .padding(.horizontal, 18).padding(.vertical, 10)
             .frame(maxWidth: .infinity, minHeight: 84)
             .foregroundStyle(live ? .white : look.ink)
-            .background { if live { GeometryReader { g in Look.empty; Look.red.frame(width: g.size.width * (fraction ?? 0)) } } else { look.card } }
+            .background { if live { GeometryReader { g in Look.empty; Look.red.frame(width: g.size.width * (fraction ?? 0)).animation(.linear(duration: 0.25), value: fraction) } } else { look.card } }
             .clipShape(.rect(cornerRadius: 30))
             .background { if live { RoundedRectangle(cornerRadius: 30).fill(Look.wine).offset(y: down ? 2 : 7) } }
             .offset(y: down ? 5 : 0)
