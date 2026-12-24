@@ -250,7 +250,7 @@ struct ShareView: View {
                 ShareLink(item: Server.base) { Text("Share the live page").frame(maxWidth: .infinity) }.buttonStyle(Pill(fill: Color(hex: 0xF2DFA0)))
             }
         }
-        .task {
+        .task(id: game.world?.n) { // the world may arrive after the sheet
             guard image == nil, let w = game.world else { return }
             let r = ImageRenderer(content: StoryCard(world: w, result: game.result, badge: badge, share: badge.flatMap { game.me?.shares[$0.rawValue] }))
             r.scale = 3

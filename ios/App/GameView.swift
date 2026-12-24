@@ -108,6 +108,8 @@ struct GameView: View {
         }
         .padding(.horizontal, 20)
         .padding(.bottom, 12)
+        // This screen can't scroll: the largest sizes would cut its texts. The sheets follow the setting fully.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     private func header(_ w: World, _ now: Double, _ look: Look) -> some View {
