@@ -1,0 +1,242 @@
+import SwiftUI
+
+enum Sheet: String, Identifiable { case yard, buy, name, share, about; var id: String { rawValue } }
+
+struct GameView: View {
+    @Environment(Game.self) private var game
+    @Environment(Shop.self) private var shop
+    @Environment(\.accessibilityReduceMotion) private var still
+    @State private var sheet: Sheet? = UserDefaults.standard.string(forKey: "sheet").flatMap(Sheet.init)
+    @State private var squash = false
+    @State private var breathe = false
+    @State private var askWatch = false
+    @AppStorage("watchAsked") private var watchAsked = false
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.25)) { _ in
+            let now = game.now
+            let mood = game.world?.mood(at: now) ?? .happy
+            let look = Look.of(mood)
+            ZStack {
+                look.sky.ignoresSafeArea()
+                if let w = game.world { scene(w, now, mood, look) } else { waiting(look) }
+            }
+            .foregroundStyle(look.ink)
+            .animation(.easeInOut(duration: 0.6), value: mood)
+            .preferredColorScheme(mood == .dead ? .dark : .light)
+        }
+        .font(.system(.body, design: .rounded, weight: .medium))
+        .sensoryFeedback(.success, trigger: game.pressed)
+        .onChange(of: game.pressed) {
+            guard !still else { return offerWatch() }
+            withAnimation(.easeOut(duration: 0.12)) { squash = true }
+            withAnimation(.spring(duration: 0.45, bounce: 0.6).delay(0.12)) { squash = false }
+            offerWatch()
+        }
+        .onAppear { if !still { withAnimation(.easeInOut(duration: 1.3).repeatForever()) { breathe = true } } }
+        .sheet(item: $sheet) { which in
+            Group {
+                switch which {
+                case .yard: YardView(open: { sheet = $0 })
+                case .buy: BuyView()
+                case .name: NameView()
+                case .share: ShareView()
+                case .about: AboutView()
+                }
+            }
+            .environment(game).environment(shop)
+            .presentationDragIndicator(.visible)
+            .preferredColorScheme(.light)
+        }
+        .alert(game.notice ?? "", isPresented: Binding(get: { game.notice != nil }, set: { if !$0 { game.notice = nil } })) { Button("OK") {} }
+        .alert("Want to stand watch?", isPresented: $askWatch) {
+            Button("Put me on the list") { Task { _ = await Watch.ask() } }
+            Button("Not now", role: .cancel) {}
+        } message: { Text("Now and then you get a shift: a few minutes when it is all up to you, with one extra press. We will send a notification when it starts.") }
+    }
+
+    private func offerWatch() {
+        guard !watchAsked, DemoAPI.scene == nil else { return }
+        Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            if await Watch.undecided() { watchAsked = true; askWatch = true }
+        }
+    }
+
+    private func waiting(_ look: Look) -> some View {
+        VStack(spacing: 16) {
+            Creature(mood: game.offline ? .worried : .happy, stage: 1).frame(maxWidth: 220)
+            if game.offline {
+                Text("We can't reach it").font(.system(.title, design: .rounded, weight: .black))
+                Text("Check your connection. Somebody else is hopefully pressing.").multilineTextAlignment(.center)
+                Button("Try again") { Task { await game.refresh() } }.buttonStyle(Pill(fill: look.card))
+            } else { ProgressView().tint(look.ink) }
+        }
+        .padding(24)
+    }
+
+    private func scene(_ w: World, _ now: Double, _ mood: Mood, _ look: Look) -> some View {
+        VStack(spacing: 0) {
+            header(w, now, look)
+            if let until = game.me?.dutyUntil, until > now, game.me?.dutyDone == false, !w.isDead { duty(w, until - now) }
+            stage(w, now, mood, look)
+            if w.isDead { death(w, now, look) } else { life(w, now, look) }
+        }
+        .padding(.horizontal, 20)
+        .padding(.bottom, 12)
+    }
+
+    private func header(_ w: World, _ now: Double, _ look: Look) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(verbatim: "\(w.name) #\(w.n)").font(.system(.title, design: .rounded, weight: .black)).lineLimit(1).minimumScaleFactor(0.6)
+                Group {
+                    if w.isDead { Text("Lived \(Say.span(w.age(at: now)))") } else { Text("Alive for \(Say.span(w.age(at: now)))") }
+                }
+                .font(.system(.callout, design: .rounded, weight: .bold)).lineLimit(2)
+            }
+            .accessibilityElement(children: .combine)
+            Spacer(minLength: 0)
+            Button("Graveyard") { sheet = .yard }.buttonStyle(Pill(fill: look.card)).accessibilityIdentifier("yard")
+            Button { sheet = .about } label: { Image(systemName: "gearshape.fill") }.buttonStyle(Pill(fill: look.card, side: 13)).accessibilityLabel(Text("Settings"))
+        }
+        .padding(.top, 8)
+    }
+
+    private func duty(_ w: World, _ left: Double) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("You are on watch").font(.system(.headline, design: .rounded, weight: .black))
+            Text("\(w.name) is your problem for \(Say.countdown(left)). You have one extra press.").font(.system(.subheadline, design: .rounded)).monospacedDigit()
+        }
+        .foregroundStyle(Look.ink)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(.white, in: .rect(cornerRadius: 24))
+        .padding(.top, 14)
+    }
+
+    private func stage(_ w: World, _ now: Double, _ mood: Mood, _ look: Look) -> some View {
+        GeometryReader { g in
+            let digits = Say.countdown(w.left(at: now))
+            ZStack(alignment: .bottom) {
+                Ellipse().fill(look.floor).frame(width: g.size.width * 1.7, height: 150).position(x: g.size.width / 2, y: g.size.height * 0.76 + 75)
+                Rectangle().fill(look.floor).frame(width: g.size.width + 60, height: 900).position(x: g.size.width / 2, y: g.size.height * 0.76 + 510)
+                if !w.isDead {
+                    Text(verbatim: digits)
+                        .font(.system(size: digits.count > 5 ? 96 : digits.count > 2 ? 140 : min(270, g.size.height * 0.62), weight: .black, design: .rounded))
+                        .monospacedDigit().lineLimit(1).minimumScaleFactor(0.3)
+                        .foregroundStyle(look.digit)
+                        .frame(width: g.size.width, height: g.size.height * 0.66)
+                        .position(x: g.size.width / 2, y: g.size.height * 0.33)
+                        .accessibilityLabel(Text("Time left: \(digits)"))
+                }
+                Creature(mood: mood, stage: w.stage)
+                    .scaleEffect(x: squash ? 1.16 : breathe && !w.isDead ? 1.02 : 1, y: squash ? 0.8 : breathe && !w.isDead ? 0.975 : 1, anchor: .bottom)
+                    .offset(x: mood == .sick && !still ? CGFloat(Int(now / 250) % 2) * 6 - 3 : 0)
+                    .frame(width: min(250, g.size.width * 0.68), height: g.size.height * 0.6)
+                    .padding(.bottom, g.size.height * 0.05)
+            }
+        }
+        .frame(minHeight: 200)
+    }
+
+    private func life(_ w: World, _ now: Double, _ look: Look) -> some View {
+        let can = game.me?.canPress ?? false
+        return VStack(spacing: 12) {
+            feed(w).font(.system(.callout, design: .rounded, weight: .semibold)).multilineTextAlignment(.center).frame(minHeight: 44)
+            Button { Task { await game.press() } } label: {
+                Group {
+                    if can || game.me == nil { Text("Keep it alive").font(.system(.title2, design: .rounded, weight: .black)) }
+                    else { Text("You did your part. Back in \(Say.span((game.me?.nextPress ?? now) - now)).").font(.system(.headline, design: .rounded, weight: .heavy)) }
+                }
+                .multilineTextAlignment(.center)
+            }
+            .buttonStyle(BigButton(fraction: can ? w.left(at: now) / max(1, w.window) : nil, look: look))
+            .disabled(!can || game.busy)
+            .accessibilityIdentifier("press")
+            HStack(spacing: 10) {
+                Group {
+                    if game.offline { Text("No connection. Trying again.") }
+                    else if let r = game.result { Text("Your rank: \(r.rank.title)") }
+                    else if let me = game.me, me.streak > 1 { Text("\(me.streak) days in a row. One press a day.") }
+                    else { Text("One press a day. The later you dare, the better your rank.") }
+                }
+                .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if game.result != nil { Button("Show off") { sheet = .share }.buttonStyle(Pill(fill: look.card)).accessibilityIdentifier("share") }
+            }
+            .frame(minHeight: 46)
+        }
+    }
+
+    private func feed(_ w: World) -> Text {
+        if let r = game.result { return Text("You saved it with \(Say.span(r.left)) left") }
+        guard let p = w.feed.first else { return Text("Nobody has pressed yet. This one is on you.") }
+        let who = Say.someone(p.country).capitalizedFirst
+        if p.kind == "revive" { return Text("\(who) paid to bring it back") }
+        switch p.id % 4 {
+        case 0: return Text("\(who) just saved it")
+        case 1: return Text("\(who) pressed. Hero.")
+        case 2: return Text("\(who) woke up for this")
+        default: return Text("\(who) pressed, probably from the bathroom")
+        }
+    }
+
+    private func death(_ w: World, _ now: Double, _ look: Look) -> some View {
+        let left = max(0, (w.revive?.until ?? now) - now)
+        return VStack(spacing: 10) {
+            Text("It died.").font(.system(.largeTitle, design: .rounded, weight: .black))
+            Group {
+                if w.last == nil { Text("Nobody pressed. Not one of us.") } else { Text("Last to press: \(Say.someone(w.last?.country)). Everyone else assumed someone would.") }
+            }
+            .multilineTextAlignment(.center)
+            Button { sheet = .buy } label: { Text("Bring it back").font(.system(.title3, design: .rounded, weight: .black)).frame(maxWidth: .infinity) }
+                .buttonStyle(Pill(fill: Look.coral, ink: Look.wine, height: 60)).disabled(left <= 0).accessibilityIdentifier("revive")
+            Text("Gone forever in \(Say.countdown(left))").monospacedDigit()
+            HStack(spacing: 10) {
+                Button { sheet = .share } label: { Text("Share the news").frame(maxWidth: .infinity) }.accessibilityIdentifier("share")
+                Button { sheet = .name } label: { Text("Name the next").frame(maxWidth: .infinity) }.accessibilityIdentifier("name")
+            }
+            .buttonStyle(Pill(fill: look.card, side: 8))
+        }
+    }
+}
+
+extension String {
+    var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
+}
+
+struct Pill: ButtonStyle {
+    var fill: Color
+    var ink: Color?
+    var side: CGFloat = 16
+    var height: CGFloat = 46
+    @Environment(\.isEnabled) private var on
+
+    func makeBody(configuration c: Configuration) -> some View {
+        c.label.font(.system(.subheadline, design: .rounded, weight: .bold)).lineLimit(2).minimumScaleFactor(0.8)
+            .padding(.horizontal, side).frame(minWidth: 46, minHeight: height)
+            .foregroundStyle(ink.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.foreground))
+            .background(fill, in: .capsule).contentShape(.capsule)
+            .opacity(on ? (c.isPressed ? 0.7 : 1) : 0.45)
+    }
+}
+
+/// The main button is also the timer: the bright part drains.
+struct BigButton: ButtonStyle {
+    var fraction: Double?
+    var look: Look
+
+    func makeBody(configuration c: Configuration) -> some View {
+        let live = fraction != nil, down = c.isPressed && live
+        return c.label
+            .padding(.horizontal, 18).padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 84)
+            .foregroundStyle(live ? .white : look.ink)
+            .background { if live { GeometryReader { g in Look.empty; Look.red.frame(width: g.size.width * (fraction ?? 0)) } } else { look.card } }
+            .clipShape(.rect(cornerRadius: 30))
+            .background { if live { RoundedRectangle(cornerRadius: 30).fill(Look.wine).offset(y: down ? 2 : 7) } }
+            .offset(y: down ? 5 : 0)
+            .padding(.bottom, 7)
+    }
+}

@@ -1,0 +1,157 @@
+import 'reflect-metadata';
+import assert from 'node:assert/strict';
+import { after, beforeEach, test } from 'node:test';
+import { build } from 'esbuild';
+import { Miniflare } from 'miniflare';
+import * as x509 from '@peculiar/x509';
+import { SignJWT } from 'jose';
+import { createHash, webcrypto } from 'node:crypto';
+
+const BUNDLE = 'com.baturin.dontletitdie', MIN = 60e3, HOUR = 60 * MIN, DAY = 24 * HOUR;
+const out = await build({ entryPoints: ['src/index.ts'], bundle: true, format: 'esm', write: false, external: ['cloudflare:workers'], conditions: ['workerd', 'worker', 'browser'] });
+const rules = await import('data:text/javascript;base64,' + Buffer.from((await build({ entryPoints: ['src/rules.ts'], bundle: true, format: 'esm', write: false })).outputFiles[0].text).toString('base64'));
+
+// A stand-in for Apple's certificate chain, with the same marker extensions.
+x509.cryptoProvider.set(webcrypto);
+const alg = { name: 'ECDSA', namedCurve: 'P-256', hash: 'SHA-256' };
+const pair = () => webcrypto.subtle.generateKey(alg, true, ['sign', 'verify']);
+const dates = { notBefore: new Date(Date.now() - DAY), notAfter: new Date(Date.now() + 365 * DAY) };
+const mark = oid => new x509.Extension(oid, false, new Uint8Array([5, 0]));
+const [rk, mk, lk] = await Promise.all([pair(), pair(), pair()]);
+const root = await x509.X509CertificateGenerator.createSelfSigned({ serialNumber: '01', name: 'CN=Root', keys: rk, signingAlgorithm: alg, ...dates });
+const mid = await x509.X509CertificateGenerator.create({ serialNumber: '02', subject: 'CN=Mid', issuer: 'CN=Root', publicKey: mk.publicKey, signingKey: rk.privateKey, signingAlgorithm: alg, extensions: [mark('1.2.840.113635.100.6.2.1')], ...dates });
+const leaf = await x509.X509CertificateGenerator.create({ serialNumber: '03', subject: 'CN=Leaf', issuer: 'CN=Mid', publicKey: lk.publicKey, signingKey: mk.privateKey, signingAlgorithm: alg, extensions: [mark('1.2.840.113635.100.6.11.1')], ...dates });
+const b64 = c => Buffer.from(c.rawData).toString('base64');
+const buy = (product, transactionId, key = lk.privateKey) => new SignJWT({ transactionId, productId: `${BUNDLE}.${product}`, bundleId: BUNDLE }).setProtectedHeader({ alg: 'ES256', x5c: [leaf, mid, root].map(b64) }).sign(key);
+
+let mf;
+const options = { modules: true, script: out.outputFiles[0].text, compatibilityDate: '2026-08-01', durableObjects: { WORLD: { className: 'World', useSQLite: true } },
+  bindings: { BUNDLE_ID: BUNDLE, ADMIN_KEY: 'k', TEST_CLOCK: '1', ROOT_SHA256: createHash('sha256').update(Buffer.from(root.rawData)).digest('hex') } };
+beforeEach(async () => { await mf?.dispose(); mf = new Miniflare(options); });
+after(() => mf?.dispose());
+
+const call = async (method, path, token, body) => { const r = await mf.dispatchFetch('http://x' + path, { method, headers: token ? { authorization: `Bearer ${token}` } : {}, body: body && JSON.stringify(body) }); return { status: r.status, ...(await r.json()) }; };
+const join = async () => (await call('POST', '/v1/join')).token;
+const wait = (add, more) => call('POST', '/admin/clock', 'k', { add, ...more });
+const press = t => call('POST', '/v1/press', t, {});
+const me = t => call('GET', '/v1/me', t);
+
+test('the timer shortens as the crowd grows', () => {
+  assert.equal(rules.windowFor(0), rules.windowFor(20));
+  assert.ok(rules.windowFor(100) > HOUR && rules.windowFor(1000) < 15 * MIN);
+  assert.equal(rules.windowFor(1e6), MIN);
+  let last = Infinity;
+  for (let n = 20; n < 1e5; n = Math.ceil(n * 1.3)) { const w = rules.windowFor(n); assert.ok(w <= last); last = w; }
+});
+
+test('ranks, stages and names', () => {
+  assert.deepEqual([1, .6, .3, .1, .01].map(rules.rankFor), ['overprotective', 'responsible', 'calm', 'coldblood', 'legend']);
+  assert.deepEqual([0, 1, 7, 30, 100].map(d => rules.stageFor(d * DAY)), [0, 1, 2, 3, 4]);
+  assert.equal(rules.validName('  Mr.  Soup '), 'Mr. Soup');
+  for (const bad of ['', 'x', 'a'.repeat(13), 'http://a', '<b>', '123']) assert.equal(rules.validName(bad), null);
+});
+
+test('a press resets the timer, once a day', async () => {
+  const t = await join(), a = await me(t);
+  assert.equal(a.state.name, 'Kevin');
+  await wait(HOUR);
+  const p = await press(t);
+  assert.equal(p.status, 200);
+  assert.ok(p.state.deadline - p.state.now > p.state.window - 2000);
+  assert.ok(Math.abs(p.left - (a.state.window - HOUR)) < 5000);
+  assert.equal(p.state.feed.length, 1);
+  assert.equal((await press(t)).status, 429);
+  assert.equal(p.me.streak, 1);
+});
+
+test('daily presses build a streak and a missed day ends it', async () => {
+  const t = await join(); await press(t);
+  await wait(22 * HOUR); assert.equal((await press(t)).me.streak, 2);
+  await wait(60 * HOUR); assert.equal((await me(t)).me.streak, 0); assert.equal((await press(t)).me.streak, 1);
+});
+
+test('nobody presses: it dies, then a new one hatches', async () => {
+  const t = await join(), a = await me(t);
+  await wait(a.state.window + 1000);
+  const d = await me(t);
+  assert.ok(d.state.died); assert.equal(d.state.revive.product, 'revive.1');
+  assert.equal((await press(t)).status, 409);
+  await wait(10 * MIN);
+  const n = await me(t);
+  assert.equal(n.state.n, 2); assert.equal(n.state.died, null); assert.notEqual(n.state.name, 'Kevin');
+  const g = await call('GET', '/v1/graves'); assert.equal(g.graves.length, 1); assert.equal(g.graves[0].name, 'Kevin');
+});
+
+test('a paid revival works once, and the next one costs more', async () => {
+  const t = await join(), w = (await me(t)).state.window;
+  await wait(w + 1000);
+  assert.equal((await call('POST', '/v1/revive', t, {})).revived, false);
+  const jws = await buy('revive.1', 't1');
+  const r = await call('POST', '/v1/revive', t, { jws });
+  assert.equal(r.revived, true); assert.equal(r.state.n, 1); assert.equal(r.state.died, null);
+  await wait(r.state.window + 1000);
+  assert.equal((await me(t)).state.revive.product, 'revive.2');
+  const again = await call('POST', '/v1/revive', t, { jws });
+  assert.equal(again.revived, false); assert.equal(again.me.credits, 0);
+  assert.equal((await call('POST', '/v1/revive', await join(), { jws })).status, 402);
+});
+
+test('two buyers: one revives, the late one keeps the life', async () => {
+  const [a, b] = [await join(), await join()];
+  await wait((await me(a)).state.window + 1000);
+  assert.equal((await call('POST', '/v1/revive/hold', a)).status, 200);
+  assert.equal((await call('POST', '/v1/revive/hold', b)).status, 423);
+  const late = await call('POST', '/v1/revive', b, { jws: await buy('revive.1', 'b1') });
+  assert.equal(late.revived, false); assert.equal(late.me.credits, 1);
+  const first = await call('POST', '/v1/revive', a, { jws: await buy('revive.1', 'a1') });
+  assert.equal(first.revived, true);
+  await wait(first.state.window + 1000);
+  const next = await call('POST', '/v1/revive', b, {});
+  assert.equal(next.revived, true); assert.equal(next.me.credits, 0);
+});
+
+test('a hold keeps the grave open but cannot be repeated', async () => {
+  const t = await join(); await wait((await me(t)).state.window + 9 * MIN);
+  await call('POST', '/v1/revive/hold', t); await wait(2 * MIN);
+  assert.equal((await me(t)).state.n, 1);
+  await wait(2 * MIN); assert.equal((await me(t)).state.n, 2);
+});
+
+test('forged purchases are refused', async () => {
+  const t = await join(); await wait((await me(t)).state.window + 1000);
+  assert.equal((await call('POST', '/v1/revive', t, { jws: await buy('revive.1', 'x', rk.privateKey) })).status, 402);
+  assert.equal((await call('POST', '/v1/revive', t, { jws: 'a.b.c' })).status, 402);
+  assert.equal((await me(t)).state.revive !== null, true);
+});
+
+test('duty gives an extra press', async () => {
+  const t = await join(); await press(t);
+  const utc = new Date(), tz = 720 - (utc.getUTCHours() * 60 + utc.getUTCMinutes());
+  await call('POST', '/v1/push', t, { token: 'ab'.repeat(32), tz });
+  await wait(0, { duty: true });
+  const m = await me(t); assert.ok(m.me.dutyUntil); assert.equal(m.me.canPress, true);
+  const p = await press(t); assert.equal(p.status, 200); assert.equal(p.me.dutyDone, true);
+  assert.equal((await press(t)).status, 429);
+});
+
+test('a paid name waits for approval, then the next one gets it', async () => {
+  const t = await join();
+  assert.equal((await call('POST', '/v1/name', t, { name: 'Zed' })).status, 402);
+  assert.equal((await call('POST', '/v1/name', t, { name: '<b>', jws: await buy('name.1', 'n0') })).status, 400);
+  await call('POST', '/v1/name', t, { name: 'Rude', jws: await buy('name.1', 'n1') });
+  let list = (await call('GET', '/admin/names', 'k')).names; assert.equal(list.length, 1);
+  await call('POST', `/admin/names/${list[0].id}`, 'k', { ok: false });
+  assert.equal((await call('POST', '/v1/name', t, { name: 'Zed' })).status, 200);
+  await call('POST', `/admin/names/${list[0].id}`, 'k', { ok: true });
+  await wait((await me(t)).state.window + 11 * MIN);
+  assert.equal((await me(t)).state.name, 'Zed');
+});
+
+test('strangers get nothing, and leaving removes the account', async () => {
+  assert.equal((await me('a.b')).status, 401);
+  assert.equal((await call('GET', '/admin/names', 'wrong')).status, 401);
+  const t = await join(); await press(t);
+  assert.equal((await call('DELETE', '/v1/me', t)).status, 200);
+  assert.equal((await me(t)).status, 401);
+  assert.equal((await call('GET', '/v1/state')).saves, 1);
+});

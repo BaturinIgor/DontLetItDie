@@ -1,0 +1,56 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults: { run: { working-directory: server } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run types
+      - run: npm test
+  app:
+    runs-on: macos-15
+    timeout-minutes: 40
+    defaults: { run: { working-directory: ios } }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use Xcode 26 or later
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | grep -E '/Xcode_(2[6-9]|[3-9][0-9])[0-9.]*\.app$' | sort -V | tail -1)
+          [ -n "$X" ] || { echo "::error::No Xcode 26 or later on this runner"; exit 1; }
+          sudo xcode-select -s "$X"
+      - run: brew install xcodegen && xcodegen generate
+      - id: sim
+        run: python3 scripts/pick_simulators.py | tee -a "$GITHUB_OUTPUT"
+      - name: Build and unit tests
+        run: |
+          set -o pipefail
+          xcodebuild test -project DontLetItDie.xcodeproj -scheme DontLetItDie -destination "id=${{ steps.sim.outputs.large }}" \
+            -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO 2>&1 | tee xcodebuild.log \
+            | grep -E "error:|Test Case .*(passed|failed)|Executed|\*\* " || { tail -80 xcodebuild.log; exit 1; }
+      - name: Screens on both iPhones
+        run: |
+          set -o pipefail
+          for size in small:${{ steps.sim.outputs.small }} large:${{ steps.sim.outputs.large }}; do
+            name=${size%%:*}; id=${size#*:}; ok=0
+            xcodebuild test -project DontLetItDie.xcodeproj -scheme Screens -destination "id=$id" -derivedDataPath DerivedData \
+              -resultBundlePath "$name.xcresult" CODE_SIGNING_ALLOWED=NO 2>&1 | tee xcodebuild.log \
+              | grep -E "error:|Test Case .*(passed|failed)|Executed|\*\* " || ok=1
+            mkdir -p "screens/$name"
+            xcrun xcresulttool export attachments --path "$name.xcresult" --output-path "screens/$name" || true
+            [ $ok = 0 ] || failed=1
+          done
+          [ -z "${failed:-}" ]
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screens, path: ios/screens, if-no-files-found: ignore }

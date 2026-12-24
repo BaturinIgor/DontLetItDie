@@ -1,0 +1,52 @@
+import XCTest
+
+/// A picture of every screen. CI runs this on a small and a large iPhone.
+@MainActor
+final class ScreensTests: XCTestCase {
+    override func setUp() { continueAfterFailure = true }
+
+    @discardableResult
+    private func open(_ demo: String, sheet: String? = nil, extra: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", demo, "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + (sheet.map { ["-sheet", $0] } ?? []) + extra
+        app.launch()
+        XCTAssertTrue(app.buttons["yard"].waitForExistence(timeout: 20))
+        return app
+    }
+    private func snap(_ app: XCUIApplication, _ name: String) {
+        sleep(1)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    func testMoods() { for s in ["alive", "worried", "sick", "dead", "small", "week", "month", "hundred", "used", "duty"] { snap(open(s), s) } }
+    func testSheets() {
+        for s in ["yard", "name", "about"] { snap(open("alive", sheet: s), "sheet-\(s)") }
+        for s in ["buy", "share"] { snap(open("dead", sheet: s), "sheet-\(s)") }
+    }
+    func testLargeText() {
+        let big = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
+        snap(open("alive", extra: big), "large-alive"); snap(open("dead", extra: big), "large-dead")
+    }
+
+    func testPressThenShowOff() {
+        let app = open("alive")
+        app.buttons["press"].tap()
+        XCTAssertTrue(app.buttons["share"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["press"].isEnabled)
+        snap(app, "pressed")
+        app.buttons["share"].tap()
+        XCTAssertTrue(app.buttons["close"].waitForExistence(timeout: 5))
+        snap(app, "sheet-show-off")
+    }
+
+    func testBringItBack() {
+        let app = open("dead")
+        app.buttons["revive"].tap()
+        XCTAssertTrue(app.buttons["pay"].waitForExistence(timeout: 5))
+        app.buttons["pay"].tap()
+        XCTAssertTrue(app.buttons["press"].waitForExistence(timeout: 5))
+    }
+}

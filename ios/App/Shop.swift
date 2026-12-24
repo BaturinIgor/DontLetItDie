@@ -1,0 +1,85 @@
+import Observation
+import StoreKit
+
+/// Consumables only. A purchase is finished after the server has recorded it, so a lost connection never loses money.
+@MainActor @Observable
+final class Shop {
+    static let prefix = "com.baturin.dontletitdie."
+    static let ids = ["revive.1", "revive.2", "revive.3", "revive.4", "name.1"].map { prefix + $0 }
+    private(set) var products: [String: Product] = [:]
+    private(set) var buying = false
+    @ObservationIgnored private let game: Game
+    @ObservationIgnored private var updates: Task<Void, Never>?
+
+    init(game: Game) {
+        self.game = game
+        guard DemoAPI.scene == nil else { return }
+        updates = Task { [weak self] in
+            for await t in Transaction.unfinished { await self?.deliver(t) }
+            for await t in Transaction.updates { await self?.deliver(t) }
+        }
+    }
+
+    /// The price from the App Store. The demo shows the planned US prices.
+    func price(_ id: String) -> String? {
+        if DemoAPI.scene != nil { return ["revive.1": "$0.99", "revive.2": "$1.99", "revive.3": "$4.99", "revive.4": "$9.99", "name.1": "$2.99"][id] }
+        return products[Self.prefix + id]?.displayPrice
+    }
+
+    func load() async {
+        guard products.count < Self.ids.count, let list = try? await Product.products(for: Self.ids) else { return }
+        products = Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) })
+    }
+
+    @discardableResult
+    private func deliver(_ result: VerificationResult<Transaction>) async -> Bool {
+        guard case .verified(let t) = result else { return false }
+        if t.revocationDate != nil { await t.finish(); return false }
+        let jws = result.jwsRepresentation
+        let r: Reply?
+        if t.productID == Self.prefix + "name.1" {
+            guard let name = UserDefaults.standard.string(forKey: "wantedName") else { return false }
+            r = await game.run { try await self.game.api.name(name, jws: jws) }
+        } else {
+            r = await game.run { try await self.game.api.revive(jws: jws) }
+            if r?.revived == false { game.notice = String(localized: "Someone was faster. Your life is saved for the next time it dies.") }
+        }
+        guard r != nil else { return false }
+        await t.finish()
+        return true
+    }
+
+    private func buy(_ id: String) async -> Bool {
+        await load()
+        guard let product = products[Self.prefix + id] else { game.notice = String(localized: "The App Store is not answering. Try again in a moment."); return false }
+        do {
+            switch try await product.purchase() {
+            case .success(let t): return await deliver(t)
+            case .pending: game.notice = String(localized: "Waiting for approval. We will finish it as soon as it is confirmed."); return false
+            default: return false
+            }
+        } catch { game.notice = String(localized: "The purchase did not go through. You were not charged."); return false }
+    }
+
+    func revive() async -> Bool {
+        guard !buying else { return false }
+        buying = true
+        defer { buying = false }
+        if DemoAPI.scene != nil || (game.me?.credits ?? 0) > 0 {
+            return await game.run { try await self.game.api.revive(jws: nil) }?.revived == true
+        }
+        // Reserve first, so that two people don't pay for the same life.
+        guard let r = await game.run({ try await self.game.api.hold() }), let id = r.state.revive?.product else { return false }
+        return await buy(id)
+    }
+
+    /// `paid`: a rejected name is replaced free of charge.
+    func name(_ name: String, paid: Bool) async -> Bool {
+        guard !buying else { return false }
+        buying = true
+        defer { buying = false }
+        UserDefaults.standard.set(name, forKey: "wantedName")
+        if paid || DemoAPI.scene != nil { return await game.run { try await self.game.api.name(name, jws: nil) } != nil }
+        return await buy("name.1")
+    }
+}

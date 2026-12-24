@@ -1,0 +1,294 @@
+import { DurableObject } from 'cloudflare:workers';
+import { sendPush, verifyTransaction, type PushEnv } from './apple';
+import { DAY, DUTY_EVERY, DUTY_REST, HOLD, HOUR, MIN, NAME_PRODUCT, NAMES, PRESS_EVERY, REVIVE_PRODUCTS, REVIVE_WINDOW, rankFor, stageFor, validName, windowFor } from './rules';
+
+export interface Env extends PushEnv {
+  WORLD: DurableObjectNamespace<World>;
+  ADMIN_KEY?: string; TEST_CLOCK?: string; ROOT_SHA256?: string;
+  JOIN_LIMIT?: { limit(o: { key: string }): Promise<{ success: boolean }> };
+}
+type Creature = { n: number; name: string; born: number; died: number | null; saves: number; revived: number; last_country: string | null; last_at: number | null; last_left: number | null; win: number; deadline: number; revive_until: number | null; hold_by: string | null; hold_until: number | null };
+type User = { id: string; country: string; last_press: number; saves: number; best: number | null; credits: number; push: string | null; sandbox: number; tz: number; duty_until: number; duty_press: number; last_duty: number; streak: number };
+type Result = { status: number; body: unknown };
+const ok = (body: unknown): Result => ({ status: 200, body });
+const no = (status: number, error: string): Result => ({ status, body: { error } });
+
+/** The one and only world. Every rule that must not race lives here, on a single thread. */
+export class World extends DurableObject<Env> {
+  private sql = this.ctx.storage.sql;
+  private shift = 0;
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    this.sql.exec(`
+      CREATE TABLE IF NOT EXISTS creature(n INTEGER PRIMARY KEY, name TEXT, born INTEGER, died INTEGER, saves INTEGER DEFAULT 0, revived INTEGER DEFAULT 0,
+        last_country TEXT, last_at INTEGER, last_left INTEGER, win INTEGER, deadline INTEGER, revive_until INTEGER, hold_by TEXT, hold_until INTEGER);
+      CREATE TABLE IF NOT EXISTS user(id TEXT PRIMARY KEY, hash TEXT, country TEXT, last_press INTEGER DEFAULT 0, saves INTEGER DEFAULT 0, best REAL, credits INTEGER DEFAULT 0,
+        push TEXT, sandbox INTEGER DEFAULT 0, tz INTEGER DEFAULT 0, duty_until INTEGER DEFAULT 0, duty_press INTEGER DEFAULT 0, last_duty INTEGER DEFAULT 0, streak INTEGER DEFAULT 0);
+      CREATE INDEX IF NOT EXISTS user_press ON user(last_press);
+      CREATE INDEX IF NOT EXISTS user_duty ON user(last_duty) WHERE push IS NOT NULL;
+      CREATE TABLE IF NOT EXISTS press(id INTEGER PRIMARY KEY, n INTEGER, user TEXT, at INTEGER, left INTEGER, frac REAL, country TEXT, kind TEXT);
+      CREATE INDEX IF NOT EXISTS press_n ON press(n, user);
+      CREATE TABLE IF NOT EXISTS held(n INTEGER, user TEXT, died INTEGER, PRIMARY KEY(n, user, died));
+      CREATE TABLE IF NOT EXISTS tx(id TEXT PRIMARY KEY, user TEXT, product TEXT, at INTEGER);
+      CREATE TABLE IF NOT EXISTS name(id INTEGER PRIMARY KEY, user TEXT, name TEXT, status TEXT, at INTEGER);
+      CREATE TABLE IF NOT EXISTS outbox(id INTEGER PRIMARY KEY, user TEXT, kind TEXT, args TEXT, expires INTEGER);
+      CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v INTEGER);`);
+    this.shift = this.one<{ v: number }>(`SELECT v FROM meta WHERE k='shift'`)?.v ?? 0;
+  }
+
+  private one<T>(q: string, ...a: SqlStorageValue[]): T | undefined { return this.sql.exec(q, ...a).toArray()[0] as T | undefined; }
+  private all<T>(q: string, ...a: SqlStorageValue[]): T[] { return this.sql.exec(q, ...a).toArray() as T[]; }
+  private now() { return Date.now() + this.shift; }
+  private current() { return this.one<Creature>(`SELECT * FROM creature ORDER BY n DESC LIMIT 1`)!; }
+  private players(now: number) { return this.one<{ c: number }>(`SELECT COUNT(*) c FROM user WHERE last_press > ?`, now - DAY)!.c; }
+
+  private hatch(at: number) {
+    const last = this.one<{ n: number; name: string }>(`SELECT n, name FROM creature ORDER BY n DESC LIMIT 1`);
+    const paid = this.one<{ id: number; name: string; user: string }>(`SELECT * FROM name WHERE status='approved' ORDER BY id LIMIT 1`);
+    let name = paid?.name;
+    if (paid) this.sql.exec(`UPDATE name SET status='used' WHERE id=?`, paid.id);
+    if (!name) name = last ? NAMES.filter(x => x !== last.name)[Math.floor(Math.random() * (NAMES.length - 1))] : NAMES[0];
+    if (paid) this.queue(paid.user, 'named', [name], at + DAY);
+    const win = windowFor(this.players(at));
+    this.sql.exec(`INSERT INTO creature(n, name, born, win, deadline) VALUES(?,?,?,?,?)`, (last?.n ?? 0) + 1, name, at, win, at + win);
+  }
+
+  /** Brings the world up to the present. Safe to call at any time. */
+  private tick(): Creature {
+    const now = this.now();
+    if (!this.one(`SELECT n FROM creature LIMIT 1`)) this.hatch(now);
+    for (let i = 0; i < 1000; i++) {
+      const c = this.current();
+      if (c.died === null) {
+        if (now < c.deadline) break;
+        this.sql.exec(`UPDATE creature SET died=deadline, revive_until=deadline+?, hold_by=NULL, hold_until=NULL WHERE n=?`, REVIVE_WINDOW, c.n);
+        this.sql.exec(`INSERT INTO outbox(user, kind, args, expires) SELECT DISTINCT p.user, 'death', ?, ? FROM press p JOIN user u ON u.id=p.user WHERE p.n=? AND u.push IS NOT NULL LIMIT 5000`, JSON.stringify([c.name]), c.deadline + REVIVE_WINDOW, c.n);
+      } else {
+        const end = Math.max(c.revive_until!, c.hold_until ?? 0);
+        if (now < end) break;
+        this.hatch(end);
+      }
+    }
+    return this.current();
+  }
+
+  private async plan() {
+    const c = this.current(), now = this.now();
+    const life = c.died === null ? c.deadline : Math.max(c.revive_until!, c.hold_until ?? 0);
+    const mail = this.one(`SELECT id FROM outbox LIMIT 1`) ? now + 1000 : Infinity;
+    await this.ctx.storage.setAlarm(Math.max(Date.now() + 50, Math.min(life, mail, now + DUTY_EVERY) - this.shift));
+  }
+
+  async alarm() {
+    const c = this.tick();
+    if (c.died === null) this.assignDuty();
+    await this.plan();
+    await this.flush();
+  }
+
+  /** Puts one random person in charge, so that not everybody assumes that somebody else will press. */
+  private assignDuty() {
+    const now = this.now(), c = this.current();
+    if (this.one(`SELECT id FROM user WHERE duty_until > ? LIMIT 1`, now)) return;
+    const u = this.one<User>(`SELECT * FROM user WHERE push IS NOT NULL AND last_duty < ? AND (((? / 60000 + tz) % 1440 + 1440) % 1440) BETWEEN 600 AND 1260 ORDER BY RANDOM() LIMIT 1`, now - DUTY_REST, now);
+    if (!u) return;
+    const until = now + Math.min(HOUR, Math.max(10 * MIN, c.win));
+    this.sql.exec(`UPDATE user SET duty_until=?, duty_press=1, last_duty=? WHERE id=?`, until, now, u.id);
+    this.queue(u.id, 'duty', [c.name], until);
+  }
+
+  private queue(user: string, kind: string, args: string[], expires: number) {
+    this.sql.exec(`INSERT INTO outbox(user, kind, args, expires) VALUES(?,?,?,?)`, user, kind, JSON.stringify(args), expires);
+  }
+
+  private async flush() {
+    const batch = this.all<{ id: number; user: string; kind: string; args: string; expires: number }>(`SELECT * FROM outbox ORDER BY (kind='duty') DESC, id LIMIT 40`);
+    if (!batch.length) return;
+    this.sql.exec(`DELETE FROM outbox WHERE id IN (${batch.map(b => b.id).join(',')})`);
+    await Promise.all(batch.map(async b => {
+      const u = this.one<User>(`SELECT * FROM user WHERE id=?`, b.user), left = b.expires - this.now();
+      if (!u?.push || left <= 0) return;
+      const args = JSON.parse(b.args);
+      const aps = { alert: { 'title-loc-key': `push.${b.kind}.title`, 'title-loc-args': args, 'loc-key': `push.${b.kind}.body`, 'loc-args': args }, sound: 'default' };
+      try { if (!(await sendPush(this.env, u.push, !!u.sandbox, aps, left))) this.sql.exec(`UPDATE user SET push=NULL WHERE id=? AND push=?`, u.id, u.push); }
+      catch (e) { console.warn('push error', String(e)); }
+    }));
+  }
+
+  private view(c: Creature) {
+    const now = this.now();
+    return {
+      now, n: c.n, name: c.name, born: c.born, died: c.died, stage: stageFor((c.died ?? now) - c.born), window: c.win, deadline: c.deadline,
+      saves: c.saves, revived: c.revived, players: this.players(now),
+      last: c.last_at ? { country: c.last_country, at: c.last_at, left: c.last_left } : null,
+      revive: c.died === null ? null : { until: Math.max(c.revive_until!, c.hold_until ?? 0), product: this.product(c), held: (c.hold_until ?? 0) > now },
+      feed: this.all(`SELECT id, country, at, left, kind FROM press WHERE n=? ORDER BY id DESC LIMIT 8`, c.n),
+    };
+  }
+  private product(c: Creature) { return REVIVE_PRODUCTS[Math.min(c.revived, REVIVE_PRODUCTS.length - 1)]; }
+
+  private mine(u: User) {
+    const now = this.now(), names = this.all(`SELECT name, status FROM name WHERE user=? ORDER BY id DESC LIMIT 5`, u.id);
+    const duty = u.duty_until > now;
+    return {
+      nextPress: u.last_press + PRESS_EVERY, canPress: now >= u.last_press + PRESS_EVERY || (duty && !!u.duty_press),
+      dutyUntil: duty ? u.duty_until : null, dutyDone: duty && !u.duty_press,
+      saves: u.saves, best: u.best === null ? null : rankFor(u.best), streak: now - u.last_press < 2 * DAY ? u.streak : 0, credits: u.credits, names,
+    };
+  }
+
+  private async user(auth: string | null): Promise<User | undefined> {
+    const [id, secret] = (auth ?? '').replace('Bearer ', '').split('.');
+    if (!id || !secret) return;
+    const u = this.one<User & { hash: string }>(`SELECT * FROM user WHERE id=?`, id);
+    return u && u.hash === (await sha(secret)) ? u : undefined;
+  }
+
+  async handle(method: string, path: string, auth: string | null, country: string, body: any): Promise<Result> {
+    try {
+      const r = await this.route(method, path, auth, country, body);
+      await this.plan();
+      return r;
+    } catch (e) {
+      console.error(method, path, String(e));
+      return no(500, 'internal');
+    }
+  }
+
+  private async route(method: string, path: string, auth: string | null, country: string, b: any): Promise<Result> {
+    if (path.startsWith('/admin/')) return this.admin(method, path, auth, b);
+    let c = this.tick();
+    if (path === '/v1/state') return ok(this.view(c));
+    if (path.startsWith('/v1/graves')) {
+      const before = Number(b?.before) || 1e9;
+      return ok({ graves: this.all(`SELECT n, name, born, died, saves, revived, last_country country FROM creature WHERE died IS NOT NULL AND n < ? AND n < ? ORDER BY n DESC LIMIT 50`, c.n, before) });
+    }
+    if (path === '/v1/join' && method === 'POST') {
+      const id = crypto.randomUUID(), secret = crypto.randomUUID() + crypto.randomUUID();
+      this.sql.exec(`INSERT INTO user(id, hash, country) VALUES(?,?,?)`, id, await sha(secret), country);
+      return ok({ token: `${id}.${secret}` });
+    }
+    // Everything below verifies before it changes anything; awaits come first so that the change itself can't interleave.
+    let u = await this.user(auth);
+    if (!u) return no(401, 'unauthorized');
+    const id = u.id;
+    const fresh = () => this.one<User>(`SELECT * FROM user WHERE id=?`, id)!;
+    const reply = (extra = {}) => ok({ state: this.view(this.tick()), me: this.mine(fresh()), ...extra });
+
+    switch (`${method} ${path}`) {
+      case 'GET /v1/me': return reply();
+      case 'DELETE /v1/me':
+        for (const t of ['press', 'tx', 'name']) this.sql.exec(`UPDATE ${t} SET user=NULL WHERE user=?`, id);
+        for (const t of ['held', 'outbox']) this.sql.exec(`DELETE FROM ${t} WHERE user=?`, id);
+        this.sql.exec(`DELETE FROM user WHERE id=?`, id);
+        return ok({});
+      case 'POST /v1/push': {
+        const token = typeof b?.token === 'string' && /^[0-9a-f]{32,400}$/i.test(b.token) ? b.token : null;
+        const tz = Math.max(-840, Math.min(840, Math.trunc(Number(b?.tz) || 0)));
+        if (token) this.sql.exec(`UPDATE user SET push=NULL WHERE push=?`, token);
+        this.sql.exec(`UPDATE user SET push=?, tz=?, sandbox=? WHERE id=?`, token, tz, b?.sandbox ? 1 : 0, id);
+        return reply();
+      }
+      case 'POST /v1/press': {
+        c = this.tick(); u = fresh();
+        const now = this.now();
+        if (c.died !== null) return no(409, 'dead');
+        if (b?.n !== undefined && b.n !== c.n) return no(409, 'changed');
+        const daily = now >= u.last_press + PRESS_EVERY;
+        if (!daily && !(u.duty_until > now && u.duty_press)) return no(429, 'used');
+        const left = c.deadline - now, frac = left / c.win;
+        if (daily) this.sql.exec(`UPDATE user SET streak=CASE WHEN ? - last_press < ? THEN streak+1 ELSE 1 END, last_press=? WHERE id=?`, now, 2 * DAY, now, id);
+        if (u.duty_until > now) this.sql.exec(`UPDATE user SET duty_press=0 WHERE id=?`, id);
+        this.sql.exec(`UPDATE user SET saves=saves+1, best=MIN(COALESCE(best,1), ?), country=? WHERE id=?`, frac, country, id);
+        this.reset(c, id, country, left, frac, 'press');
+        return reply({ left, rank: rankFor(frac) });
+      }
+      case 'POST /v1/revive/hold': {
+        c = this.tick();
+        const now = this.now();
+        if (c.died === null) return no(409, 'alive');
+        if ((c.hold_until ?? 0) > now && c.hold_by !== id) return no(423, 'held');
+        if (c.hold_by !== id) {
+          if (this.one(`SELECT 1 FROM held WHERE n=? AND user=? AND died=?`, c.n, id, c.died)) return no(429, 'once');
+          this.sql.exec(`INSERT INTO held VALUES(?,?,?)`, c.n, id, c.died);
+          this.sql.exec(`UPDATE creature SET hold_by=?, hold_until=? WHERE n=?`, id, now + HOLD, c.n);
+        }
+        return reply({ product: this.product(c) });
+      }
+      case 'POST /v1/revive': {
+        if (typeof b?.jws === 'string') {
+          const t = await this.pay(b.jws, id);
+          if (!t) return no(402, 'payment');
+          if (!REVIVE_PRODUCTS.includes(t.product)) return no(400, 'product');
+          // Paid lives go through the credit balance: if somebody was faster, the buyer keeps the life for next time.
+          if (t.isNew) this.sql.exec(`UPDATE user SET credits=credits+1 WHERE id=?`, id);
+        }
+        c = this.tick();
+        const now = this.now();
+        const blocked = (c.hold_until ?? 0) > now && c.hold_by !== id;
+        if (c.died === null || blocked || fresh().credits < 1) return reply({ revived: false });
+        this.sql.exec(`UPDATE user SET credits=credits-1 WHERE id=?`, id);
+        this.sql.exec(`UPDATE creature SET died=NULL, revive_until=NULL, hold_by=NULL, hold_until=NULL, revived=revived+1 WHERE n=?`, c.n);
+        this.sql.exec(`DELETE FROM outbox WHERE kind='death'`);
+        this.reset(c, id, country, 0, 0, 'revive');
+        return reply({ revived: true });
+      }
+      case 'POST /v1/name': {
+        const name = validName(String(b?.name ?? ''));
+        if (!name) return no(400, 'name');
+        const rejected = this.one<{ id: number }>(`SELECT id FROM name WHERE user=? AND status='rejected' ORDER BY id LIMIT 1`, id);
+        if (typeof b?.jws === 'string') {
+          const t = await this.pay(b.jws, id);
+          if (!t || t.product !== NAME_PRODUCT) return no(402, 'payment');
+          if (t.isNew) this.sql.exec(`INSERT INTO name(user, name, status, at) VALUES(?,?,'pending',?)`, id, name, this.now());
+        } else if (rejected) this.sql.exec(`UPDATE name SET name=?, status='pending' WHERE id=?`, name, rejected.id);
+        else return no(402, 'payment');
+        return reply();
+      }
+    }
+    return no(404, 'not found');
+  }
+
+  private reset(c: Creature, user: string, country: string, left: number, frac: number, kind: string) {
+    const now = this.now();
+    this.sql.exec(`INSERT INTO press(n, user, at, left, frac, country, kind) VALUES(?,?,?,?,?,?,?)`, c.n, user, now, left, frac, country, kind);
+    const win = windowFor(this.players(now));
+    this.sql.exec(`UPDATE creature SET saves=saves+1, last_country=?, last_at=?, last_left=?, win=?, deadline=? WHERE n=?`, country, now, left, win, now + win, c.n);
+  }
+
+  /** Records a verified purchase once. A repeat of the same transaction by the same person is accepted but gives nothing new. */
+  private async pay(jws: string, user: string): Promise<{ product: string; isNew: boolean } | null> {
+    let t;
+    try { t = await verifyTransaction(jws, this.env.BUNDLE_ID, this.env.ROOT_SHA256); } catch (e) { console.warn('purchase refused', String(e)); return null; }
+    const product = t.productId.replace(`${this.env.BUNDLE_ID}.`, '');
+    const seen = this.one<{ user: string }>(`SELECT user FROM tx WHERE id=?`, t.transactionId);
+    if (seen) return seen.user === user ? { product, isNew: false } : null;
+    if (![...REVIVE_PRODUCTS, NAME_PRODUCT].includes(product)) return null;
+    this.sql.exec(`INSERT INTO tx VALUES(?,?,?,?)`, t.transactionId, user, product, this.now());
+    return { product, isNew: true };
+  }
+
+  private async admin(method: string, path: string, auth: string | null, b: any): Promise<Result> {
+    if (!this.env.ADMIN_KEY || (await sha(auth ?? '')) !== (await sha(`Bearer ${this.env.ADMIN_KEY}`))) return no(401, 'unauthorized');
+    if (path === '/admin/clock' && this.env.TEST_CLOCK === '1') {
+      this.shift += Number(b.add); this.sql.exec(`INSERT OR REPLACE INTO meta VALUES('shift', ?)`, this.shift);
+      if (b.duty) { this.tick(); this.assignDuty(); }
+      this.tick(); return ok({});
+    }
+    if (method === 'GET' && path === '/admin/names') return ok({ names: this.all(`SELECT id, name, status, at FROM name WHERE status='pending' ORDER BY id`) });
+    const m = path.match(/^\/admin\/names\/(\d+)$/);
+    if (method === 'POST' && m) {
+      const row = this.one<{ user: string | null; name: string }>(`SELECT * FROM name WHERE id=? AND status='pending'`, +m[1]);
+      if (!row) return no(404, 'not found');
+      this.sql.exec(`UPDATE name SET status=? WHERE id=?`, b?.ok ? 'approved' : 'rejected', +m[1]);
+      if (row.user && !b?.ok) this.queue(row.user, 'rejected', [row.name], this.now() + 7 * DAY);
+      return ok({});
+    }
+    return no(404, 'not found');
+  }
+}
+
+async function sha(s: string) {
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(x => x.toString(16).padStart(2, '0')).join('');
+}

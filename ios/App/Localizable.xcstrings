@@ -1,0 +1,94 @@
+{
+  "sourceLanguage": "en",
+  "version": "1.0",
+  "strings": {
+    "push.duty.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You are on watch"
+          }
+        }
+      }
+    },
+    "push.duty.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is your problem now. You get one extra press."
+          }
+        }
+      }
+    },
+    "push.death.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is dead"
+          }
+        }
+      }
+    },
+    "push.death.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You tried. There are a few minutes left to bring it back."
+          }
+        }
+      }
+    },
+    "push.named.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ has hatched"
+          }
+        }
+      }
+    },
+    "push.named.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You named it. Now keep it alive."
+          }
+        }
+      }
+    },
+    "push.rejected.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About that name"
+          }
+        }
+      }
+    },
+    "push.rejected.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We can't show “%@” to the whole world. Pick another one, it's already paid for."
+          }
+        }
+      }
+    }
+  }
+}

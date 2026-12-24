@@ -1,0 +1,92 @@
+{
+  "identifier": "4D1E0001",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "0.99",
+      "familyShareable": false,
+      "internalID": "6900000001",
+      "localizations": [
+        {
+          "description": "Bring it back",
+          "displayName": "Bring it back",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.baturin.dontletitdie.revive.1",
+      "referenceName": "Bring it back",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "1.99",
+      "familyShareable": false,
+      "internalID": "6900000002",
+      "localizations": [
+        {
+          "description": "Bring it back again",
+          "displayName": "Bring it back again",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.baturin.dontletitdie.revive.2",
+      "referenceName": "Bring it back again",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "4.99",
+      "familyShareable": false,
+      "internalID": "6900000003",
+      "localizations": [
+        {
+          "description": "Bring it back once more",
+          "displayName": "Bring it back once more",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.baturin.dontletitdie.revive.3",
+      "referenceName": "Bring it back once more",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "9.99",
+      "familyShareable": false,
+      "internalID": "6900000004",
+      "localizations": [
+        {
+          "description": "Bring it back against all odds",
+          "displayName": "Bring it back against all odds",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.baturin.dontletitdie.revive.4",
+      "referenceName": "Bring it back against all odds",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "2.99",
+      "familyShareable": false,
+      "internalID": "6900000005",
+      "localizations": [
+        {
+          "description": "Name a future creature",
+          "displayName": "Name a future creature",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.baturin.dontletitdie.name.1",
+      "referenceName": "Name a future creature",
+      "type": "Consumable"
+    }
+  ],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_locale": "en_US",
+    "_storefront": "USA",
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}
