@@ -218,6 +218,12 @@ struct GameView: View {
                 .font(.system(.subheadline, design: .rounded, weight: .semibold))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if game.result != nil { Button("Show off") { sheet = .share }.buttonStyle(Pill(fill: look.card)).accessibilityIdentifier("share") }
+                else if !can, game.me != nil, !game.offline {
+                    // The press is spent, so the only way left to help is to bring someone else.
+                    ShareLink(item: Server.base, message: Text("\(w.name) has \(Say.span(w.left(at: now))) left and I already pressed today. Your turn.")) { Text("Call for help") }
+                        .buttonStyle(Pill(fill: look.card)).accessibilityIdentifier("help")
+                        .simultaneousGesture(TapGesture().onEnded { Track.log("help_share") })
+                }
             }
             .frame(minHeight: 46)
         }
