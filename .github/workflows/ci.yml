@@ -20,6 +20,8 @@ jobs:
       - run: npm test
   app:
     runs-on: macos-15
+    permissions:
+      contents: write # only for the branch with the screenshots
     timeout-minutes: 40
     defaults: { run: { working-directory: ios } }
     steps:
@@ -54,3 +56,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: screens, path: ios/screens, if-no-files-found: ignore }
+      - name: Put an overview of the screenshots on the branch "screens"
+        if: always() && github.event_name == 'push'
+        run: |
+          [ -d screens ] || exit 0
+          python3 -m venv "$RUNNER_TEMP/v" && "$RUNNER_TEMP/v/bin/pip" -q install pillow
+          "$RUNNER_TEMP/v/bin/python" scripts/sheets.py
+          cd sheets && git init -q -b screens && git add . 
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Screens of ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" screens

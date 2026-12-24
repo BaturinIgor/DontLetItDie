@@ -48,6 +48,7 @@ protocol WorldAPI {
     func egg(_ key: String) async throws -> Reply
     func revive(jws: String?) async throws -> Reply
     func name(_ name: String, jws: String?) async throws -> Reply
+    func dress(_ key: String, jws: String) async throws -> Reply
     func push(token: String, sandbox: Bool) async throws
     func graves() async throws -> [Grave]
     func forgetMe() async throws
@@ -103,6 +104,7 @@ actor LiveAPI: WorldAPI {
     func hold() async throws -> Reply { try await call("POST", "v1/revive/hold") }
     func revive(jws: String?) async throws -> Reply { try await call("POST", "v1/revive", jws.map { ["jws": $0] } ?? [:]) }
     func name(_ name: String, jws: String?) async throws -> Reply { try await call("POST", "v1/name", ["name": name].merging(jws.map { ["jws": $0] } ?? [:]) { a, _ in a }) }
+    func dress(_ key: String, jws: String) async throws -> Reply { try await call("POST", "v1/outfit", ["key": key, "jws": jws]) }
     func push(token: String, sandbox: Bool) async throws {
         let _: Reply = try await call("POST", "v1/push", ["token": token, "sandbox": sandbox, "tz": TimeZone.current.secondsFromGMT() / 60])
     }

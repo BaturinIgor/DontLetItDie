@@ -22,10 +22,13 @@ actor DemoAPI: WorldAPI {
         case "week": w.stage = 2; w.born = now - 8 * day
         case "month": w.stage = 3; w.born = now - 34 * day
         case "hundred": w.stage = 4; w.born = now - 101 * day
+        case "bow", "shades", "pirate", "astro", "gold", "tophat", "cowboy", "chef":
+            w.outfit = .init(key: scene, country: scene.count > 5 ? "JP" : nil, until: scene.count > 5 ? now + 40_000_000 : nil)
         case "used": mine.canPress = false; mine.nextPress = now + 70_000_000
         case "duty": mine.dutyUntil = now + 590_000
         default: break
         }
+        w.total = 7312; w.goal = 10_000
         world = w
     }
 
@@ -49,6 +52,7 @@ actor DemoAPI: WorldAPI {
         return reply(revived: true)
     }
     func name(_ name: String, jws: String?) async throws -> Reply { mine.names = [.init(name: name, status: "pending")]; return reply() }
+    func dress(_ key: String, jws: String) async throws -> Reply { world.outfit = .init(key: key, country: "NO", until: Self.ms + 86_400_000); return reply() }
     func push(token: String, sandbox: Bool) async throws {}
     func graves() async throws -> [Grave] {
         let now = Self.ms, h = 3_600_000.0

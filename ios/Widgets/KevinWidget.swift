@@ -10,7 +10,7 @@ struct KevinEntry: TimelineEntry {
 }
 
 struct KevinProvider: TimelineProvider {
-    static let sample = World(now: 0, n: 47, name: "Kevin", born: 0, died: nil, stage: 1, window: 60_000, deadline: 52_000, saves: 0, revived: 0, players: 0, party: false, last: nil, revive: nil, feed: [])
+    static let sample = World(now: 0, n: 47, name: "Kevin", born: 0, died: nil, stage: 1, window: 60_000, deadline: 52_000, saves: 0, revived: 0, players: 0, party: false, outfit: nil, last: nil, revive: nil, feed: [])
 
     func placeholder(in context: Context) -> KevinEntry { KevinEntry(date: Date(), world: nil) }
     func getSnapshot(in context: Context, completion: @escaping (KevinEntry) -> Void) {
@@ -61,7 +61,7 @@ struct KevinWidgetView: View {
             default:
                 VStack(spacing: 2) {
                     title.font(.system(.subheadline, design: .rounded, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.7)
-                    Creature(mood: entry.mood, stage: entry.world?.stage ?? 1, party: entry.world?.party ?? false)
+                    Creature(mood: entry.mood, stage: entry.world?.stage ?? 1, party: entry.world?.party ?? false, outfit: entry.world?.outfit.flatMap { Outfit(rawValue: $0.key) })
                     status.font(.system(.title3, design: .rounded, weight: .black).monospacedDigit()).multilineTextAlignment(.center).lineLimit(1).minimumScaleFactor(0.6)
                 }
             }

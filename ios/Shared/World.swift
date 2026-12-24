@@ -4,6 +4,7 @@ import Foundation
 struct World: Codable, Equatable {
     struct Last: Codable, Equatable { var country: String?; var at: Double; var left: Double? }
     struct Revive: Codable, Equatable { var until: Double; var product: String; var held: Bool }
+    struct Worn: Codable, Equatable { var key: String; var country: String?; var until: Double? }
     struct Press: Codable, Equatable, Identifiable { var id: Int; var country: String?; var at: Double; var left: Double; var kind: String }
 
     var now: Double
@@ -18,6 +19,12 @@ struct World: Codable, Equatable {
     var revived: Int
     var players: Int
     var party: Bool
+    var outfit: Worn?
+    /// Presses of the whole world, ever, and how many unlock the next outfit.
+    var total: Int = 0
+    var goal: Int?
+    /// When the last bought outfit in the queue ends.
+    var wardrobeFree: Double?
     var last: Last?
     var revive: Revive?
     var feed: [Press]
@@ -26,6 +33,35 @@ struct World: Codable, Equatable {
     func left(at time: Double) -> Double { isDead ? 0 : max(0, deadline - time) }
     func mood(at time: Double) -> Mood { isDead ? .dead : Mood(fraction: left(at: time) / max(1, window)) }
     func age(at time: Double) -> Double { (died ?? time) - born }
+}
+
+enum Outfit: String, CaseIterable, Identifiable {
+    case bow, shades, pirate, astro, gold
+    case tophat, cowboy, chef
+    var id: String { rawValue }
+    /// Nil for the ones that people buy.
+    var needs: Int? {
+        switch self {
+        case .bow: 100
+        case .shades: 1_000
+        case .pirate: 10_000
+        case .astro: 100_000
+        case .gold: 1_000_000
+        default: nil
+        }
+    }
+    var title: String {
+        switch self {
+        case .bow: String(localized: "Bow tie")
+        case .shades: String(localized: "Sunglasses")
+        case .pirate: String(localized: "Pirate hat")
+        case .astro: String(localized: "Space helmet")
+        case .gold: String(localized: "Solid gold")
+        case .tophat: String(localized: "Top hat")
+        case .cowboy: String(localized: "Cowboy hat")
+        case .chef: String(localized: "Chef's hat")
+        }
+    }
 }
 
 enum Mood: Int, Comparable {

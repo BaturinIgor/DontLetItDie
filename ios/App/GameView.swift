@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum Sheet: String, Identifiable { case yard, badges, buy, name, share, about; var id: String { rawValue } }
+enum Sheet: String, Identifiable { case yard, badges, wardrobe, buy, name, share, about; var id: String { rawValue } }
 
 struct GameView: View {
     @Environment(Game.self) private var game
@@ -59,6 +59,7 @@ struct GameView: View {
                 switch which {
                 case .yard: YardView(open: { sheet = $0 })
                 case .badges: BadgesView()
+                case .wardrobe: WardrobeView()
                 case .buy: BuyView()
                 case .name: NameView()
                 case .share: ShareView()
@@ -119,6 +120,7 @@ struct GameView: View {
             .accessibilityElement(children: .combine)
             HStack(spacing: 8) {
             Button("Badges") { sheet = .badges }.buttonStyle(Pill(fill: look.card)).accessibilityIdentifier("badges")
+            Button { sheet = .wardrobe } label: { Image(systemName: "tshirt.fill") }.buttonStyle(Pill(fill: look.card, side: 13)).accessibilityLabel(Text("Wardrobe")).accessibilityIdentifier("wardrobe")
             Button("Graveyard") { sheet = .yard }.buttonStyle(Pill(fill: look.card)).accessibilityIdentifier("yard")
             Button { sheet = .about } label: { Image(systemName: "gearshape.fill") }.buttonStyle(Pill(fill: look.card, side: 13)).accessibilityLabel(Text("Settings"))
             }
@@ -154,7 +156,7 @@ struct GameView: View {
                         .position(x: g.size.width / 2, y: g.size.height * 0.33)
                         .accessibilityLabel(Text("Time left: \(digits)"))
                 }
-                Creature(mood: mood, stage: w.stage, party: w.party, dizzy: eggs?.dizzy ?? false)
+                Creature(mood: mood, stage: w.stage, party: w.party, dizzy: eggs?.dizzy ?? false, outfit: w.outfit.flatMap { Outfit(rawValue: $0.key) })
                     .scaleEffect(x: squash ? 1.16 : breathe && !w.isDead ? 1.02 : 1, y: squash ? 0.8 : breathe && !w.isDead ? 0.975 : 1, anchor: .bottom)
                     .offset(x: mood == .sick && !still ? CGFloat(Int(now / 250) % 2) * 6 - 3 : 0)
                     .frame(width: min(250, g.size.width * 0.68), height: g.size.height * 0.6)
@@ -203,6 +205,7 @@ struct GameView: View {
 
     private func feed(_ w: World) -> Text {
         if let r = game.result { return Text("You saved it with \(Say.span(r.left)) left") }
+        if let o = w.outfit, let c = o.country, Int(game.now / 6000) % 3 == 0 { return Text("\(Say.someone(c).capitalizedFirst) dressed it today") }
         guard let p = w.feed.first else { return Text("Nobody has pressed yet. This one is on you.") }
         let who = Say.someone(p.country).capitalizedFirst
         if p.kind == "revive" { return Text("\(who) paid to bring it back") }

@@ -8,6 +8,16 @@ export const DUTY_EVERY = 10 * MIN;
 export const DUTY_REST = 3 * DAY;
 export const REVIVE_PRODUCTS = [1, 2, 3, 4].map(i => `revive.${i}`);
 export const NAME_PRODUCT = 'name.1';
+export const OUTFIT_PRODUCT = 'outfit.1';
+/** Bought by one person, worn for a day, seen by everyone. */
+export const PAID_OUTFITS = ['tophat', 'cowboy', 'chef'];
+/** Unlocked by everybody's presses of all time. */
+export const FREE_OUTFITS: [number, string][] = [[100, 'bow'], [1_000, 'shades'], [10_000, 'pirate'], [100_000, 'astro'], [1_000_000, 'gold']];
+/** Without a paid outfit the unlocked ones take turns, one a day. */
+export function freeOutfit(total: number, now: number): string | null {
+  const open = FREE_OUTFITS.filter(([n]) => total >= n);
+  return open.length ? open[Math.floor(now / DAY) % open.length][1] : null;
+}
 
 /**
  * How long the creature survives without a press.

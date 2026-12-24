@@ -192,6 +192,28 @@ test('easter eggs from the phone', async () => {
   assert.equal((await call('POST', '/v1/egg', t, { key: 'legend' })).status, 400);
 });
 
+test('the whole world unlocks outfits', async () => {
+  assert.equal(rules.freeOutfit(99, 0), null);
+  assert.equal(rules.freeOutfit(100, 5 * DAY), 'bow');
+  assert.deepEqual([0, 1, 2].map(d => rules.freeOutfit(1000, d * DAY)), ['bow', 'shades', 'bow']);
+  await call('POST', '/admin/total', 'k', { v: 99 });
+  const t = await join(); const before = await me(t);
+  assert.equal(before.state.outfit, null); assert.equal(before.state.goal, 100);
+  const p = await press(t); assert.equal(p.state.outfit.key, 'bow'); assert.equal(p.state.goal, 1000);
+});
+
+test('bought outfits are worn for a day, one after another', async () => {
+  const [a, b] = [await join(), await join()];
+  assert.equal((await call('POST', '/v1/outfit', a, { key: 'gold', jws: await buy('outfit.1', 'o0') })).status, 400);
+  assert.equal((await call('POST', '/v1/outfit', a, { key: 'chef', jws: await buy('revive.1', 'o1') })).status, 402);
+  const jws = await buy('outfit.1', 'o2');
+  assert.equal((await call('POST', '/v1/outfit', a, { key: 'chef', jws })).state.outfit.key, 'chef');
+  await call('POST', '/v1/outfit', a, { key: 'chef', jws }); // delivered twice, worn once
+  assert.equal((await call('POST', '/v1/outfit', b, { key: 'cowboy', jws: await buy('outfit.1', 'o3') })).state.outfit.key, 'chef');
+  await wait(DAY + 1000); assert.equal((await me(a)).state.outfit.key, 'cowboy');
+  await wait(DAY); assert.equal((await me(a)).state.outfit, null);
+});
+
 test('strangers get nothing, and leaving removes the account', async () => {
   assert.equal((await me('a.b')).status, 401);
   assert.equal((await call('GET', '/admin/names', 'wrong')).status, 401);

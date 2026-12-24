@@ -29,6 +29,7 @@ struct Creature: View {
     var shadow = true
     var party = false
     var dizzy = false
+    var outfit: Outfit?
 
     var body: some View {
         Canvas { c, size in
@@ -79,7 +80,8 @@ struct Creature: View {
         body.addCurve(to: pt(150, 252), control1: pt(266, 232), control2: pt(218, 252))
         body.addCurve(to: pt(36, 172), control1: pt(82, 252), control2: pt(34, 232))
         body.addCurve(to: pt(150, 62), control1: pt(38, 108), control2: pt(88, 58))
-        c.fill(body, with: .radialGradient(Gradient(stops: [.init(color: Color(hex: 0xFF9A86), location: 0), .init(color: Color(hex: 0xF9604F), location: 0.55), .init(color: Color(hex: 0xCF3440), location: 1)]),
+        c.fill(body, with: .radialGradient(Gradient(stops: outfit == .gold ? [.init(color: Color(hex: 0xFFF7C2), location: 0), .init(color: Color(hex: 0xF5BE2A), location: 0.5), .init(color: Color(hex: 0xA86A00), location: 1)]
+                                           : [.init(color: Color(hex: 0xFF9A86), location: 0), .init(color: Color(hex: 0xF9604F), location: 0.55), .init(color: Color(hex: 0xCF3440), location: 1)]),
                                            center: pt(118, 108), startRadius: 0, endRadius: 185))
         c.fill(Path(ellipseIn: CGRect(x: 84, y: 168, width: 124, height: 76)), with: .color(Color(hex: 0xFFC9B0).opacity(0.75)))
         line(&c, Color(hex: 0xD63E45), 18) {
@@ -102,12 +104,55 @@ struct Creature: View {
             c.fill(h, with: .linearGradient(Gradient(colors: [Color(hex: 0x4DB6FF), Color(hex: 0x1763C6)]), startPoint: pt(110, 0), endPoint: pt(196, 80)))
             for (x, y, r) in [(150.0, 30.0, 6.0), (132, 54, 7), (168, 56, 7)] { dot(&c, x, y, r, Color(hex: 0xFFE27A)) }
             dot(&c, 150, 0, 11, .white)
+        } else if let outfit, outfit != .gold { wear(&c, outfit)
         } else if stage >= 4 { // a hundred days: royalty
             var k = Path()
             k.move(to: pt(100, 74)); k.addLine(to: pt(88, 18)); k.addLine(to: pt(122, 42)); k.addLine(to: pt(150, 4)); k.addLine(to: pt(178, 42)); k.addLine(to: pt(212, 18)); k.addLine(to: pt(200, 74))
             k.addCurve(to: pt(100, 74), control1: pt(172, 60), control2: pt(128, 60))
             c.fill(k, with: .linearGradient(Gradient(colors: [Color(hex: 0xFFF0A8), Color(hex: 0xE29A00)]), startPoint: pt(100, 10), endPoint: pt(200, 80)))
             dot(&c, 150, 48, 7, Look.red)
+        }
+    }
+
+    private func wear(_ c: inout GraphicsContext, _ o: Outfit) {
+        let black = Color(hex: 0x231C2B)
+        func shape(_ color: Color, _ build: (inout Path) -> Void) { var p = Path(); build(&p); p.closeSubpath(); c.fill(p, with: .color(color)) }
+        func oval(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ color: Color) { c.fill(Path(ellipseIn: CGRect(x: x, y: y, width: w, height: h)), with: .color(color)) }
+        func box(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ r: CGFloat, _ color: Color) { c.fill(Path(roundedRect: CGRect(x: x, y: y, width: w, height: h), cornerRadius: r), with: .color(color)) }
+        switch o {
+        case .bow:
+            shape(Color(hex: 0x2456C4)) { $0.move(to: pt(150, 224)); $0.addLine(to: pt(104, 204)); $0.addQuadCurve(to: pt(104, 246), control: pt(94, 225)) }
+            shape(Color(hex: 0x2F6BE8)) { $0.move(to: pt(150, 224)); $0.addLine(to: pt(196, 204)); $0.addQuadCurve(to: pt(196, 246), control: pt(206, 225)) }
+            dot(&c, 150, 225, 11, Color(hex: 0x173A8A))
+        case .shades:
+            line(&c, black, 8) { $0.move(to: pt(44, 128)); $0.addLine(to: pt(256, 128)) }
+            for x in [74.0, 158.0] {
+                shape(black) { $0.move(to: pt(x, 120)); $0.addLine(to: pt(x + 68, 120)); $0.addQuadCurve(to: pt(x + 34, 170), control: pt(x + 66, 168)); $0.addQuadCurve(to: pt(x, 120), control: pt(x + 2, 168)) }
+                line(&c, .white.opacity(0.55), 6) { $0.move(to: pt(x + 16, 144)); $0.addLine(to: pt(x + 30, 130)) }
+            }
+        case .pirate:
+            shape(black) { $0.move(to: pt(58, 88)); $0.addQuadCurve(to: pt(150, 6), control: pt(84, 14)); $0.addQuadCurve(to: pt(242, 88), control: pt(216, 14)); $0.addQuadCurve(to: pt(58, 88), control: pt(150, 60)) }
+            dot(&c, 150, 40, 13, .white); box(143, 48, 14, 10, 3, .white); dot(&c, 145, 40, 3.4, black); dot(&c, 155, 40, 3.4, black)
+            line(&c, black, 6) { $0.move(to: pt(60, 104)); $0.addLine(to: pt(236, 150)) }
+            oval(168, 114, 50, 52, black)
+        case .astro:
+            c.fill(Path(ellipseIn: CGRect(x: 18, y: -2, width: 264, height: 226)), with: .color(Color(hex: 0xCDEBFF).opacity(0.32)))
+            c.stroke(Path(ellipseIn: CGRect(x: 18, y: -2, width: 264, height: 226)), with: .color(.white), lineWidth: 9)
+            line(&c, .white.opacity(0.8), 10) { $0.move(to: pt(52, 88)); $0.addQuadCurve(to: pt(100, 30), control: pt(64, 48)) }
+            box(76, 208, 148, 22, 11, Color(hex: 0xDFE4EA)); dot(&c, 112, 219, 6, Look.red); dot(&c, 134, 219, 6, Color(hex: 0x2F6BE8))
+        case .tophat:
+            oval(70, 62, 160, 28, black); box(100, -4, 100, 82, 8, black); box(100, 48, 100, 18, 0, Look.red)
+            c.stroke(Path(ellipseIn: CGRect(x: 164, y: 110, width: 58, height: 58)), with: .color(Color(hex: 0xE2A100)), lineWidth: 6)
+            line(&c, Color(hex: 0xE2A100), 3) { $0.move(to: pt(220, 148)); $0.addQuadCurve(to: pt(240, 208), control: pt(242, 172)) }
+        case .cowboy:
+            shape(Color(hex: 0x8A5226)) { $0.move(to: pt(36, 58)); $0.addQuadCurve(to: pt(150, 74), control: pt(76, 78)); $0.addQuadCurve(to: pt(264, 58), control: pt(224, 78)); $0.addQuadCurve(to: pt(150, 96), control: pt(230, 104)); $0.addQuadCurve(to: pt(36, 58), control: pt(70, 104)) }
+            shape(Color(hex: 0xA9692F)) { $0.move(to: pt(98, 76)); $0.addQuadCurve(to: pt(124, 4), control: pt(98, 10)); $0.addQuadCurve(to: pt(176, 4), control: pt(150, 22)); $0.addQuadCurve(to: pt(202, 76), control: pt(202, 10)); $0.addQuadCurve(to: pt(98, 76), control: pt(150, 90)) }
+            line(&c, Color(hex: 0x4A2812), 9) { $0.move(to: pt(101, 68)); $0.addQuadCurve(to: pt(199, 68), control: pt(150, 82)) }
+        case .chef:
+            for (x, y, r) in [(112.0, 30.0, 27.0), (150, 18, 31), (188, 30, 27)] { dot(&c, x, y, r, .white) }
+            box(106, 34, 88, 48, 6, .white)
+            line(&c, Color(hex: 0xD9D2DE), 4) { for x in [128.0, 150, 172] { $0.move(to: pt(x, 48)); $0.addLine(to: pt(x, 70)) } }
+        case .gold: break
         }
     }
 

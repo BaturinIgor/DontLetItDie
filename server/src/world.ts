@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { sendPush, verifyTransaction, type PushEnv } from './apple';
-import { badgesFor, DAY, DUTY_EVERY, DUTY_REST, EGGS, HOLD, HOUR, isParty, MIN, NAME_PRODUCT, NAMES, PARTY_COUNTRIES, PRESS_EVERY, REVIVE_PRODUCTS, REVIVE_WINDOW, rankFor, stageFor, validName, windowFor } from './rules';
+import { badgesFor, DAY, DUTY_EVERY, DUTY_REST, EGGS, FREE_OUTFITS, freeOutfit, HOLD, HOUR, isParty, MIN, NAME_PRODUCT, NAMES, OUTFIT_PRODUCT, PAID_OUTFITS, PARTY_COUNTRIES, PRESS_EVERY, REVIVE_PRODUCTS, REVIVE_WINDOW, rankFor, stageFor, validName, windowFor } from './rules';
 
 export interface Env extends PushEnv {
   WORLD: DurableObjectNamespace<World>;
@@ -35,6 +35,8 @@ export class World extends DurableObject<Env> {
       CREATE TABLE IF NOT EXISTS held(n INTEGER, user TEXT, died INTEGER, PRIMARY KEY(n, user, died));
       CREATE TABLE IF NOT EXISTS tx(id TEXT PRIMARY KEY, user TEXT, product TEXT, at INTEGER);
       CREATE TABLE IF NOT EXISTS name(id INTEGER PRIMARY KEY, user TEXT, name TEXT, status TEXT, at INTEGER);
+      CREATE TABLE IF NOT EXISTS wear(id INTEGER PRIMARY KEY, user TEXT, country TEXT, key TEXT, since INTEGER, until INTEGER);
+      CREATE INDEX IF NOT EXISTS wear_until ON wear(until);
       CREATE TABLE IF NOT EXISTS outbox(id INTEGER PRIMARY KEY, user TEXT, kind TEXT, args TEXT, expires INTEGER);
       CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v INTEGER);`);
     this.shift = this.one<{ v: number }>(`SELECT v FROM meta WHERE k='shift'`)?.v ?? 0;
@@ -138,12 +140,16 @@ export class World extends DurableObject<Env> {
   }
 
   private view(c: Creature) {
-    const now = this.now();
+    const now = this.now(), total = this.one<{ v: number }>(`SELECT v FROM meta WHERE k='total'`)?.v ?? 0;
+    const worn = this.one<{ key: string; country: string; until: number }>(`SELECT key, country, until FROM wear WHERE until > ? ORDER BY until LIMIT 1`, now);
+    const free = freeOutfit(total, now), goal = FREE_OUTFITS.find(([n]) => total < n);
     return {
       now, n: c.n, name: c.name, born: c.born, died: c.died, stage: stageFor((c.died ?? now) - c.born), window: c.win, deadline: c.deadline,
       saves: c.saves, revived: c.revived, party: c.died === null && (this.one<{ v: number }>(`SELECT v FROM meta WHERE k='party'`)?.v ?? 0) > now, players: this.players(now),
       last: c.last_at ? { country: c.last_country, at: c.last_at, left: c.last_left } : null,
       revive: c.died === null ? null : { until: Math.max(c.revive_until!, c.hold_until ?? 0), product: this.product(c), held: (c.hold_until ?? 0) > now },
+      outfit: worn ? { key: worn.key, country: worn.country, until: worn.until } : free ? { key: free, country: null, until: null } : null,
+      total, goal: goal?.[0] ?? null, wardrobeFree: this.one<{ m: number | null }>(`SELECT MAX(until) m FROM wear WHERE until > ?`, now)?.m ?? null,
       feed: this.all(`SELECT id, country, at, left, kind FROM press WHERE n=? ORDER BY id DESC LIMIT 8`, c.n),
     };
   }
@@ -207,7 +213,7 @@ export class World extends DurableObject<Env> {
       case 'DELETE /v1/me':
         this.sql.exec(`UPDATE badge_count SET c=c-1 WHERE key IN (SELECT key FROM badge WHERE user=?)`, id);
         if (fresh().saves > 0) this.sql.exec(`UPDATE meta SET v=v-1 WHERE k='pressers'`);
-        for (const t of ['press', 'tx', 'name']) this.sql.exec(`UPDATE ${t} SET user=NULL WHERE user=?`, id);
+        for (const t of ['press', 'tx', 'name', 'wear']) this.sql.exec(`UPDATE ${t} SET user=NULL WHERE user=?`, id);
         for (const t of ['held', 'outbox', 'badge']) this.sql.exec(`DELETE FROM ${t} WHERE user=?`, id);
         this.sql.exec(`DELETE FROM user WHERE id=?`, id);
         return ok({});
@@ -277,6 +283,16 @@ export class World extends DurableObject<Env> {
         this.award(id, ['necro']);
         return reply({ revived: true });
       }
+      case 'POST /v1/outfit': {
+        if (!PAID_OUTFITS.includes(b?.key)) return no(400, 'outfit');
+        const t = typeof b?.jws === 'string' ? await this.pay(b.jws, id) : null;
+        if (!t || t.product !== OUTFIT_PRODUCT) return no(402, 'payment');
+        if (t.isNew) {
+          const now = this.now(), since = Math.max(now, this.one<{ m: number | null }>(`SELECT MAX(until) m FROM wear`)?.m ?? 0);
+          this.sql.exec(`INSERT INTO wear(user, country, key, since, until) VALUES(?,?,?,?,?)`, id, country, b.key, since, since + DAY);
+        }
+        return reply();
+      }
       case 'POST /v1/name': {
         const name = validName(String(b?.name ?? ''));
         if (!name) return no(400, 'name');
@@ -296,6 +312,7 @@ export class World extends DurableObject<Env> {
   private reset(c: Creature, user: string, country: string, left: number, frac: number, kind: string) {
     const now = this.now();
     this.sql.exec(`INSERT INTO press(n, user, at, left, frac, country, kind) VALUES(?,?,?,?,?,?,?)`, c.n, user, now, left, frac, country, kind);
+    if (kind === 'press') this.sql.exec(`INSERT INTO meta VALUES('total',1) ON CONFLICT(k) DO UPDATE SET v=v+1`);
     const win = windowFor(this.players(now));
     this.sql.exec(`UPDATE creature SET saves=saves+1, last_country=?, last_at=?, last_left=?, win=?, deadline=? WHERE n=?`, country, now, left, win, now + win, c.n);
   }
@@ -307,13 +324,14 @@ export class World extends DurableObject<Env> {
     const product = t.productId.replace(`${this.env.BUNDLE_ID}.`, '');
     const seen = this.one<{ user: string }>(`SELECT user FROM tx WHERE id=?`, t.transactionId);
     if (seen) return seen.user === user ? { product, isNew: false } : null;
-    if (![...REVIVE_PRODUCTS, NAME_PRODUCT].includes(product)) return null;
+    if (![...REVIVE_PRODUCTS, NAME_PRODUCT, OUTFIT_PRODUCT].includes(product)) return null;
     this.sql.exec(`INSERT INTO tx VALUES(?,?,?,?)`, t.transactionId, user, product, this.now());
     return { product, isNew: true };
   }
 
   private async admin(method: string, path: string, auth: string | null, b: any): Promise<Result> {
     if (!this.env.ADMIN_KEY || (await sha(auth ?? '')) !== (await sha(`Bearer ${this.env.ADMIN_KEY}`))) return no(401, 'unauthorized');
+    if (path === '/admin/total' && this.env.TEST_CLOCK === '1') { this.sql.exec(`INSERT OR REPLACE INTO meta VALUES('total', ?)`, b.v); return ok({}); }
     if (path === '/admin/clock' && this.env.TEST_CLOCK === '1') {
       this.shift += Number(b.add); this.sql.exec(`INSERT OR REPLACE INTO meta VALUES('shift', ?)`, this.shift);
       if (b.duty) { this.tick(); this.assignDuty(); }

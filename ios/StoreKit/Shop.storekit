@@ -76,6 +76,21 @@
       "productID": "com.baturin.dontletitdie.name.1",
       "referenceName": "Name a future creature",
       "type": "Consumable"
+    },
+    {
+      "displayPrice": "1.99",
+      "familyShareable": false,
+      "internalID": "6900000006",
+      "localizations": [
+        {
+          "description": "Everyone sees it for 24 hours",
+          "displayName": "Dress it for a day",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.baturin.dontletitdie.outfit.1",
+      "referenceName": "Dress it for a day",
+      "type": "Consumable"
     }
   ],
   "settings": {

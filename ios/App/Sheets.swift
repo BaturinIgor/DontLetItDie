@@ -212,7 +212,7 @@ struct StoryCard: View {
                 if dead { Text("\(world.name) is dead.") } else if let r = result { Text("I saved \(world.name) with \(Say.countdown(r.left)) left.") } else { Text("\(world.name) is alive. For now.") }
             }
             .font(.system(size: 46, weight: .black, design: .rounded)).minimumScaleFactor(0.5).fixedSize(horizontal: false, vertical: true)
-            Creature(mood: dead ? .dead : result.map { $0.rank == .legend || $0.rank == .coldblood ? .sick : .happy } ?? .happy, stage: world.stage, party: world.party).frame(maxWidth: .infinity, maxHeight: .infinity)
+            Creature(mood: dead ? .dead : result.map { $0.rank == .legend || $0.rank == .coldblood ? .sick : .happy } ?? .happy, stage: world.stage, party: world.party, outfit: world.outfit.flatMap { Outfit(rawValue: $0.key) }).frame(maxWidth: .infinity, maxHeight: .infinity)
             Group {
                 if dead { Text("Lived \(Say.span(world.age(at: 0))). The last person who cared: \(Say.someone(world.last?.country)).") }
                 else if let r = result { Text("My rank: \(r.rank.title). What is yours?") }
