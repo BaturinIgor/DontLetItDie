@@ -1,0 +1,34 @@
+name: Film
+# Turns the cut-out clips of Kevin (ios/Film/*.webm, VP9 with alpha) into HEVC with alpha, the only see-through
+# video iOS plays natively, and leaves the result on the branch "film". Only a Mac can encode it.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["ios/Film/**", ".github/workflows/film.yml"]
+permissions:
+  contents: write
+jobs:
+  film:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install ffmpeg
+      - name: Encode
+        working-directory: ios/Film
+        run: |
+          mkdir out
+          for f in *.webm; do
+            n="${f%.webm}"
+            ffmpeg -v error -y -c:v libvpx-vp9 -i "$f" -vf format=bgra -c:v hevc_videotoolbox -allow_sw 1 -alpha_quality 0.9 -q:v 62 -tag:v hvc1 -an "out/$n.mov"
+            ffprobe -v error -show_entries stream=codec_name,pix_fmt,width,height,nb_frames -of csv "out/$n.mov"
+            ffmpeg -v error -y -i "out/$n.mov" -frames:v 1 "out/$n-first-frame.png"
+            ls -la "out/$n.mov"
+          done
+      - name: Put the films on the branch "film"
+        working-directory: ios/Film/out
+        run: |
+          git init -q -b film && git add .
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Films of ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" film

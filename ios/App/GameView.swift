@@ -277,6 +277,7 @@ struct LiveCreature: View {
     var saved: Bool
     /// The server's time in milliseconds.
     var time: () -> Double
+    @State private var filmReady = false
 
     var body: some View {
         TimelineView(.animation(paused: still || DemoAPI.scene != nil)) { frame in
@@ -288,7 +289,8 @@ struct LiveCreature: View {
             ZStack(alignment: .bottom) {
                 Creature(mood: mood, stage: world.stage, party: world.party, dizzy: dizzy, outfit: world.outfit.flatMap { Outfit(rawValue: $0.key) },
                          charge: world.isDead ? 0 : world.left(at: now) / max(1, world.window),
-                         blink: alive && t.truncatingRemainder(dividingBy: 4.6) < 0.13, saved: saved)
+                         blink: alive && !filmReady && t.truncatingRemainder(dividingBy: 4.6) < 0.13, saved: saved,
+                         film: still ? nil : Film.view("kevin-fine", ready: $filmReady), filmReady: filmReady)
                     .id(saved && !world.isDead ? 9 : mood.rawValue)
                     .transition(.asymmetric(insertion: .scale(scale: 0.9, anchor: .bottom).combined(with: .opacity), removal: .opacity))
             }

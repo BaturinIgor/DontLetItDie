@@ -35,6 +35,12 @@ struct Creature: View {
     /// Eyes shut for a moment, and the look he has right after someone cared.
     var blink = false
     var saved = false
+    /// A moving Kevin to show in place of the standing picture, cut out of its background, and whether it has its first frame.
+    var film: AnyView?
+    var filmReady = false
+
+    /// The film stands in only for the plain standing pose.
+    private var filming: Bool { film != nil && mood == .happy && !saved && outfit != .gold }
 
     private var pose: String {
         if saved, mood != .dead { return "kevin-saved" }
@@ -61,6 +67,25 @@ struct Creature: View {
     var body: some View {
         Image(pose).resizable().interpolation(.high).scaledToFit()
             .colorMultiply(outfit == .gold ? Color(hex: 0xFFD75E) : .white)
+            .opacity(filming && filmReady ? 0 : 1)
+            .overlay {
+                if filming, let film {
+                    // The clip is 720 wide with Kevin smaller in it; this lays him exactly over the picture.
+                    // Its battery window is see-through, so the charge is drawn behind and his outline frames it.
+                    GeometryReader { g in
+                        let k = g.size.width / 1024
+                        ZStack(alignment: .topLeading) {
+                            Canvas { c, size in
+                                c.scaleBy(x: size.width / 1024, y: size.height / 1024)
+                                c.fill(Path(CGRect(x: 384, y: 628, width: 246, height: 130)), with: .color(Color(hex: 0xF7E9D0)))
+                                cell(&c, CGRect(x: 397, y: 647, width: 213, height: 95), Color(hex: 0x141412))
+                            }
+                            film.frame(width: 1101.6 * k, height: 1101.6 * k).offset(x: -70.5 * k, y: -54 * k)
+                        }
+                        .opacity(filmReady ? 1 : 0)
+                    }
+                }
+            }
             .overlay { Canvas { c, size in paint(&c, size) } }
             .background(alignment: .bottom) {
                 if shadow { Ellipse().fill(Look.wine.opacity(0.22)).frame(height: 18).padding(.horizontal, 36).offset(y: -6) }
@@ -75,7 +100,7 @@ struct Creature: View {
         c.scaleBy(x: size.width / 1024, y: size.height / 1024)
         let dark = Color(hex: 0x141412)
         if saved, mood != .dead { cell(&c, CGRect(x: 382, y: 652, width: 199, height: 89), dark)
-        } else if mood == .happy { cell(&c, CGRect(x: 397, y: 647, width: 213, height: 95), dark)
+        } else if mood == .happy { if !(filming && filmReady) { cell(&c, CGRect(x: 397, y: 647, width: 213, height: 95), dark) }
         } else if mood == .worried { cell(&c, CGRect(x: 349, y: 682, width: 168, height: 76), dark) }
         // sitting, the plug covers the battery; dead, it is painted black in the picture
         guard let head else { return }
