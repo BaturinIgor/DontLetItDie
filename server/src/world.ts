@@ -6,6 +6,7 @@ export interface Env extends PushEnv {
   WORLD: DurableObjectNamespace<World>;
   ADMIN_KEY?: string; TEST_CLOCK?: string; ROOT_SHA256?: string; NURSERY?: string;
   JOIN_LIMIT?: { limit(o: { key: string }): Promise<{ success: boolean }> };
+  ASSETS?: { fetch(r: Request): Promise<Response> };
 }
 type Creature = { n: number; name: string; born: number; died: number | null; saves: number; revived: number; last_country: string | null; last_at: number | null; last_left: number | null; win: number; deadline: number; revive_until: number | null; hold_by: string | null; hold_until: number | null };
 type User = { id: string; country: string; last_press: number; saves: number; best: number | null; credits: number; push: string | null; sandbox: number; tz: number; duty_until: number; duty_press: number; last_duty: number; streak: number };

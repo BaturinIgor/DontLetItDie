@@ -1,4 +1,5 @@
 import type { Env } from './world';
+import { headline } from './rules';
 export { World } from './world';
 
 const json = (body: unknown, status = 200, cache = 'no-store') =>
@@ -7,9 +8,32 @@ const json = (body: unknown, status = 200, cache = 'no-store') =>
 /** Shared answers are kept for a second, so a crowd of viewers costs the world almost nothing. */
 const kept = new Map<string, { at: number; body: Promise<{ status: number; body: unknown }> }>();
 
+/** The page itself is a static file; only what link previews read is written in per request. */
+async function page(req: Request, env: Env, url: URL): Promise<Response> {
+  if (!env.ASSETS) return json({ error: 'not found' }, 404);
+  const file = await env.ASSETS.fetch(req);
+  if (!(file.headers.get('content-type') ?? '').includes('text/html')) return file;
+  try {
+    const r = await env.WORLD.get(env.WORLD.idFromName('earth')).handle('GET', '/v1/state', null, 'XX', null) as { status: number; body: any };
+    if (r.status !== 200) return file;
+    const h = headline(r.body), set = (v: string) => ({ element(e: { setAttribute(k: string, v: string): void }) { e.setAttribute('content', v); } });
+    const out = new HTMLRewriter()
+      .on('meta[property="og:title"]', set(h.title)).on('meta[property="og:description"]', set(h.text)).on('meta[name="description"]', set(h.text))
+      .on('meta[property="og:image"]', set(`${url.origin}/og-${h.pose}.png`))
+      .transform(file);
+    const headers = new Headers(out.headers);
+    headers.set('cache-control', 'public, max-age=30');
+    return new Response(out.body, { status: out.status, headers });
+  } catch (e) {
+    console.error('page', String(e));
+    return file;
+  }
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url), { method } = req;
+    if (url.pathname === '/' || url.pathname === '/index.html') return page(req, env, url);
     if (!/^\/(v1|admin)\//.test(url.pathname)) return json({ error: 'not found' }, 404);
     // Builds that buy in Apple's sandbox (TestFlight, App Review, development) live in a world of their own,
     // so a purchase that cost nothing never touches the real Kevin.

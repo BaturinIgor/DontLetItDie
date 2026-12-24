@@ -107,3 +107,22 @@ export function validName(raw: string): string | null {
   const s = raw.trim().replace(/\s+/g, ' ');
   return /^[\p{L}\p{M}][\p{L}\p{M} .'-]{1,11}$/u.test(s) ? s : null;
 }
+
+const REGIONS = new Intl.DisplayNames(['en'], { type: 'region' });
+const clock = (ms: number) => {
+  const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  return h >= 48 ? `${Math.floor(h / 24)} days` : h ? `${h} h ${m} min` : m ? `${m} min ${s % 60} s` : `${s} seconds`;
+};
+
+/** What a shared link says, from the state of the world at this moment. */
+export function headline(w: { name: string; n: number; now: number; died: number | null; deadline: number; window: number; last: { country: string | null } | null }) {
+  let where = '';
+  try { if (w.last?.country && /^[A-Z]{2}$/.test(w.last.country) && w.last.country !== 'XX') where = REGIONS.of(w.last.country) ?? ''; } catch { /* an unknown code */ }
+  if (w.died !== null) {
+    const ago = w.now - w.died;
+    return { pose: 'dead', title: `${w.name} #${w.n} died ${ago < 90_000 ? 'just now' : clock(ago) + ' ago'}.`, text: where ? `Last press: ${where}. Everyone else assumed someone would.` : 'Nobody pressed. Not one of us.' };
+  }
+  const left = w.deadline - w.now, f = left / Math.max(1, w.window);
+  return { pose: f < 0.2 ? 'critical' : f < 0.5 ? 'low' : 'fine', title: `${w.name} has ${clock(left)} left.`, text: `One ${w.name} for the whole world. If nobody presses in time, he dies. ${where ? `Last press: ${where}.` : 'Nobody has pressed yet.'}` };
+}
+

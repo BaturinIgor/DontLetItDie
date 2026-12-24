@@ -370,3 +370,11 @@ test('only the first buyer of a death gets the checkout to themselves', async ()
   assert.equal((await call('POST', '/v1/revive/hold', c)).status, 200);
   assert.equal((await call('POST', '/v1/revive', c, { jws: await buy('revive.1', 'h1') })).revived, true);
 });
+
+test('a shared link says what is happening right now', async () => {
+  const { headline } = rules;
+  const w = { name: 'Kevin', n: 4, now: 1_000_000, died: null, deadline: 1_000_000 + 252_000, window: 600_000, last: { country: 'BR' } };
+  assert.equal(headline(w).title, 'Kevin has 4 min 12 s left.'); assert.equal(headline(w).pose, 'low');
+  const d = headline({ ...w, died: 1_000_000 - 120_000 });
+  assert.equal(d.pose, 'dead'); assert.equal(d.title, 'Kevin #4 died 2 min 0 s ago.'); assert.match(d.text, /Brazil/);
+});
