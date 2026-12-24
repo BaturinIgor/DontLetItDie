@@ -10,7 +10,7 @@ Don't Let It Die: Save Kevin
 One pet. The whole world.
 
 ## Keywords
-virtual,meme,button,widget,funny,global,streak,alive,battery,clicker,friends,daily,cute,dead,timer,tap
+virtual,meme,button,widget,funny,global,streak,alive,battery,clicker,friends,daily,cute,dead,timer
 
 ## Promotional text
 Kevin is alive right now. That can change. One creature, one timer, one press a day from each of us. Somebody has to care, and everybody assumes it will be someone else.
