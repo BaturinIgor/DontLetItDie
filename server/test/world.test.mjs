@@ -214,47 +214,99 @@ test('bought outfits are worn for a day, one after another', async () => {
   await wait(DAY); assert.equal((await me(a)).state.outfit, null);
 });
 
-test('leaves pay for a vote, and everyone votes once', async () => {
+const from = (t, country) => mf.dispatchFetch('http://x/v1/press', { method: 'POST', headers: { authorization: `Bearer ${t}`, 'x-country': country }, body: '{}' }).then(r => r.json());
+const total = v => call('POST', '/admin/total', 'k', { v });
+
+test('the richest question goes next, never the same one twice', () => {
+  assert.equal(rules.nextPoll({}, null), 'outfit');
+  assert.equal(rules.nextPoll({}, 'outfit'), 'name');
+  assert.equal(rules.nextPoll({}, 'danger'), 'outfit');
+  assert.equal(rules.nextPoll({ danger: 5, name: 4 }, 'outfit'), 'danger');
+  assert.equal(rules.nextPoll({ danger: 500, name: 4 }, 'danger'), 'name');
   assert.deepEqual([rules.leavesFor(1, false, false), rules.leavesFor(7, false, false), rules.leavesFor(7, true, true)], [1, 2, 10]);
+});
+
+test('one vote a day: leaves choose the question, everyone answers once', async () => {
   const [a, b, c] = [await join(), await join(), await join()];
-  assert.equal((await press(a)).me.leaves, 1);
-  assert.equal((await call('POST', '/v1/poll', a, { kind: 'danger' })).status, 402);
+  await press(a); await total(10);
+  const first = (await me(a)).state.poll;
+  assert.equal(first.kind, 'outfit');
   const jws = await buy('leaves.20', 'l1');
   await call('POST', '/v1/leaves', a, { jws });
-  assert.equal((await call('POST', '/v1/leaves', a, { jws })).me.leaves, 21);
-  const s = await call('POST', '/v1/poll', a, { kind: 'danger' });
-  assert.equal(s.me.leaves, 1); assert.deepEqual(s.state.poll.options, ['yes', 'no']);
-  const poll = s.state.poll.id;
-  assert.equal((await call('POST', '/v1/poll', a, { kind: 'name' })).status, 409);
-  assert.equal((await call('POST', '/v1/vote', b, { poll, choice: 'yes' })).status, 403);
+  const had = (await call('POST', '/v1/leaves', a, { jws })).me.leaves;
+  assert.ok(had >= 21 && had <= 31); // 10 more if this press was the golden one
+  for (const leaves of [0, -5, 1.5, 'x']) assert.equal((await call('POST', '/v1/poll', a, { kind: 'danger', leaves })).status, 400);
+  assert.equal((await call('POST', '/v1/poll', a, { kind: 'danger', leaves: 100 })).status, 402);
+  const s = await call('POST', '/v1/poll', a, { kind: 'danger', leaves: 20 });
+  assert.equal(s.me.leaves, had - 20); assert.deepEqual(s.state.pool, { danger: 20 }); assert.equal(s.state.poll.id, first.id);
+  assert.equal((await call('POST', '/v1/vote', b, { poll: first.id, choice: first.options[1] })).status, 403);
+  await call('POST', '/v1/vote', a, { poll: first.id, choice: first.options[1] });
+  await wait(DAY + 1000);
+  const next = await me(a), poll = next.state.poll.id;
+  assert.equal(next.state.outfit.key, first.options[1]); assert.equal(next.state.poll.kind, 'danger'); assert.deepEqual(next.state.pool, {});
   await press(b); await press(c);
-  await call('POST', '/v1/vote', a, { poll, choice: 'no' });
-  await call('POST', '/v1/vote', b, { poll, choice: 'yes' });
+  await call('POST', '/v1/vote', a, { poll, choice: 'no' }); await call('POST', '/v1/vote', b, { poll, choice: 'yes' });
   assert.equal((await call('POST', '/v1/vote', c, { poll, choice: 'maybe' })).status, 400);
   const v = await call('POST', '/v1/vote', c, { poll, choice: 'yes' });
   assert.deepEqual(v.state.poll.counts, { yes: 2, no: 1 }); assert.equal(v.me.voted, 'yes');
   assert.equal((await call('POST', '/v1/vote', c, { poll, choice: 'yes' })).status, 409);
   await wait(DAY + 1000);
   const d = await press(a);
-  assert.equal(d.state.poll.result, 'yes'); assert.equal(d.state.danger, true); assert.equal(d.leaves, 2);
-  assert.equal(d.state.window, Math.round(rules.windowFor(0) / 2));
+  assert.equal(d.state.danger, true); assert.equal(d.leaves, d.golden ? 12 : 2); assert.equal(d.state.window, Math.round(rules.windowFor(0) / 2));
+  assert.notEqual(d.state.poll.kind, 'danger');
   await wait(HOUR); assert.equal((await me(a)).state.danger, false);
 });
 
-test('votes dress the creature, name the next one, and start by themselves', async () => {
-  const t = await join(); await press(t);
-  await call('POST', '/v1/leaves', t, { jws: await buy('leaves.20', 'x1') }); await call('POST', '/v1/leaves', t, { jws: await buy('leaves.20', 'x2') });
-  let p = (await call('POST', '/v1/poll', t, { kind: 'outfit' })).state.poll;
-  await call('POST', '/v1/vote', t, { poll: p.id, choice: p.options[1] });
-  await wait(DAY + 1000); assert.equal((await me(t)).state.outfit.key, p.options[1]);
-  p = (await call('POST', '/v1/poll', t, { kind: 'name' })).state.poll;
-  await call('POST', '/v1/vote', t, { poll: p.id, choice: p.options[2] });
-  // The creature dies several times a day in a world without players, so the next birth after the vote gets the name.
+test('the winning name goes to the next one', async () => {
+  const t = await join(); await press(t); await total(10); await me(t);
   await wait(DAY + 1000);
-  const g = async () => [(await me(t)).state.name, ...(await call('GET', '/v1/graves')).graves.map(x => x.name)];
+  const p = (await me(t)).state.poll; assert.equal(p.kind, 'name');
+  await call('POST', '/v1/vote', t, { poll: p.id, choice: p.options[2] });
+  await wait(DAY + 1000); await me(t);
   await wait(7 * HOUR); await new Promise(r => setTimeout(r, 1100));
-  assert.ok((await g()).includes(p.options[2]));
-  await wait(3 * DAY); const own = (await me(t)).state.poll; assert.equal(own.country, null); assert.equal(own.result, null);
+  const names = [(await me(t)).state.name, ...(await call('GET', '/v1/graves')).graves.map(x => x.name)];
+  assert.ok(names.includes(p.options[2]));
+});
+
+test('everyone who saved it gets a numbered card, the last one gets the only last hope', async () => {
+  const [a, b] = [await join(), await join()];
+  await press(a); await press(b);
+  let k = (await call('GET', '/v1/cards', a)).cards;
+  assert.equal(k.length, 1); assert.equal(k[0].no, 1); assert.equal(k[0].edition, 2); assert.equal(k[0].gone, false); assert.equal(k[0].last, false);
+  assert.equal((await call('GET', '/v1/cards', b)).cards[0].last, false, 'nobody is last while it lives');
+  await wait(7 * HOUR);
+  assert.equal((await call('GET', '/v1/cards', b)).cards[0].last, true);
+  assert.equal((await call('GET', '/v1/cards', a)).cards[0].last, false);
+  assert.equal((await call('GET', '/v1/cards', a)).cards[0].gone, true);
+  assert.equal((await me(a)).me.cards, 1);
+  await call('DELETE', '/v1/me', b); assert.equal((await call('GET', '/v1/cards', a)).cards[0].edition, 2);
+});
+
+test('countries race, and the winner is on the grave', async () => {
+  const t = []; for (let i = 0; i < 4; i++) t.push(await join());
+  await from(t[0], 'NO'); await from(t[1], 'JP'); await from(t[2], 'JP'); await from(t[3], 'XX');
+  await wait(MIN);
+  const s = await me(t[0]);
+  assert.deepEqual(s.state.countries, [{ country: 'JP', saves: 2 }, { country: 'NO', saves: 1 }]);
+  assert.deepEqual(s.me.place, { country: 'NO', place: 2, saves: 1 }); assert.equal((await me(t[3])).me.place, null);
+  await wait(7 * HOUR); await new Promise(r => setTimeout(r, 1100));
+  assert.equal((await call('GET', '/v1/graves')).graves.at(-1).top, 'JP');
+});
+
+test('one golden moment a day, for one person, and its time stays secret', async () => {
+  // To the start of a day, so that the moment lies somewhere in the next 24 hours.
+  const s = (await call('GET', '/v1/state')); await wait(DAY - s.now % DAY + 1000);
+  assert.deepEqual((await me(await join())).state.golden, { found: null, country: null });
+  await wait(DAY - 4000);
+  const [a, b] = [await join(), await join()];
+  let won = 0;
+  for (const t of [a, b]) {
+    const r = await press(t);
+    if (r.status === 409) return; // dead just now, which is rare and not what this test is about
+    if (t === a) assert.equal(r.golden, true);
+    if (r.golden) { won++; assert.ok(r.leaves >= 11); assert.ok(r.me.badges.some(x => x.key === 'golden')); assert.ok(r.state.golden.found); assert.equal((await call('GET', '/v1/cards', t)).cards[0].golden, 1); }
+  }
+  assert.equal(won, 1);
 });
 
 test('strangers get nothing, and leaving removes the account', async () => {

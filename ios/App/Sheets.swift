@@ -139,6 +139,7 @@ struct YardView: View {
         if g.saves == 0 { return Text("Last press: nobody. Not one of us.") }
         if g.revived > 1 { return Text("Brought back \(g.revived) times. Died anyway.") }
         if g.revived == 1 { return Text("Brought back once. Died anyway.") }
+        if let top = Say.country(g.top) { return Text("Saved \(g.saves) times, most of all by \(top). Last by \(Say.someone(g.country)).") }
         return Text("Saved \(g.saves) times. Last by \(Say.someone(g.country)).")
     }
 }
@@ -175,7 +176,7 @@ struct AboutView: View {
                     do { try await game.api.forgetMe(); dismiss(); await game.refresh() } catch { game.notice = String(localized: "That did not work. Try again.") }
                 }
             }
-        } message: { Text("Your saves, rank, badges, leaves, saved lives and names in the queue will be gone.") }
+        } message: { Text("Your saves, rank, cards, badges, leaves, saved lives and names in the queue will be gone.") }
     }
 }
 

@@ -6,7 +6,8 @@
 - A purchase is finished in the app only after the server has recorded it. A buyer who is too late keeps the life (`credits`).
 - Badges: the server awards them (`badgesFor` in `rules.ts`, `award` in `world.ts`), the app holds title, text, rarity and symbol (`Badges.swift`). The keys must match. Only `necro` may depend on a purchase.
 - Outfits: keys in `rules.ts` and `Outfit` in `World.swift` must match. Free ones open with the world's presses of all time, bought ones are worn for 24 hours in the order they were paid.
-- Votes: only fixed questions and options, never text from players. Leaves buy the question, never the result: one player, one vote.
+- Cards: whoever saved a creature gets its numbered card, the last to press holds the only "last hope". One golden moment a day at a secret time: its time never leaves the server. Cards and the golden moment are never for sale.
+- Votes: exactly one a day. Leaves go into a pool, the richest question is asked next. Only fixed questions and options, never text from players. Leaves buy the question, never the result: one player, one vote.
 - Every paid name is approved by a person: `GET /admin/names`, then `POST /admin/names/<id>` with `{"ok":true}` or `{"ok":false}` and the header `Authorization: Bearer <ADMIN_KEY>`.
 - No player names, no chat, no exact location. Other people are only "someone in Norway".
 - Humour stays in the texts. No guilt about real death, illness or self-harm.

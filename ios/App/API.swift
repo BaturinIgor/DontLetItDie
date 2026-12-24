@@ -17,6 +17,7 @@ enum Rank: String, Codable, CaseIterable {
 
 struct Me: Codable, Equatable {
     struct Got: Codable, Equatable { var key: String; var at: Double }
+    struct Place: Codable, Equatable { var country: String; var place: Int; var saves: Int }
     struct Named: Codable, Equatable { var name: String; var status: String }
     var nextPress: Double
     var canPress: Bool
@@ -28,6 +29,8 @@ struct Me: Codable, Equatable {
     var credits: Int
     var leaves: Int
     var voted: String?
+    var cards: Int = 0
+    var place: Place?
     var names: [Named]
     var badges: [Got]
     var shares: [String: Double]
@@ -39,6 +42,7 @@ struct Reply: Codable {
     var left: Double?
     var rank: Rank?
     var revived: Bool?
+    var golden: Bool?
 }
 
 struct Refusal: Error, Equatable { var status: Int; var code: String }
@@ -52,7 +56,8 @@ protocol WorldAPI {
     func name(_ name: String, jws: String?) async throws -> Reply
     func dress(_ key: String, jws: String) async throws -> Reply
     func leaves(jws: String) async throws -> Reply
-    func startPoll(_ kind: String) async throws -> Reply
+    func back(_ kind: String, leaves: Int) async throws -> Reply
+    func cards() async throws -> [Card]
     func vote(_ poll: Int, _ choice: String) async throws -> Reply
     func push(token: String, sandbox: Bool) async throws
     func graves() async throws -> [Grave]
@@ -67,6 +72,7 @@ actor LiveAPI: WorldAPI {
     private struct Joined: Codable { var token: String }
     private struct Failure: Codable { var error: String }
     private struct Empty: Codable {}
+    private struct Album: Codable { var cards: [Card] }
     private struct Yard: Codable { var graves: [Grave] }
 
     private func account() async throws -> String {
@@ -111,7 +117,8 @@ actor LiveAPI: WorldAPI {
     func name(_ name: String, jws: String?) async throws -> Reply { try await call("POST", "v1/name", ["name": name].merging(jws.map { ["jws": $0] } ?? [:]) { a, _ in a }) }
     func dress(_ key: String, jws: String) async throws -> Reply { try await call("POST", "v1/outfit", ["key": key, "jws": jws]) }
     func leaves(jws: String) async throws -> Reply { try await call("POST", "v1/leaves", ["jws": jws]) }
-    func startPoll(_ kind: String) async throws -> Reply { try await call("POST", "v1/poll", ["kind": kind]) }
+    func back(_ kind: String, leaves: Int) async throws -> Reply { try await call("POST", "v1/poll", ["kind": kind, "leaves": leaves]) }
+    func cards() async throws -> [Card] { let a: Album = try await call("GET", "v1/cards"); return a.cards }
     func vote(_ poll: Int, _ choice: String) async throws -> Reply { try await call("POST", "v1/vote", ["poll": poll, "choice": choice]) }
     func push(token: String, sandbox: Bool) async throws {
         let _: Reply = try await call("POST", "v1/push", ["token": token, "sandbox": sandbox, "tz": TimeZone.current.secondsFromGMT() / 60])

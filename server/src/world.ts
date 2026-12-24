@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { sendPush, verifyTransaction, type PushEnv } from './apple';
-import { badgesFor, DAY, DUTY_EVERY, DUTY_REST, EGGS, FREE_OUTFITS, freeOutfit, HOLD, HOUR, isParty, LEAVES_PACK, LEAVES_PRODUCT, leavesFor, MIN, NAME_PRODUCT, NAMES, optionsFor, OUTFIT_PRODUCT, PAID_OUTFITS, PARTY_COUNTRIES, POLL_COST, POLL_KINDS, POLL_LENGTH, POLL_PAUSE, type PollKind, PRESS_EVERY, REVIVE_PRODUCTS, REVIVE_WINDOW, rankFor, stageFor, validName, windowFor } from './rules';
+import { badgesFor, DAY, DUTY_EVERY, DUTY_REST, EGGS, FREE_OUTFITS, freeOutfit, GOLDEN_LEAVES, HOLD, HOUR, isParty, isReal, LEAVES_PACK, LEAVES_PRODUCT, leavesFor, MIN, NAME_PRODUCT, NAMES, nextPoll, optionsFor, OUTFIT_PRODUCT, PAID_OUTFITS, PARTY_COUNTRIES, POLL_KINDS, POLL_LENGTH, type PollKind, PRESS_EVERY, REVIVE_PRODUCTS, REVIVE_WINDOW, rankFor, stageFor, validName, windowFor } from './rules';
 
 export interface Env extends PushEnv {
   WORLD: DurableObjectNamespace<World>;
@@ -9,7 +9,7 @@ export interface Env extends PushEnv {
 }
 type Creature = { n: number; name: string; born: number; died: number | null; saves: number; revived: number; last_country: string | null; last_at: number | null; last_left: number | null; win: number; deadline: number; revive_until: number | null; hold_by: string | null; hold_until: number | null };
 type User = { id: string; country: string; last_press: number; saves: number; best: number | null; credits: number; push: string | null; sandbox: number; tz: number; duty_until: number; duty_press: number; last_duty: number; streak: number };
-type Poll = { id: number; kind: PollKind; options: string; country: string | null; since: number; until: number; result: string | null };
+type Poll = { id: number; kind: PollKind; options: string; since: number; until: number; result: string | null };
 type Result = { status: number; body: unknown };
 const ok = (body: unknown): Result => ({ status: 200, body });
 const no = (status: number, error: string): Result => ({ status, body: { error } });
@@ -43,6 +43,11 @@ export class World extends DurableObject<Env> {
       CREATE TABLE IF NOT EXISTS vote(poll INTEGER, user TEXT, choice TEXT, PRIMARY KEY(poll, user)) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS poll_count(poll INTEGER, choice TEXT, c INTEGER, PRIMARY KEY(poll, choice)) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS choice(k TEXT PRIMARY KEY, v TEXT, until INTEGER) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS pool(kind TEXT PRIMARY KEY, n INTEGER) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS card(user TEXT, n INTEGER, no INTEGER, saves INTEGER, golden INTEGER DEFAULT 0, PRIMARY KEY(user, n)) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS edition(n INTEGER PRIMARY KEY, c INTEGER, last TEXT, top TEXT);
+      CREATE TABLE IF NOT EXISTS tally(n INTEGER, country TEXT, c INTEGER, PRIMARY KEY(n, country)) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS golden(day INTEGER PRIMARY KEY, at INTEGER, user TEXT, country TEXT, found INTEGER);
       CREATE TABLE IF NOT EXISTS outbox(id INTEGER PRIMARY KEY, user TEXT, kind TEXT, args TEXT, expires INTEGER);
       CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v INTEGER);`);
     this.shift = this.one<{ v: number }>(`SELECT v FROM meta WHERE k='shift'`)?.v ?? 0;
@@ -81,10 +86,13 @@ export class World extends DurableObject<Env> {
   }
   private total() { return this.one<{ v: number }>(`SELECT v FROM meta WHERE k='total'`)?.v ?? 0; }
   private danger(now: number) { return !!this.one(`SELECT 1 FROM choice WHERE k='danger' AND until > ?`, now); }
-  private startPoll(kind: PollKind, country: string | null, at: number) {
-    this.sql.exec(`INSERT INTO poll(kind, options, country, since, until) VALUES(?,?,?,?,?)`, kind, JSON.stringify(optionsFor(kind, this.total(), this.current().name)), country, at, at + POLL_LENGTH);
+  private pool() { return Object.fromEntries(this.all<{ kind: PollKind; n: number }>(`SELECT * FROM pool`).map(p => [p.kind, p.n])) as Partial<Record<PollKind, number>>; }
+  private startPoll(last: PollKind | null, at: number) {
+    const kind = nextPoll(this.pool(), last);
+    this.sql.exec(`DELETE FROM pool WHERE kind=?`, kind);
+    this.sql.exec(`INSERT INTO poll(kind, options, since, until) VALUES(?,?,?,?)`, kind, JSON.stringify(optionsFor(kind, this.total(), this.current().name)), at, at + POLL_LENGTH);
   }
-  /** Ends a finished vote and lets its result happen. Starts one by itself when nobody has for a while. */
+  /** Ends a finished vote, lets its result happen and asks the next question. */
   private settlePolls(now: number) {
     const p = this.poll();
     if (p && p.result === null && p.until <= now) {
@@ -96,7 +104,21 @@ export class World extends DurableObject<Env> {
       if (p.kind === 'danger' && winner === 'yes') set(p.until + HOUR);
       if (p.kind === 'name' && winner !== 'none') this.sql.exec(`INSERT INTO name(user, name, status, at) VALUES(NULL,?,'approved',?)`, winner, p.until);
     }
-    if (!p) { if (this.total() >= 10) this.startPoll('outfit', null, now); } else if (now > p.until + POLL_PAUSE) this.startPoll(POLL_KINDS[p.id % POLL_KINDS.length], null, now);
+    if (!p) { if (this.total() >= 10) this.startPoll(null, now); } else if (now >= p.until) this.startPoll(p.kind, now);
+  }
+
+  /** Today's golden moment. The time is drawn when the day begins and never leaves the server. */
+  private golden(now: number) {
+    const day = Math.floor(now / DAY);
+    const g = () => this.one<{ day: number; at: number; country: string | null; found: number | null }>(`SELECT * FROM golden WHERE day=?`, day);
+    if (!g()) this.sql.exec(`INSERT INTO golden(day, at) VALUES(?,?)`, day, now + Math.floor(Math.random() * ((day + 1) * DAY - now)));
+    return g()!;
+  }
+  /** Saves by country for one creature. Kept for half a minute, because it reads a row per country. */
+  private race = { n: 0, at: -Infinity, rows: [] as { country: string; saves: number }[] };
+  private countries(n: number, now: number) {
+    if (this.race.n !== n || Math.abs(now - this.race.at) > MIN / 2) this.race = { n, at: now, rows: this.all(`SELECT country, c saves FROM tally WHERE n=? ORDER BY c DESC, country`, n) };
+    return this.race.rows;
   }
 
   private award(user: string, keys: string[]) {
@@ -117,6 +139,7 @@ export class World extends DurableObject<Env> {
         if (now < c.deadline) break;
         this.sql.exec(`UPDATE creature SET died=deadline, revive_until=deadline+?, hold_by=NULL, hold_until=NULL WHERE n=?`, REVIVE_WINDOW, c.n);
         const last = this.one<{ user: string | null }>(`SELECT user FROM press WHERE n=? ORDER BY id DESC LIMIT 1`, c.n)?.user;
+        this.sql.exec(`UPDATE edition SET top=(SELECT country FROM tally WHERE n=edition.n ORDER BY c DESC, country LIMIT 1) WHERE n=?`, c.n);
         if (last && this.one(`SELECT 1 FROM user WHERE id=?`, last)) this.award(last, ['lastone']);
         this.sql.exec(`INSERT INTO outbox(user, kind, args, expires) SELECT DISTINCT p.user, 'death', ?, ? FROM press p JOIN user u ON u.id=p.user WHERE p.n=? AND u.push IS NOT NULL LIMIT 5000`, JSON.stringify([c.name]), c.deadline + REVIVE_WINDOW, c.n);
       } else {
@@ -126,6 +149,7 @@ export class World extends DurableObject<Env> {
       }
     }
     this.settlePolls(now);
+    this.golden(now);
     return this.current();
   }
 
@@ -185,8 +209,8 @@ export class World extends DurableObject<Env> {
       last: c.last_at ? { country: c.last_country, at: c.last_at, left: c.last_left } : null,
       revive: c.died === null ? null : { until: Math.max(c.revive_until!, c.hold_until ?? 0), product: this.product(c), held: (c.hold_until ?? 0) > now },
       outfit: worn ? { key: worn.key, country: worn.country, until: worn.until } : free ? { key: free, country: null, until: null } : null,
-      danger: this.danger(now),
-      poll: poll && now < poll.until + DAY ? { id: poll.id, kind: poll.kind, options: JSON.parse(poll.options), counts: this.counts(poll), country: poll.country, until: poll.until, result: poll.result } : null,
+      danger: this.danger(now), golden: (g => ({ found: g.found, country: g.country }))(this.golden(now)), countries: this.countries(c.n, now).slice(0, 5), pool: this.pool(),
+      poll: poll ? { id: poll.id, kind: poll.kind, options: JSON.parse(poll.options), counts: this.counts(poll), until: poll.until, result: poll.result } : null,
       total, goal: goal?.[0] ?? null, wardrobeFree: this.one<{ m: number | null }>(`SELECT MAX(until) m FROM wear WHERE until > ?`, now)?.m ?? null,
       feed: this.all(`SELECT id, country, at, left, kind FROM press WHERE n=? ORDER BY id DESC LIMIT 8`, c.n),
     };
@@ -200,10 +224,16 @@ export class World extends DurableObject<Env> {
     return {
       nextPress: u.last_press + PRESS_EVERY, canPress: now >= u.last_press + PRESS_EVERY || (duty && !!u.duty_press),
       dutyUntil: duty ? u.duty_until : null, dutyDone: duty && !u.duty_press,
-      saves: u.saves, best: u.best === null ? null : rankFor(u.best), streak: now - u.last_press < 2 * DAY ? u.streak : 0, credits: u.credits, names, leaves: this.leaves(u.id), voted: this.one<{ choice: string }>(`SELECT choice FROM vote WHERE poll=? AND user=?`, this.poll()?.id ?? 0, u.id)?.choice ?? null,
+      saves: u.saves, best: u.best === null ? null : rankFor(u.best), streak: now - u.last_press < 2 * DAY ? u.streak : 0, credits: u.credits, names, leaves: this.leaves(u.id),
+      cards: this.one<{ c: number }>(`SELECT COUNT(*) c FROM card WHERE user=?`, u.id)!.c, place: this.place(u.country, now), voted: this.one<{ choice: string }>(`SELECT choice FROM vote WHERE poll=? AND user=?`, this.poll()?.id ?? 0, u.id)?.choice ?? null,
       badges: this.all(`SELECT key, at FROM badge WHERE user=? ORDER BY at DESC`, u.id),
       shares: Object.fromEntries(this.all<{ key: string; c: number }>(`SELECT * FROM badge_count`).map(b => [b.key, Math.min(1, b.c / pressers)])),
     };
+  }
+
+  private place(country: string, now: number) {
+    const rows = this.countries(this.current().n, now), i = rows.findIndex(r => r.country === country);
+    return i < 0 ? null : { country, place: i + 1, saves: rows[i].saves };
   }
 
   private async user(auth: string | null): Promise<User | undefined> {
@@ -230,7 +260,7 @@ export class World extends DurableObject<Env> {
     if (path === '/v1/state') return ok(this.view(c));
     if (path.startsWith('/v1/graves')) {
       const before = Number(b?.before) || 1e9;
-      return ok({ graves: this.all(`SELECT n, name, born, died, saves, revived, last_country country FROM creature WHERE died IS NOT NULL AND n < ? AND n < ? ORDER BY n DESC LIMIT 50`, c.n, before) });
+      return ok({ graves: this.all(`SELECT n, name, born, died, saves, revived, last_country country, (SELECT top FROM edition e WHERE e.n=creature.n) top FROM creature WHERE died IS NOT NULL AND n < ? AND n < ? ORDER BY n DESC LIMIT 50`, c.n, before) });
     }
     if (path === '/v1/join' && method === 'POST') {
       const id = crypto.randomUUID(), secret = crypto.randomUUID() + crypto.randomUUID();
@@ -248,11 +278,16 @@ export class World extends DurableObject<Env> {
       case 'GET /v1/me':
         if (c.died !== null && this.tick().died !== null) this.award(id, ['witness']);
         return reply();
+      case 'GET /v1/cards':
+        // A card is final when its creature is gone for good. Until then it still grows.
+        return ok({ cards: this.all<{ n: number; last: string | null }>(`SELECT k.n, c.name, k.no, e.c edition, k.saves, k.golden, e.last, c.born, c.died FROM card k JOIN creature c ON c.n=k.n JOIN edition e ON e.n=k.n WHERE k.user=? ORDER BY k.n DESC LIMIT 200`, id)
+          .map(k => ({ ...k, last: k.last === id && k.n < c.n, gone: k.n < c.n })) });
       case 'DELETE /v1/me':
         this.sql.exec(`UPDATE badge_count SET c=c-1 WHERE key IN (SELECT key FROM badge WHERE user=?)`, id);
         if (fresh().saves > 0) this.sql.exec(`UPDATE meta SET v=v-1 WHERE k='pressers'`);
-        for (const t of ['press', 'tx', 'name', 'wear']) this.sql.exec(`UPDATE ${t} SET user=NULL WHERE user=?`, id);
-        for (const t of ['held', 'outbox', 'badge', 'leaf', 'vote']) this.sql.exec(`DELETE FROM ${t} WHERE user=?`, id);
+        this.sql.exec(`UPDATE edition SET last=NULL WHERE n IN (SELECT n FROM card WHERE user=?) AND last=?`, id, id);
+        for (const t of ['press', 'tx', 'name', 'wear', 'golden']) this.sql.exec(`UPDATE ${t} SET user=NULL WHERE user=?`, id);
+        for (const t of ['held', 'outbox', 'badge', 'leaf', 'vote', 'card']) this.sql.exec(`DELETE FROM ${t} WHERE user=?`, id);
         this.sql.exec(`DELETE FROM user WHERE id=?`, id);
         return ok({});
       case 'POST /v1/push': {
@@ -276,17 +311,21 @@ export class World extends DurableObject<Env> {
         if (u.duty_until > now) this.sql.exec(`UPDATE user SET duty_press=0 WHERE id=?`, id);
         this.sql.exec(`UPDATE user SET saves=saves+1, best=MIN(COALESCE(best,1), ?), country=? WHERE id=?`, frac, country, id);
         this.reset(c, id, country, left, frac, 'press');
-        const leaves = leavesFor(fresh().streak, duty, this.danger(now));
+        const g = this.golden(now), golden = g.found === null && now >= g.at;
+        if (golden) this.sql.exec(`UPDATE golden SET user=?, country=?, found=? WHERE day=?`, id, country, now, g.day);
+        this.collect(c.n, id, country, golden);
+        const leaves = leavesFor(fresh().streak, duty, this.danger(now)) + (golden ? GOLDEN_LEAVES : 0);
         this.leaves(id, leaves);
         const tz = typeof b?.tz === 'number' && Math.abs(b.tz) <= 840 ? b.tz : null;
-        const creatures = this.one<{ c: number }>(`SELECT COUNT(*) c FROM (SELECT DISTINCT n FROM press WHERE user=? LIMIT 3)`, id)!.c;
+        const creatures = this.one<{ c: number }>(`SELECT COUNT(*) c FROM (SELECT n FROM card WHERE user=? LIMIT 3)`, id)!.c;
         const row = this.all<{ country: string; user: string }>(`SELECT country, user FROM press WHERE n=? AND kind='press' ORDER BY id DESC LIMIT ?`, c.n, PARTY_COUNTRIES);
         if (isParty(row.map(r => r.country))) {
           this.sql.exec(`INSERT OR REPLACE INTO meta VALUES('party', ?)`, now + HOUR);
           for (const r of row) if (this.one(`SELECT 1 FROM user WHERE id=?`, r.user)) this.award(r.user, ['party']);
         }
         this.award(id, badgesFor({ left, frac, streak: fresh().streak, stage, firstOfCreature, creatures, duty, localHour: tz === null ? null : new Date(now + tz * MIN).getUTCHours() }));
-        return reply({ left, leaves, rank: rankFor(frac) });
+        if (golden) this.award(id, ['golden']);
+        return reply({ left, leaves, golden, rank: rankFor(frac) });
       }
       case 'POST /v1/egg':
         if (!EGGS.includes(b?.key)) return no(400, 'egg');
@@ -326,11 +365,11 @@ export class World extends DurableObject<Env> {
       case 'POST /v1/poll': {
         if (!POLL_KINDS.includes(b?.kind)) return no(400, 'poll');
         this.tick();
-        const now = this.now();
-        if ((this.poll()?.until ?? 0) > now) return no(409, 'voting');
-        if (this.leaves(id) < POLL_COST) return no(402, 'leaves');
-        this.leaves(id, -POLL_COST);
-        this.startPoll(b.kind, country, now);
+        const n = Number(b.leaves);
+        if (!Number.isInteger(n) || n < 1 || n > 1000) return no(400, 'amount');
+        if (this.leaves(id) < n) return no(402, 'leaves');
+        this.leaves(id, -n);
+        this.sql.exec(`INSERT INTO pool VALUES(?,?) ON CONFLICT(kind) DO UPDATE SET n=n+excluded.n`, b.kind, n);
         return reply();
       }
       case 'POST /v1/vote': {
@@ -375,6 +414,15 @@ export class World extends DurableObject<Env> {
       }
     }
     return no(404, 'not found');
+  }
+
+  /** Everyone who saved a creature gets a numbered card of it. Whoever saves it last holds the only one with the last hope. */
+  private collect(n: number, user: string, country: string, golden: boolean) {
+    const isNew = !this.one(`SELECT 1 FROM card WHERE user=? AND n=?`, user, n);
+    this.sql.exec(`INSERT INTO edition(n, c, last) VALUES(?,1,?) ON CONFLICT(n) DO UPDATE SET c=c+?, last=excluded.last`, n, user, isNew ? 1 : 0);
+    if (isNew) this.sql.exec(`INSERT INTO card SELECT ?, n, c, 1, ? FROM edition WHERE n=?`, user, golden ? 1 : 0, n);
+    else this.sql.exec(`UPDATE card SET saves=saves+1, golden=MAX(golden, ?) WHERE user=? AND n=?`, golden ? 1 : 0, user, n);
+    if (isReal(country)) this.sql.exec(`INSERT INTO tally VALUES(?,?,1) ON CONFLICT(n, country) DO UPDATE SET c=c+1`, n, country);
   }
 
   private reset(c: Creature, user: string, country: string, left: number, frac: number, kind: string) {

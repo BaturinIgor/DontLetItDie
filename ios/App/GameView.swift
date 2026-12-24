@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum Sheet: String, Identifiable { case yard, badges, votes, wardrobe, buy, name, share, about; var id: String { rawValue } }
+enum Sheet: String, Identifiable { case yard, cards, badges, today, wardrobe, buy, name, share, about; var id: String { rawValue } }
 
 struct GameView: View {
     @Environment(Game.self) private var game
@@ -58,8 +58,9 @@ struct GameView: View {
             Group {
                 switch which {
                 case .yard: YardView(open: { sheet = $0 })
-                case .badges: BadgesView()
-                case .votes: VotesView()
+                case .cards: CollectionView()
+                case .badges: CollectionView(tab: .badges)
+                case .today: TodayView()
                 case .wardrobe: WardrobeView()
                 case .buy: BuyView()
                 case .name: NameView()
@@ -120,8 +121,8 @@ struct GameView: View {
             }
             .accessibilityElement(children: .combine)
             HStack(spacing: 8) {
-                round("Badges", "badges", look) { Image(systemName: "medal.fill") } go: { sheet = .badges }
-                round("Vote", "votes", look) { Image(systemName: "chart.bar.fill") } go: { sheet = .votes }
+                round("Collection", "cards", look) { Image(systemName: "rectangle.stack.fill") } go: { sheet = .cards }
+                round("The world today", "today", look) { Image(systemName: "globe") } go: { sheet = .today }
                     .overlay(alignment: .topTrailing) { if canVote(w, now) { Circle().fill(Look.red).frame(width: 13, height: 13).accessibilityHidden(true) } }
                 round("Wardrobe", "wardrobe", look) { Image(systemName: "tshirt.fill") } go: { sheet = .wardrobe }
                 round("Graveyard", "yard", look) { UnevenRoundedRectangle(topLeadingRadius: 9, topTrailingRadius: 9).frame(width: 17, height: 21) } go: { sheet = .yard }
@@ -218,6 +219,7 @@ struct GameView: View {
     }
 
     private func feed(_ w: World) -> Text {
+        if game.result != nil, game.golden { return Text("You caught the golden moment. Only one person a day does.") }
         if let r = game.result { return Text("You saved it with \(Say.span(r.left)) left") }
         if let o = w.outfit, let c = o.country, Int(game.now / 6000) % 3 == 0 { return Text("\(Say.someone(c).capitalizedFirst) dressed it today") }
         guard let p = w.feed.first else { return Text("Nobody has pressed yet. This one is on you.") }

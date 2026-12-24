@@ -4,7 +4,7 @@ import Foundation
 actor DemoAPI: WorldAPI {
     static let scene = UserDefaults.standard.string(forKey: "demo")
     private var world: World
-    private var mine = Me(nextPress: 0, canPress: true, dutyUntil: nil, dutyDone: false, saves: 11, best: .coldblood, streak: 6, credits: 0, leaves: 23, voted: nil, names: [],
+    private var mine = Me(nextPress: 0, canPress: true, dutyUntil: nil, dutyDone: false, saves: 11, best: .coldblood, streak: 6, credits: 0, leaves: 23, voted: nil, cards: 4, place: .init(country: "NO", place: 5, saves: 1_861), names: [],
                           badges: ["coldblood", "night", "streak3", "witness", "first"].map { .init(key: $0, at: 0) },
                           shares: ["first": 1, "streak3": 0.41, "duty": 0.22, "witness": 0.37, "streak7": 0.12, "coldblood": 0.09, "three": 0.08, "week": 0.31, "night": 0.04, "needless": 0.18, "newborn": 0.002, "legend": 0.006, "streak30": 0.011, "necro": 0.0004, "lastone": 0.0021])
     private static var ms: Double { Date().timeIntervalSince1970 * 1000 }
@@ -30,7 +30,10 @@ actor DemoAPI: WorldAPI {
         }
         w.total = 7312; w.goal = 10_000
         w.danger = scene == "danger"
-        if scene != "nopoll" { w.poll = .init(id: 9, kind: "danger", options: ["yes", "no"], counts: ["yes": 8123, "no": 7940], country: "BR", until: now + 31_000_000, result: nil) }
+        if scene != "nopoll" { w.poll = .init(id: 9, kind: "danger", options: ["yes", "no"], counts: ["yes": 8123, "no": 7940], until: now + 31_000_000, result: nil) }
+        w.pool = ["outfit": 412, "name": 388]
+        w.golden = scene == "golden" ? .init(found: now - 3_000_000, country: "JP") : .init(found: nil, country: nil)
+        w.countries = [("BR", 9_412), ("US", 9_377), ("JP", 5_120), ("DE", 2_204), ("NO", 1_861)].map { .init(country: $0.0, saves: $0.1) }
         world = w
     }
 
@@ -56,16 +59,19 @@ actor DemoAPI: WorldAPI {
     func name(_ name: String, jws: String?) async throws -> Reply { mine.names = [.init(name: name, status: "pending")]; return reply() }
     func dress(_ key: String, jws: String) async throws -> Reply { world.outfit = .init(key: key, country: "NO", until: Self.ms + 86_400_000); return reply() }
     func leaves(jws: String) async throws -> Reply { mine.leaves += 20; return reply() }
-    func startPoll(_ kind: String) async throws -> Reply {
-        mine.leaves -= 20
-        world.poll = .init(id: 10, kind: kind, options: kind == "outfit" ? ["chef", "pirate", "shades"] : kind == "name" ? ["Doris", "Gary", "Beans"] : ["yes", "no"], counts: [:], country: "NO", until: Self.ms + 86_400_000, result: nil)
-        return reply()
+    func back(_ kind: String, leaves: Int) async throws -> Reply { mine.leaves -= leaves; world.pool[kind, default: 0] += leaves; return reply() }
+    func cards() async throws -> [Card] {
+        let now = Self.ms, h = 3_600_000.0
+        return [.init(n: 47, name: "Kevin", no: 214, edition: 9_120, saves: 6, golden: 1, last: false, gone: false, born: now - 148 * h, died: nil),
+                .init(n: 46, name: "Brenda", no: 3_051, edition: 3_120, saves: 2, golden: 0, last: true, gone: true, born: now - 210 * h, died: now - 155 * h),
+                .init(n: 44, name: "Dumpling", no: 88, edition: 11_402, saves: 14, golden: 0, last: false, gone: true, born: now - 1020 * h, died: now - 212 * h),
+                .init(n: 43, name: "Greg", no: 9, edition: 61, saves: 1, golden: 0, last: false, gone: true, born: now - 1025 * h, died: now - 1021 * h)]
     }
     func vote(_ poll: Int, _ choice: String) async throws -> Reply { world.poll?.counts[choice, default: 0] += 1; mine.voted = choice; return reply() }
     func push(token: String, sandbox: Bool) async throws {}
     func graves() async throws -> [Grave] {
         let now = Self.ms, h = 3_600_000.0
-        return [.init(n: 46, name: "Brenda", born: now - 210 * h, died: now - 155 * h, saves: 9120, revived: 0, country: "NO"),
+        return [.init(n: 46, name: "Brenda", born: now - 210 * h, died: now - 155 * h, saves: 9120, revived: 0, country: "NO", top: "BR"),
                 .init(n: 45, name: "Mr. Soup", born: now - 211 * h - 60_000, died: now - 211 * h, saves: 0, revived: 0, country: nil),
                 .init(n: 44, name: "Dumpling", born: now - 670 * h, died: now - 212 * h, saves: 80_311, revived: 2, country: "JP"),
                 .init(n: 43, name: "Greg", born: now - 675 * h, died: now - 671 * h, saves: 214, revived: 1, country: "DE")]

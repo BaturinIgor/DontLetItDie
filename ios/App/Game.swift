@@ -10,6 +10,8 @@ final class Game {
     private(set) var busy = false
     /// Set right after the player's own press: how late it was and what that makes them.
     var result: (left: Double, rank: Rank)?
+    /// The last press was the golden one.
+    private(set) var golden = false
     var notice: String?
     private(set) var pressed = 0
     /// Badges earned but not shown yet.
@@ -102,7 +104,6 @@ final class Game {
         case "held": String(localized: "Someone is paying for it right now. Give them a minute.")
         case "alive": String(localized: "It is alive again. Someone was faster.")
         case "once": String(localized: "You had your chance to pay this time.")
-        case "voting": String(localized: "Someone was faster. One vote at a time.")
         case "voted": String(localized: "You have already voted.")
         case "closed": String(localized: "This vote is over.")
         case "press first": String(localized: "Press the button once, then you can vote.")
@@ -124,6 +125,7 @@ final class Game {
         defer { busy = false }
         if let r = await run({ try await self.api.press(n: world.n) }), let left = r.left, let rank = r.rank {
             result = (left, rank)
+            golden = r.golden == true
             pressed += 1
         } else if !offline { await refresh() }
     }

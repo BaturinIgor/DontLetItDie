@@ -5,7 +5,9 @@ struct World: Codable, Equatable {
     struct Last: Codable, Equatable { var country: String?; var at: Double; var left: Double? }
     struct Revive: Codable, Equatable { var until: Double; var product: String; var held: Bool }
     struct Worn: Codable, Equatable { var key: String; var country: String?; var until: Double? }
-    struct Poll: Codable, Equatable { var id: Int; var kind: String; var options: [String]; var counts: [String: Int]; var country: String?; var until: Double; var result: String? }
+    struct Poll: Codable, Equatable { var id: Int; var kind: String; var options: [String]; var counts: [String: Int]; var until: Double; var result: String? }
+    struct Golden: Codable, Equatable { var found: Double?; var country: String? }
+    struct Score: Codable, Equatable { var country: String; var saves: Int }
     struct Press: Codable, Equatable, Identifiable { var id: Int; var country: String?; var at: Double; var left: Double; var kind: String }
 
     var now: Double
@@ -24,6 +26,11 @@ struct World: Codable, Equatable {
     /// For an hour the timer is half as long and leaves are doubled.
     var danger: Bool = false
     var poll: Poll?
+    /// Leaves given to each question. The richest one is asked next.
+    var pool: [String: Int] = [:]
+    var golden: Golden?
+    /// Who saves this creature most. The first five.
+    var countries: [Score] = []
     /// Presses of the whole world, ever, and how many unlock the next outfit.
     var total: Int = 0
     var goal: Int?
@@ -77,6 +84,14 @@ enum Mood: Int, Comparable {
 
 struct Grave: Codable, Identifiable, Equatable {
     var n: Int; var name: String; var born: Double; var died: Double; var saves: Int; var revived: Int; var country: String?
+    /// The country that saved it most.
+    var top: String?
+    var id: Int { n }
+}
+
+/// What a player keeps of a creature. Everyone who saved it has one, numbered in the order of their first press.
+struct Card: Codable, Identifiable, Equatable {
+    var n: Int; var name: String; var no: Int; var edition: Int; var saves: Int; var golden: Int; var last: Bool; var gone: Bool; var born: Double; var died: Double?
     var id: Int { n }
 }
 

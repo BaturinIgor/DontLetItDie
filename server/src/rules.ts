@@ -66,10 +66,20 @@ export function isParty(countries: (string | null)[]): boolean {
   return real.length === PARTY_COUNTRIES && new Set(real).size === PARTY_COUNTRIES;
 }
 
-export const LEAVES_PRODUCT = 'leaves.20', LEAVES_PACK = 20, POLL_COST = 20;
-export const POLL_LENGTH = DAY, POLL_PAUSE = 2 * DAY;
+export const LEAVES_PRODUCT = 'leaves.20', LEAVES_PACK = 20;
+/** One vote a day for the whole world, however many people play. */
+export const POLL_LENGTH = DAY;
 export type PollKind = 'outfit' | 'name' | 'danger';
 export const POLL_KINDS: PollKind[] = ['outfit', 'name', 'danger'];
+/** The question with the most leaves goes next. The one that was just asked has to wait a day. */
+export function nextPoll(pool: Partial<Record<PollKind, number>>, last: PollKind | null): PollKind {
+  const open = POLL_KINDS.filter(k => k !== last), start = last ? POLL_KINDS.indexOf(last) + 1 : 0;
+  const order = POLL_KINDS.map((_, i) => POLL_KINDS[(start + i) % POLL_KINDS.length]).filter(k => open.includes(k));
+  return order.reduce((a, b) => (pool[b] ?? 0) > (pool[a] ?? 0) ? b : a);
+}
+/** The first press after a secret moment of the day wins it. There is one a day for the whole world. */
+export const GOLDEN_LEAVES = 10;
+export const isReal = (country: string | null) => !!country && country !== 'XX' && country !== 'T1';
 export function leavesFor(streak: number, duty: boolean, danger: boolean): number {
   return ((duty ? 3 : 0) + (streak >= 7 ? 2 : 1)) * (danger ? 2 : 1);
 }

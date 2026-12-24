@@ -20,7 +20,7 @@ enum Tier: Int, CaseIterable, Identifiable {
 enum Badge: String, CaseIterable, Identifiable {
     case first, streak3, duty, witness
     case streak7, coldblood, three, week, night, needless, newborn
-    case legend, streak30, necro, month, lastone
+    case legend, streak30, necro, month, lastone, golden
     case second, streak100, hundred, thirteen
     // Easter eggs
     case poke, dizzy, upside, respect, sos, party
@@ -30,7 +30,7 @@ enum Badge: String, CaseIterable, Identifiable {
         switch self {
         case .first, .streak3, .duty, .witness: .common
         case .streak7, .coldblood, .three, .week, .night, .needless, .newborn, .poke, .dizzy: .rare
-        case .legend, .streak30, .necro, .month, .lastone, .upside, .respect: .legendary
+        case .legend, .streak30, .necro, .month, .lastone, .golden, .upside, .respect: .legendary
         case .second, .streak100, .hundred, .thirteen, .sos, .party: .mythic
         }
     }
@@ -55,6 +55,7 @@ enum Badge: String, CaseIterable, Identifiable {
         case .necro: String(localized: "Necromancer")
         case .month: String(localized: "Moustache club")
         case .lastone: String(localized: "It was not enough")
+        case .golden: String(localized: "Golden touch")
         case .second: String(localized: "The last second")
         case .streak100: String(localized: "Seek help")
         case .hundred: String(localized: "Long live the king")
@@ -86,6 +87,7 @@ enum Badge: String, CaseIterable, Identifiable {
         case .necro: String(localized: "Bring one back to life.")
         case .month: String(localized: "Save one that is over a month old.")
         case .lastone: String(localized: "You were the last to press. It died anyway.")
+        case .golden: String(localized: "Catch the golden moment of the day.")
         case .second: String(localized: "Press in the very last second.")
         case .streak100: String(localized: "Press 100 days in a row.")
         case .hundred: String(localized: "Save one that is over 100 days old.")
@@ -117,6 +119,7 @@ enum Badge: String, CaseIterable, Identifiable {
         case .necro: "wand.and.stars"
         case .month: "mustache.fill"
         case .lastone: "heart.slash.fill"
+        case .golden: "sparkles"
         case .second: "stopwatch.fill"
         case .streak100: "infinity"
         case .hundred: "crown.fill"
@@ -165,7 +168,7 @@ struct BadgesView: View {
 
     var body: some View {
         let mine = Set(game.me?.badges.map(\.key) ?? [])
-        Page(title: "Badges") {
+        VStack(alignment: .leading, spacing: 16) {
             Text("\(Badge.allCases.filter { mine.contains($0.rawValue) }.count) of \(Badge.allCases.count). Some are secret: you find out what you did when you get one.")
             Text("Easter eggs found: \(Badge.allCases.filter { $0.egg && mine.contains($0.rawValue) }.count) of \(Badge.allCases.filter(\.egg).count)").font(.system(.headline, design: .rounded, weight: .heavy))
             ForEach(Tier.allCases) { tier in
