@@ -57,6 +57,7 @@ struct GameView: View {
             offerWatch()
         }
         .onAppear { if !still { withAnimation(.easeInOut(duration: 1.3).repeatForever()) { breathe = true } } }
+        .onChange(of: sheet) { if let sheet { Track.log("sheet_open", ["sheet": sheet.rawValue]) } }
         .sheet(item: $sheet) { which in
             Group {
                 switch which {

@@ -64,7 +64,7 @@ final class Game {
         if let old = world, old.n != w.n { result = nil }
         let died = w.isDead && world?.isDead == false
         world = w
-        if died { Task { await refresh() } } // tells the server that the player saw it
+        if died { Track.log("death_seen", ["creature": w.n]); Task { await refresh() } } // tells the server that the player saw it
     }
 
     private func take(_ m: Me) {
@@ -74,7 +74,7 @@ final class Game {
         guard DemoAPI.scene != nil ? demoSeen != nil : store.array(forKey: "seenBadges") != nil else { return remember(keys) }
         let seen = Set(DemoAPI.scene != nil ? demoSeen ?? [] : store.stringArray(forKey: "seenBadges") ?? [])
         let fresh = keys.reversed().filter { !seen.contains($0) }.compactMap(Badge.init)
-        if !fresh.isEmpty { news += fresh; remember(keys) }
+        if !fresh.isEmpty { news += fresh; remember(keys); for b in fresh { Track.log("badge_new", ["badge": b.rawValue]) } }
     }
     @ObservationIgnored private var demoSeen: [String]?
     private func remember(_ keys: [String]) {
@@ -127,7 +127,8 @@ final class Game {
             result = (left, rank)
             golden = r.golden == true
             pressed += 1
-            Track.log("press", ["rank": "\(rank)", "creature": world.n, "golden": golden ? 1 : 0])
+            Track.log("press", ["rank": "\(rank)", "creature": world.n, "golden": golden ? 1 : 0, "streak": me?.streak ?? 0])
+            if !UserDefaults.standard.bool(forKey: "pressedOnce") { UserDefaults.standard.set(true, forKey: "pressedOnce"); Track.log("first_press") }
         } else if !offline { await refresh() }
     }
 }

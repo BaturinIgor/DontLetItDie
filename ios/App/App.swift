@@ -40,6 +40,7 @@ enum Watch {
     static func undecided() async -> Bool { await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .notDetermined }
     static func ask() async -> Bool {
         let yes = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
+        Track.log(yes ? "push_allowed" : "push_denied")
         if yes { await UIApplication.shared.registerForRemoteNotifications() }
         return yes
     }

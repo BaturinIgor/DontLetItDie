@@ -46,6 +46,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.baturin.dontletitdie
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1" # on the target too: XcodeGen's own default for a target is iPhone and iPad
         OTHER_LDFLAGS: ["$(inherited)", "-ObjC"]
   KevinWidgets:
     type: app-extension
@@ -59,7 +60,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         WorldHost: $(WORLD_HOST)
         NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
-    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: com.baturin.dontletitdie.widgets, SKIP_INSTALL: YES } }
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: com.baturin.dontletitdie.widgets, SKIP_INSTALL: YES, TARGETED_DEVICE_FAMILY: "1" } }
   UnitTests:
     type: bundle.unit-test
     platform: iOS
