@@ -57,7 +57,7 @@ actor DemoAPI: WorldAPI {
         return reply(revived: true)
     }
     func name(_ name: String, jws: String?) async throws -> Reply { mine.names = [.init(name: name, status: "pending")]; return reply() }
-    func dress(_ key: String, jws: String) async throws -> Reply { world.outfit = .init(key: key, country: "NO", until: Self.ms + 86_400_000); return reply() }
+    func dress(_ key: String, jws: String?) async throws -> Reply { world.outfit = .init(key: key, country: "NO", until: Self.ms + 86_400_000); return reply() }
     func leaves(jws: String) async throws -> Reply { mine.leaves += 20; return reply() }
     func back(_ kind: String, leaves: Int) async throws -> Reply { mine.leaves -= leaves; world.pool[kind, default: 0] += leaves; return reply() }
     func cards() async throws -> [Card] {

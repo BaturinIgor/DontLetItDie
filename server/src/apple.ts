@@ -6,7 +6,7 @@ import { compactVerify, importPKCS8, SignJWT } from 'jose';
 const APPLE_ROOT = '63343abfb89a6a03ebb57e9b3f5fa7be7c4f5c756f3017b3a8c488c3653e9179';
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 
-export interface Transaction { transactionId: string; productId: string; bundleId: string; revocationDate?: number }
+export interface Transaction { transactionId: string; productId: string; bundleId: string; revocationDate?: number; environment?: string }
 
 /** Checks a StoreKit 2 signed transaction: certificate chain up to Apple's root, then the signature. */
 export async function verifyTransaction(jws: string, bundleId: string, root = APPLE_ROOT): Promise<Transaction> {

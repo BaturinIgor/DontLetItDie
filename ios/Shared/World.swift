@@ -101,10 +101,20 @@ struct Card: Codable, Identifiable, Equatable {
 enum Server {
     static let host = Bundle.main.object(forInfoDictionaryKey: "WorldHost") as? String ?? ""
     static let base = URL(string: "https://\(host)")!
+    /// Builds whose purchases go through Apple's sandbox (development, TestFlight, App Review) play in a separate
+    /// test world, so free purchases never reach the real Kevin.
+    static let test: Bool = {
+        #if DEBUG
+        true
+        #else
+        Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
+        #endif
+    }()
 
     static func world() async throws -> World {
         var r = URLRequest(url: base.appending(path: "v1/state"), cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
         r.httpMethod = "GET"
+        if test { r.setValue("test", forHTTPHeaderField: "X-World") }
         let (data, response) = try await URLSession.shared.data(for: r)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
         return try JSONDecoder().decode(World.self, from: data)

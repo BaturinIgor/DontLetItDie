@@ -18,6 +18,8 @@ const no = (status: number, error: string): Result => ({ status, body: { error }
 export class World extends DurableObject<Env> {
   private sql = this.ctx.storage.sql;
   private shift = 0;
+  /** The world of sandbox purchases. The real one refuses them. */
+  private test = false;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -35,6 +37,8 @@ export class World extends DurableObject<Env> {
       CREATE TABLE IF NOT EXISTS badge_count(key TEXT PRIMARY KEY, c INTEGER) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS held(n INTEGER, user TEXT, died INTEGER, PRIMARY KEY(n, user, died));
       CREATE TABLE IF NOT EXISTS tx(id TEXT PRIMARY KEY, user TEXT, product TEXT, at INTEGER);
+      CREATE TABLE IF NOT EXISTS life(id INTEGER PRIMARY KEY, user TEXT, tier INTEGER, full INTEGER);
+      CREATE TABLE IF NOT EXISTS owed(id INTEGER PRIMARY KEY, user TEXT, product TEXT);
       CREATE TABLE IF NOT EXISTS name(id INTEGER PRIMARY KEY, user TEXT, name TEXT, status TEXT, at INTEGER);
       CREATE TABLE IF NOT EXISTS wear(id INTEGER PRIMARY KEY, user TEXT, country TEXT, key TEXT, since INTEGER, until INTEGER);
       CREATE INDEX IF NOT EXISTS wear_until ON wear(until);
@@ -218,7 +222,19 @@ export class World extends DurableObject<Env> {
       feed: this.all(`SELECT id, country, at, left, kind FROM press WHERE n=? ORDER BY id DESC LIMIT 8`, c.n),
     };
   }
-  private product(c: Creature) { return REVIVE_PRODUCTS[Math.min(c.revived, REVIVE_PRODUCTS.length - 1)]; }
+  private tier(c: Creature) { return Math.min(c.revived, REVIVE_PRODUCTS.length - 1); }
+  private product(c: Creature) { return REVIVE_PRODUCTS[this.tier(c)]; }
+  /** Lives the person could use right now, or all they keep while it is alive. */
+  private lives(user: string) {
+    const c = this.one<Creature>(`SELECT * FROM creature ORDER BY n DESC LIMIT 1`);
+    return this.one<{ c: number }>(`SELECT COUNT(*) c FROM life WHERE user=? AND (full=1 OR tier>=?)`, user, c && c.died !== null ? this.tier(c) : 0)!.c;
+  }
+  private owed(user: string, product: string) { return this.one<{ c: number }>(`SELECT COUNT(*) c FROM owed WHERE user=? AND product=?`, user, product)!.c; }
+  private spend(user: string, product: string) {
+    const o = this.one<{ id: number }>(`SELECT id FROM owed WHERE user=? AND product=? LIMIT 1`, user, product);
+    if (o) this.sql.exec(`DELETE FROM owed WHERE id=?`, o.id);
+    return !!o;
+  }
 
   private mine(u: User) {
     const now = this.now(), names = this.all(`SELECT name, status FROM name WHERE user=? ORDER BY id DESC LIMIT 5`, u.id);
@@ -227,7 +243,7 @@ export class World extends DurableObject<Env> {
     return {
       nextPress: u.last_press + PRESS_EVERY, canPress: now >= u.last_press + PRESS_EVERY || (duty && !!u.duty_press),
       dutyUntil: duty ? u.duty_until : null, dutyDone: duty && !u.duty_press,
-      saves: u.saves, best: u.best === null ? null : rankFor(u.best), streak: now - u.last_press < 2 * DAY ? u.streak : 0, credits: u.credits, names, leaves: this.leaves(u.id),
+      saves: u.saves, best: u.best === null ? null : rankFor(u.best), streak: now - u.last_press < 2 * DAY ? u.streak : 0, credits: this.lives(u.id), owedName: this.owed(u.id, NAME_PRODUCT), owedOutfit: this.owed(u.id, OUTFIT_PRODUCT), names, leaves: this.leaves(u.id),
       cards: this.one<{ c: number }>(`SELECT COUNT(*) c FROM card WHERE user=?`, u.id)!.c, place: this.place(u.country, now), voted: this.one<{ choice: string }>(`SELECT choice FROM vote WHERE poll=? AND user=?`, this.poll()?.id ?? 0, u.id)?.choice ?? null,
       badges: this.all(`SELECT key, at FROM badge WHERE user=? ORDER BY at DESC`, u.id),
       shares: Object.fromEntries(this.all<{ key: string; c: number }>(`SELECT * FROM badge_count`).map(b => [b.key, Math.min(1, b.c / pressers)])),
@@ -246,8 +262,9 @@ export class World extends DurableObject<Env> {
     return u && u.hash === (await sha(secret)) ? u : undefined;
   }
 
-  async handle(method: string, path: string, auth: string | null, country: string, body: any): Promise<Result> {
+  async handle(method: string, path: string, auth: string | null, country: string, body: any, test = false): Promise<Result> {
     try {
+      this.test = test;
       const r = await this.route(method, path, auth, country, body);
       await this.plan();
       return r;
@@ -290,7 +307,7 @@ export class World extends DurableObject<Env> {
         if (fresh().saves > 0) this.sql.exec(`UPDATE meta SET v=v-1 WHERE k='pressers'`);
         this.sql.exec(`UPDATE edition SET last=NULL WHERE n IN (SELECT n FROM card WHERE user=?) AND last=?`, id, id);
         for (const t of ['press', 'tx', 'name', 'wear', 'golden']) this.sql.exec(`UPDATE ${t} SET user=NULL WHERE user=?`, id);
-        for (const t of ['held', 'outbox', 'badge', 'leaf', 'vote', 'card']) this.sql.exec(`DELETE FROM ${t} WHERE user=?`, id);
+        for (const t of ['held', 'outbox', 'badge', 'leaf', 'vote', 'card', 'life', 'owed']) this.sql.exec(`DELETE FROM ${t} WHERE user=?`, id);
         this.sql.exec(`DELETE FROM user WHERE id=?`, id);
         return ok({});
       case 'POST /v1/push': {
@@ -339,8 +356,9 @@ export class World extends DurableObject<Env> {
         const now = this.now();
         if (c.died === null) return no(409, 'alive');
         if ((c.hold_until ?? 0) > now && c.hold_by !== id) return no(423, 'held');
-        if (c.hold_by !== id) {
-          if (this.one(`SELECT 1 FROM held WHERE n=? AND user=? AND died=?`, c.n, id, c.died)) return no(429, 'once');
+        // Only the first buyer of each death gets the checkout to themselves. A hold costs nothing,
+        // so a chain of them could otherwise keep everyone else from paying until the window closes.
+        if (c.hold_by !== id && !this.one(`SELECT 1 FROM held WHERE n=? AND died=?`, c.n, c.died)) {
           this.sql.exec(`INSERT INTO held VALUES(?,?,?)`, c.n, id, c.died);
           this.sql.exec(`UPDATE creature SET hold_by=?, hold_until=? WHERE n=?`, id, now + HOLD, c.n);
         }
@@ -351,14 +369,19 @@ export class World extends DurableObject<Env> {
           const t = await this.pay(b.jws, id);
           if (!t) return no(402, 'payment');
           if (!REVIVE_PRODUCTS.includes(t.product)) return no(400, 'product');
-          // Paid lives go through the credit balance: if somebody was faster, the buyer keeps the life for next time.
-          if (t.isNew) this.sql.exec(`UPDATE user SET credits=credits+1 WHERE id=?`, id);
+          // Paid lives are kept: if somebody was faster, the buyer has the life for next time. A life bought at the
+          // price asked at that moment is good for any revival; a cheaper one only for revivals of its own price.
+          if (t.isNew) {
+            const tier = REVIVE_PRODUCTS.indexOf(t.product), d = this.tick();
+            this.sql.exec(`INSERT INTO life(user, tier, full) VALUES(?,?,?)`, id, tier, d.died !== null && tier >= this.tier(d) ? 1 : 0);
+          }
         }
         c = this.tick();
         const now = this.now();
         const blocked = (c.hold_until ?? 0) > now && c.hold_by !== id;
-        if (c.died === null || blocked || fresh().credits < 1) return reply({ revived: false });
-        this.sql.exec(`UPDATE user SET credits=credits-1 WHERE id=?`, id);
+        const life = c.died === null ? null : this.one<{ id: number }>(`SELECT id FROM life WHERE user=? AND (full=1 OR tier>=?) ORDER BY full, tier LIMIT 1`, id, this.tier(c));
+        if (c.died === null || blocked || !life) return reply({ revived: false });
+        this.sql.exec(`DELETE FROM life WHERE id=?`, life.id);
         this.sql.exec(`UPDATE creature SET died=NULL, revive_until=NULL, hold_by=NULL, hold_until=NULL, revived=revived+1 WHERE n=?`, c.n);
         this.sql.exec(`DELETE FROM outbox WHERE kind='death'`);
         this.reset(c, id, country, 0, 0, 'revive');
@@ -394,25 +417,32 @@ export class World extends DurableObject<Env> {
         return reply();
       }
       case 'POST /v1/outfit': {
-        if (!PAID_OUTFITS.includes(b?.key)) return no(400, 'outfit');
-        const t = typeof b?.jws === 'string' ? await this.pay(b.jws, id) : null;
-        if (!t || t.product !== OUTFIT_PRODUCT) return no(402, 'payment');
-        if (t.isNew) {
+        // The purchase is kept first and spent second, so it survives a lost choice (a reinstall, another phone).
+        if (typeof b?.jws === 'string') {
+          const t = await this.pay(b.jws, id);
+          if (!t || t.product !== OUTFIT_PRODUCT) return no(402, 'payment');
+          if (t.isNew) this.sql.exec(`INSERT INTO owed(user, product) VALUES(?,?)`, id, OUTFIT_PRODUCT);
+          if (!PAID_OUTFITS.includes(b?.key)) return reply({ kept: true });
+        } else if (!PAID_OUTFITS.includes(b?.key)) return no(400, 'outfit');
+        if (this.spend(id, OUTFIT_PRODUCT)) {
           const now = this.now(), since = Math.max(now, this.one<{ m: number | null }>(`SELECT MAX(until) m FROM wear`)?.m ?? 0);
           this.sql.exec(`INSERT INTO wear(user, country, key, since, until) VALUES(?,?,?,?,?)`, id, country, b.key, since, since + DAY);
-        }
+        } else if (typeof b?.jws !== 'string') return no(402, 'payment');
         return reply();
       }
       case 'POST /v1/name': {
         const name = validName(String(b?.name ?? ''));
-        if (!name) return no(400, 'name');
-        const rejected = this.one<{ id: number }>(`SELECT id FROM name WHERE user=? AND status='rejected' ORDER BY id LIMIT 1`, id);
         if (typeof b?.jws === 'string') {
           const t = await this.pay(b.jws, id);
           if (!t || t.product !== NAME_PRODUCT) return no(402, 'payment');
-          if (t.isNew) this.sql.exec(`INSERT INTO name(user, name, status, at) VALUES(?,?,'pending',?)`, id, name, this.now());
-        } else if (rejected) this.sql.exec(`UPDATE name SET name=?, status='pending' WHERE id=?`, name, rejected.id);
-        else return no(402, 'payment');
+          if (t.isNew) this.sql.exec(`INSERT INTO owed(user, product) VALUES(?,?)`, id, NAME_PRODUCT);
+          if (!name) return reply({ kept: true });
+        }
+        if (!name) return no(400, 'name');
+        const rejected = this.one<{ id: number }>(`SELECT id FROM name WHERE user=? AND status='rejected' ORDER BY id LIMIT 1`, id);
+        if (this.spend(id, NAME_PRODUCT)) this.sql.exec(`INSERT INTO name(user, name, status, at) VALUES(?,?,'pending',?)`, id, name, this.now());
+        else if (rejected) this.sql.exec(`UPDATE name SET name=?, status='pending' WHERE id=?`, name, rejected.id);
+        else if (typeof b?.jws !== 'string') return no(402, 'payment');
         return reply();
       }
     }
@@ -444,8 +474,10 @@ export class World extends DurableObject<Env> {
     let t;
     try { t = await verifyTransaction(jws, this.env.BUNDLE_ID, this.env.ROOT_SHA256); } catch (e) { console.warn('purchase refused', String(e)); return null; }
     const product = t.productId.replace(`${this.env.BUNDLE_ID}.`, '');
-    const seen = this.one<{ user: string }>(`SELECT user FROM tx WHERE id=?`, t.transactionId);
-    if (seen) return seen.user === user ? { product, isNew: false } : null;
+    if (!this.test && t.environment && t.environment !== 'Production') { console.warn('sandbox purchase in the real world'); return null; }
+    const seen = this.one<{ user: string | null }>(`SELECT user FROM tx WHERE id=?`, t.transactionId);
+    // A purchase whose account was deleted has nobody to go to: accept it, give nothing, let the phone close it.
+    if (seen) return seen.user === user || seen.user === null ? { product, isNew: false } : null;
     if (![...REVIVE_PRODUCTS, NAME_PRODUCT, OUTFIT_PRODUCT, LEAVES_PRODUCT].includes(product)) return null;
     this.sql.exec(`INSERT INTO tx VALUES(?,?,?,?)`, t.transactionId, user, product, this.now());
     return { product, isNew: true };

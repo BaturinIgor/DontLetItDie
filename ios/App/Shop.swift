@@ -38,13 +38,18 @@ final class Shop {
         let jws = result.jwsRepresentation
         let r: Reply?
         if t.productID == Self.prefix + "name.1" {
-            guard let name = UserDefaults.standard.string(forKey: "wantedName") else { return false }
-            r = await game.run { try await self.game.api.name(name, jws: jws) }
+            // Without the chosen name (a reinstall, another phone) the server keeps the purchase for later.
+            let name = UserDefaults.standard.string(forKey: "wantedName")
+            r = await game.run { try await self.game.api.name(name ?? "", jws: jws) }
+            if r != nil { UserDefaults.standard.removeObject(forKey: "wantedName") }
+            if r != nil, name == nil { game.notice = String(localized: "Your paid name is waiting. Choose it again, it will not cost anything.") }
         } else if t.productID == Self.prefix + "leaves.20" {
             r = await game.run { try await self.game.api.leaves(jws: jws) }
         } else if t.productID == Self.prefix + "outfit.1" {
-            guard let key = UserDefaults.standard.string(forKey: "wantedOutfit") else { return false }
-            r = await game.run { try await self.game.api.dress(key, jws: jws) }
+            let key = UserDefaults.standard.string(forKey: "wantedOutfit")
+            r = await game.run { try await self.game.api.dress(key ?? "", jws: jws) }
+            if r != nil { UserDefaults.standard.removeObject(forKey: "wantedOutfit") }
+            if r != nil, key == nil { game.notice = String(localized: "Your paid outfit is waiting. Choose it again, it will not cost anything.") }
         } else {
             r = await game.run { try await self.game.api.revive(jws: jws) }
             if r?.revived == false { game.notice = String(localized: "Someone was faster. Your life is saved for the next time it dies.") }
@@ -94,8 +99,8 @@ final class Shop {
         guard !buying else { return false }
         buying = true
         defer { buying = false }
+        if DemoAPI.scene != nil || (game.me?.owedOutfit ?? 0) > 0 { return await game.run { try await self.game.api.dress(o.rawValue, jws: nil) } != nil }
         UserDefaults.standard.set(o.rawValue, forKey: "wantedOutfit")
-        if DemoAPI.scene != nil { return await game.run { try await self.game.api.dress(o.rawValue, jws: "") } != nil }
         return await buy("outfit.1")
     }
 
@@ -104,8 +109,8 @@ final class Shop {
         guard !buying else { return false }
         buying = true
         defer { buying = false }
+        if paid || DemoAPI.scene != nil || (game.me?.owedName ?? 0) > 0 { return await game.run { try await self.game.api.name(name, jws: nil) } != nil }
         UserDefaults.standard.set(name, forKey: "wantedName")
-        if paid || DemoAPI.scene != nil { return await game.run { try await self.game.api.name(name, jws: nil) } != nil }
         return await buy("name.1")
     }
 }

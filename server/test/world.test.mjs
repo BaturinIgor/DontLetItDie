@@ -22,7 +22,7 @@ const root = await x509.X509CertificateGenerator.createSelfSigned({ serialNumber
 const mid = await x509.X509CertificateGenerator.create({ serialNumber: '02', subject: 'CN=Mid', issuer: 'CN=Root', publicKey: mk.publicKey, signingKey: rk.privateKey, signingAlgorithm: alg, extensions: [mark('1.2.840.113635.100.6.2.1')], ...dates });
 const leaf = await x509.X509CertificateGenerator.create({ serialNumber: '03', subject: 'CN=Leaf', issuer: 'CN=Mid', publicKey: lk.publicKey, signingKey: mk.privateKey, signingAlgorithm: alg, extensions: [mark('1.2.840.113635.100.6.11.1')], ...dates });
 const b64 = c => Buffer.from(c.rawData).toString('base64');
-const buy = (product, transactionId, key = lk.privateKey) => new SignJWT({ transactionId, productId: `${BUNDLE}.${product}`, bundleId: BUNDLE }).setProtectedHeader({ alg: 'ES256', x5c: [leaf, mid, root].map(b64) }).sign(key);
+const buy = (product, transactionId, key = lk.privateKey, environment) => new SignJWT({ transactionId, productId: `${BUNDLE}.${product}`, bundleId: BUNDLE, ...(environment ? { environment } : {}) }).setProtectedHeader({ alg: 'ES256', x5c: [leaf, mid, root].map(b64) }).sign(key);
 
 let mf;
 const options = { modules: true, script: out.outputFiles[0].text, compatibilityDate: '2026-08-01', durableObjects: { WORLD: { className: 'World', useSQLite: true } },
@@ -137,7 +137,7 @@ test('duty gives an extra press', async () => {
 test('a paid name waits for approval, then the next one gets it', async () => {
   const t = await join();
   assert.equal((await call('POST', '/v1/name', t, { name: 'Zed' })).status, 402);
-  assert.equal((await call('POST', '/v1/name', t, { name: '<b>', jws: await buy('name.1', 'n0') })).status, 400);
+  assert.equal((await call('POST', '/v1/name', t, { name: '<b>' })).status, 400);
   await call('POST', '/v1/name', t, { name: 'Rude', jws: await buy('name.1', 'n1') });
   let list = (await call('GET', '/admin/names', 'k')).names; assert.equal(list.length, 1);
   await call('POST', `/admin/names/${list[0].id}`, 'k', { ok: false });
@@ -204,7 +204,7 @@ test('the whole world unlocks outfits', async () => {
 
 test('bought outfits are worn for a day, one after another', async () => {
   const [a, b] = [await join(), await join()];
-  assert.equal((await call('POST', '/v1/outfit', a, { key: 'gold', jws: await buy('outfit.1', 'o0') })).status, 400);
+  assert.equal((await call('POST', '/v1/outfit', a, { key: 'gold' })).status, 400);
   assert.equal((await call('POST', '/v1/outfit', a, { key: 'chef', jws: await buy('revive.1', 'o1') })).status, 402);
   const jws = await buy('outfit.1', 'o2');
   assert.equal((await call('POST', '/v1/outfit', a, { key: 'chef', jws })).state.outfit.key, 'chef');
@@ -333,4 +333,40 @@ test('in the nursery a creature is born with a day, presses add up, and the bank
   const late = (await call('GET', '/v1/state'));
   assert.ok(late.died === null && late.deadline - late.now <= 7 * DAY);
   assert.equal(rules.nurseryAdd(1000), HOUR);
+});
+
+test('a cheap life does not pay for a dear revival, and sandbox money is no good in the real world', async () => {
+  const t = await join();
+  await wait((await me(t)).state.window + 1000);
+  assert.equal((await call('POST', '/v1/revive', t, { jws: await buy('revive.1', 's1', undefined, 'Sandbox') })).status, 402);
+  const r = await call('POST', '/v1/revive', t, { jws: await buy('revive.1', 'p1', undefined, 'Production') });
+  assert.equal(r.revived, true);
+  await wait(r.state.window + 1000);
+  assert.equal((await me(t)).state.revive.product, 'revive.2');
+  const cheap = await call('POST', '/v1/revive', t, { jws: await buy('revive.1', 'p2') });
+  assert.equal(cheap.revived, false); assert.equal(cheap.me.credits, 0);
+  assert.equal((await call('POST', '/v1/revive', t, { jws: await buy('revive.2', 'p3') })).revived, true);
+});
+
+test('a paid name or outfit without a choice is kept and spent later', async () => {
+  const t = await join();
+  const kept = await call('POST', '/v1/name', t, { name: '', jws: await buy('name.1', 'n1') });
+  assert.equal(kept.status, 200); assert.equal(kept.me.owedName, 1);
+  assert.equal((await call('POST', '/v1/name', t, { name: 'Gregory' })).me.owedName, 0);
+  assert.equal((await call('POST', '/v1/name', t, { name: 'Brenda' })).status, 402);
+  const o = await call('POST', '/v1/outfit', t, { key: '', jws: await buy('outfit.1', 'o1') });
+  assert.equal(o.me.owedOutfit, 1);
+  const worn = await call('POST', '/v1/outfit', t, { key: 'tophat' });
+  assert.equal(worn.status, 200); assert.equal(worn.me.owedOutfit, 0);
+  assert.equal((await call('POST', '/v1/outfit', t, { key: 'tophat' })).status, 402);
+});
+
+test('only the first buyer of a death gets the checkout to themselves', async () => {
+  const [a, b, c] = [await join(), await join(), await join()];
+  await wait((await me(a)).state.window + 1000);
+  assert.equal((await call('POST', '/v1/revive/hold', a)).status, 200);
+  await wait(3 * MIN + 1000);
+  assert.equal((await call('POST', '/v1/revive/hold', b)).status, 200);
+  assert.equal((await call('POST', '/v1/revive/hold', c)).status, 200);
+  assert.equal((await call('POST', '/v1/revive', c, { jws: await buy('revive.1', 'h1') })).revived, true);
 });

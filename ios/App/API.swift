@@ -27,6 +27,9 @@ struct Me: Codable, Equatable {
     var best: Rank?
     var streak: Int
     var credits: Int
+    /// Paid for and not used yet: the choice was lost before the purchase arrived.
+    var owedName: Int? = nil
+    var owedOutfit: Int? = nil
     var leaves: Int
     var voted: String?
     var cards: Int = 0
@@ -54,7 +57,7 @@ protocol WorldAPI {
     func egg(_ key: String) async throws -> Reply
     func revive(jws: String?) async throws -> Reply
     func name(_ name: String, jws: String?) async throws -> Reply
-    func dress(_ key: String, jws: String) async throws -> Reply
+    func dress(_ key: String, jws: String?) async throws -> Reply
     func leaves(jws: String) async throws -> Reply
     func back(_ kind: String, leaves: Int) async throws -> Reply
     func cards() async throws -> [Card]
@@ -93,6 +96,7 @@ actor LiveAPI: WorldAPI {
     private func send<T: Decodable>(_ method: String, _ path: String, _ body: [String: Any]?, token: String?) async throws -> T {
         var r = URLRequest(url: Server.base.appending(path: path), cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 12)
         r.httpMethod = method
+        if Server.test { r.setValue("test", forHTTPHeaderField: "X-World") }
         if let token { r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let body { r.httpBody = try JSONSerialization.data(withJSONObject: body) }
         let (data, response) = try await URLSession.shared.data(for: r)
@@ -115,7 +119,7 @@ actor LiveAPI: WorldAPI {
     func hold() async throws -> Reply { try await call("POST", "v1/revive/hold") }
     func revive(jws: String?) async throws -> Reply { try await call("POST", "v1/revive", jws.map { ["jws": $0] } ?? [:]) }
     func name(_ name: String, jws: String?) async throws -> Reply { try await call("POST", "v1/name", ["name": name].merging(jws.map { ["jws": $0] } ?? [:]) { a, _ in a }) }
-    func dress(_ key: String, jws: String) async throws -> Reply { try await call("POST", "v1/outfit", ["key": key, "jws": jws]) }
+    func dress(_ key: String, jws: String?) async throws -> Reply { try await call("POST", "v1/outfit", ["key": key].merging(jws.map { ["jws": $0] } ?? [:]) { a, _ in a }) }
     func leaves(jws: String) async throws -> Reply { try await call("POST", "v1/leaves", ["jws": jws]) }
     func back(_ kind: String, leaves: Int) async throws -> Reply { try await call("POST", "v1/poll", ["kind": kind, "leaves": leaves]) }
     func cards() async throws -> [Card] { let a: Album = try await call("GET", "v1/cards"); return a.cards }
