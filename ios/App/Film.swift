@@ -17,6 +17,7 @@ private struct FilmView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> FilmLayerView {
         let v = FilmLayerView()
+        DispatchQueue.main.async { ready = false } // a new player has nothing to show yet
         v.start(url) { ready = true }
         return v
     }
