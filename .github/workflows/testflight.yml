@@ -46,6 +46,13 @@ jobs:
           [ -z "$KEY" ] && missing="$missing ASC_PRIVATE_KEY"
           if [ -n "$missing" ]; then echo "::error::Missing repository secrets:$missing"; exit 1; fi
 
+      - name: Add the Firebase settings
+        env:
+          PLIST: ${{ secrets.FIREBASE_PLIST }}
+        run: |
+          # Without the secret the build still works, it just sends no analytics.
+          if [ -n "$PLIST" ]; then printf '%s\n' "$PLIST" > App/Resources/GoogleService-Info.plist; plutil -lint App/Resources/GoogleService-Info.plist; else echo "::warning::FIREBASE_PLIST is not set, analytics is off in this build"; fi
+
       - name: Generate project
         run: |
           brew install xcodegen

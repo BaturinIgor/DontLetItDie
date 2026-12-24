@@ -15,12 +15,19 @@ settings:
     SWIFT_EMIT_LOC_STRINGS: YES
     # Address of the server, without a slash at the end. Set it after the first deploy.
     WORLD_HOST: "dontletitdie.kevin-world.workers.dev"
+packages:
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk
+    from: "13.0.0"
 targets:
   DontLetItDie:
     type: application
     platform: iOS
     sources: [App, Shared]
-    dependencies: [{ target: KevinWidgets }]
+    dependencies:
+      - target: KevinWidgets
+      - package: Firebase
+        product: FirebaseAnalyticsCore
     info:
       path: App/Info.plist
       properties:
@@ -39,6 +46,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.baturin.dontletitdie
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        OTHER_LDFLAGS: ["$(inherited)", "-ObjC"]
   KevinWidgets:
     type: app-extension
     platform: iOS

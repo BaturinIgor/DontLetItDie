@@ -56,10 +56,14 @@ final class Shop {
 
     private func buy(_ id: String) async -> Bool {
         await load()
+        Track.log("purchase_start", ["product": id])
         guard let product = products[Self.prefix + id] else { game.notice = String(localized: "The App Store is not answering. Try again in a moment."); return false }
         do {
             switch try await product.purchase() {
-            case .success(let t): return await deliver(t)
+            case .success(let t):
+                let done = await deliver(t)
+                if done { Track.log("purchase_done", ["product": id]) }
+                return done
             case .pending: game.notice = String(localized: "Waiting for approval. We will finish it as soon as it is confirmed."); return false
             default: return false
             }

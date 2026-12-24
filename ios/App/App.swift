@@ -13,6 +13,7 @@ struct DontLetItDieApp: App {
         _game = State(initialValue: g)
         _shop = State(initialValue: Shop(game: g))
         Delegate.game = g
+        Track.start()
     }
 
     var body: some Scene {

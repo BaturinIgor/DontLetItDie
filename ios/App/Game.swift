@@ -127,6 +127,7 @@ final class Game {
             result = (left, rank)
             golden = r.golden == true
             pressed += 1
+            Track.log("press", ["rank": "\(rank)", "creature": world.n, "golden": golden ? 1 : 0])
         } else if !offline { await refresh() }
     }
 }

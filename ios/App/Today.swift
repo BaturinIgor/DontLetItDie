@@ -144,7 +144,7 @@ struct TodayView: View {
                 let part = Double(p.counts[o] ?? 0) / Double(sum)
                 Button {
                     sending = true
-                    Task { await game.run { try await game.api.vote(p.id, o) }; sending = false }
+                    Task { await game.run { try await game.api.vote(p.id, o) }; Track.log("vote"); sending = false }
                 } label: {
                     HStack {
                         if mine == o { Image(systemName: "checkmark") }

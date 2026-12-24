@@ -1,0 +1,27 @@
+name: Register bundle identifiers
+
+# Registers the app's identifiers in the Apple developer account with the App Store Connect API key
+# from the repository secrets. Runs by hand, or when this file or the script changes. Safe to repeat.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/register-ids.yml, ios/scripts/register_ids.py]
+
+permissions:
+  contents: read
+
+jobs:
+  register:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet "pyjwt[crypto]"
+      - name: Register
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: python3 ios/scripts/register_ids.py
