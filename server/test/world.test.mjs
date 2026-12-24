@@ -179,10 +179,10 @@ test('badges are kept once, with the share of players who have them', async () =
 test('seven countries in a row throw a party for everyone', async () => {
   const from = async country => { const t = await join(); const r = await mf.dispatchFetch('http://x/v1/press', { method: 'POST', headers: { authorization: `Bearer ${t}`, 'x-country': country }, body: '{}' }); return { t, ...(await r.json()) }; };
   const guests = [];
-  for (const c of ['NO', 'JP', 'JP', 'BR', 'DE', 'US', 'FR', 'IN']) guests.push(await from(c));
-  assert.equal(guests[6].state.party, false);
-  assert.equal(guests[7].state.party, true);
-  assert.ok(keys(await me(guests[2].t)).includes('party')); assert.ok(!keys(await me(guests[0].t)).includes('party'));
+  for (const c of ['NO', 'JP', 'JP', 'BR', 'DE', 'US', 'FR', 'IN', 'AU']) guests.push(await from(c));
+  assert.equal(guests[7].state.party, false);
+  assert.equal(guests[8].state.party, true);
+  assert.ok(keys(await me(guests[2].t)).includes('party')); assert.ok(!keys(await me(guests[1].t)).includes('party'));
   await wait(61 * MIN); assert.equal((await me(guests[0].t)).state.party, false);
 });
 
