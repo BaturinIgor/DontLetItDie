@@ -15,7 +15,8 @@ struct GameView: View {
     @State private var askWatch = false
     @AppStorage("watchAsked") private var watchAsked = false
 
-    var body: some View {
+    // The body is cut in three: as one expression it is more than the compiler will type-check on a slow Mac.
+    private var clock: some View {
         TimelineView(.periodic(from: .now, by: 0.25)) { _ in
             let now = game.now
             let mood = game.world?.mood(at: now) ?? .happy
@@ -28,7 +29,10 @@ struct GameView: View {
             .animation(.easeInOut(duration: 0.6), value: mood)
             .preferredColorScheme(mood == .dead ? .dark : .light)
         }
-        .overlay(alignment: .top) {
+    }
+
+    private var live: some View {
+        clock.overlay(alignment: .top) {
             if let b = game.news.first {
                 BadgeToast(badge: b, share: game.me?.shares[b.rawValue])
                     .padding(.horizontal, 14).padding(.top, 6)
@@ -42,6 +46,10 @@ struct GameView: View {
         .font(.system(.body, design: .rounded, weight: .medium))
         .sensoryFeedback(.success, trigger: game.pressed)
         .sensoryFeedback(.impact(weight: .light), trigger: eggs?.poked ?? 0)
+    }
+
+    var body: some View {
+        live
         .onReceive(NotificationCenter.default.publisher(for: .shaken)) { _ in eggs?.shaken() }
         .onChange(of: phase, initial: true) {
             if eggs == nil { eggs = Eggs(game: game) }
@@ -57,8 +65,20 @@ struct GameView: View {
         }
         .onChange(of: sheet) { if let sheet { Track.log("sheet_open", ["sheet": sheet.rawValue]) } }
         .sheet(item: $sheet) { which in
-            Group {
-                switch which {
+            page(which)
+            .environment(game).environment(shop)
+            .presentationDragIndicator(.visible)
+            .preferredColorScheme(.light)
+        }
+        .alert(game.notice ?? "", isPresented: Binding(get: { game.notice != nil }, set: { if !$0 { game.notice = nil } })) { Button("OK") {} }
+        .alert("Want to stand watch?", isPresented: $askWatch) {
+            Button("Put me on the list") { Task { _ = await Watch.ask() } }
+            Button("Not now", role: .cancel) {}
+        } message: { Text("Now and then you get a shift: a few minutes when it is all up to you, with one extra press. We will send a notification when it starts, and one if it dies while you were helping.") }
+    }
+
+    @ViewBuilder private func page(_ which: Sheet) -> some View {
+        switch which {
                 case .yard: YardView(open: { sheet = $0 })
                 case .cards: CollectionView()
                 case .badges: CollectionView(tab: .badges)
@@ -68,17 +88,7 @@ struct GameView: View {
                 case .name: NameView()
                 case .share: ShareView()
                 case .about: AboutView()
-                }
-            }
-            .environment(game).environment(shop)
-            .presentationDragIndicator(.visible)
-            .preferredColorScheme(.light)
         }
-        .alert(game.notice ?? "", isPresented: Binding(get: { game.notice != nil }, set: { if !$0 { game.notice = nil } })) { Button("OK") {} }
-        .alert("Want to stand watch?", isPresented: $askWatch) {
-            Button("Put me on the list") { Task { _ = await Watch.ask() } }
-            Button("Not now", role: .cancel) {}
-        } message: { Text("Now and then you get a shift: a few minutes when it is all up to you, with one extra press. We will send a notification when it starts.") }
     }
 
     private func offerWatch() {

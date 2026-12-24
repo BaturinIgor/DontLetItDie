@@ -20,7 +20,7 @@ concurrency:
 jobs:
   upload:
     runs-on: macos-15-intel # arm64 Macs are often not handed out at all
-    timeout-minutes: 45
+    timeout-minutes: 75
     defaults:
       run:
         working-directory: ios
@@ -78,13 +78,18 @@ jobs:
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/DontLetItDie.xcarchive" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey.p8" \
-            -authenticationKeyID "$KEY_ID" \
-            -authenticationKeyIssuerID "$ISSUER" \
-            CODE_SIGN_STYLE=Automatic \
+            CODE_SIGNING_ALLOWED=NO \
             CURRENT_PROJECT_VERSION=${{ github.run_number }} \
             | tee "$RUNNER_TEMP/archive.log" | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" || (tail -150 "$RUNNER_TEMP/archive.log"; exit 1)
+          # The archive is built unsigned: signing it for development needs a certificate whose private key lives on
+          # one build machine, and every later machine is refused. The export below signs for distribution in Apple's
+          # cloud. It takes the entitlements from the app's signature, so they are put there with an ad-hoc one.
+          APP="$RUNNER_TEMP/DontLetItDie.xcarchive/Products/Applications/DontLetItDie.app"
+          for x in "$APP"/PlugIns/*.appex; do [ -d "$x" ] && codesign --force --sign - --generate-entitlement-der "$x"; done
+          for x in "$APP"/Frameworks/*; do [ -e "$x" ] && codesign --force --sign - "$x"; done
+          sed 's/>development</>production</' App/App.entitlements > "$RUNNER_TEMP/app.entitlements"
+          codesign --force --sign - --entitlements "$RUNNER_TEMP/app.entitlements" --generate-entitlement-der "$APP"
+          codesign -d --entitlements - "$APP" 2>/dev/null | head -20
 
       - name: Upload to App Store Connect
         env:
