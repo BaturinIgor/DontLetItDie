@@ -247,7 +247,7 @@ struct ShareView: View {
                     Text("Share the picture").font(.system(.title3, design: .rounded, weight: .black)).frame(maxWidth: .infinity)
                 }
                 .buttonStyle(Pill(fill: Look.coral, ink: Look.wine, height: 60))
-                .simultaneousGesture(TapGesture().onEnded { Track.log("story_share", ["dead": w.isDead ? 1 : 0]) })
+                .simultaneousGesture(TapGesture().onEnded { Track.log("story_share", ["dead": game.world?.isDead == true ? 1 : 0]) })
                 ShareLink(item: Server.base) { Text("Share the live page").frame(maxWidth: .infinity) }.buttonStyle(Pill(fill: Color(hex: 0xF2DFA0)))
             }
         }
