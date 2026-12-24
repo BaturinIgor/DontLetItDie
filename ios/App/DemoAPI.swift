@@ -4,7 +4,7 @@ import Foundation
 actor DemoAPI: WorldAPI {
     static let scene = UserDefaults.standard.string(forKey: "demo")
     private var world: World
-    private var mine = Me(nextPress: 0, canPress: true, dutyUntil: nil, dutyDone: false, saves: 11, best: .coldblood, streak: 6, credits: 0, names: [],
+    private var mine = Me(nextPress: 0, canPress: true, dutyUntil: nil, dutyDone: false, saves: 11, best: .coldblood, streak: 6, credits: 0, leaves: 23, voted: nil, names: [],
                           badges: ["coldblood", "night", "streak3", "witness", "first"].map { .init(key: $0, at: 0) },
                           shares: ["first": 1, "streak3": 0.41, "duty": 0.22, "witness": 0.37, "streak7": 0.12, "coldblood": 0.09, "three": 0.08, "week": 0.31, "night": 0.04, "needless": 0.18, "newborn": 0.002, "legend": 0.006, "streak30": 0.011, "necro": 0.0004, "lastone": 0.0021])
     private static var ms: Double { Date().timeIntervalSince1970 * 1000 }
@@ -29,6 +29,8 @@ actor DemoAPI: WorldAPI {
         default: break
         }
         w.total = 7312; w.goal = 10_000
+        w.danger = scene == "danger"
+        if scene != "nopoll" { w.poll = .init(id: 9, kind: "danger", options: ["yes", "no"], counts: ["yes": 8123, "no": 7940], country: "BR", until: now + 31_000_000, result: nil) }
         world = w
     }
 
@@ -53,6 +55,13 @@ actor DemoAPI: WorldAPI {
     }
     func name(_ name: String, jws: String?) async throws -> Reply { mine.names = [.init(name: name, status: "pending")]; return reply() }
     func dress(_ key: String, jws: String) async throws -> Reply { world.outfit = .init(key: key, country: "NO", until: Self.ms + 86_400_000); return reply() }
+    func leaves(jws: String) async throws -> Reply { mine.leaves += 20; return reply() }
+    func startPoll(_ kind: String) async throws -> Reply {
+        mine.leaves -= 20
+        world.poll = .init(id: 10, kind: kind, options: kind == "outfit" ? ["chef", "pirate", "shades"] : kind == "name" ? ["Doris", "Gary", "Beans"] : ["yes", "no"], counts: [:], country: "NO", until: Self.ms + 86_400_000, result: nil)
+        return reply()
+    }
+    func vote(_ poll: Int, _ choice: String) async throws -> Reply { world.poll?.counts[choice, default: 0] += 1; mine.voted = choice; return reply() }
     func push(token: String, sandbox: Bool) async throws {}
     func graves() async throws -> [Grave] {
         let now = Self.ms, h = 3_600_000.0

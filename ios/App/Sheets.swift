@@ -175,7 +175,7 @@ struct AboutView: View {
                     do { try await game.api.forgetMe(); dismiss(); await game.refresh() } catch { game.notice = String(localized: "That did not work. Try again.") }
                 }
             }
-        } message: { Text("Your saves, rank, saved lives and names in the queue will be gone.") }
+        } message: { Text("Your saves, rank, badges, leaves, saved lives and names in the queue will be gone.") }
     }
 }
 

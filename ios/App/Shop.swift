@@ -5,7 +5,7 @@ import StoreKit
 @MainActor @Observable
 final class Shop {
     static let prefix = "com.baturin.dontletitdie."
-    static let ids = ["revive.1", "revive.2", "revive.3", "revive.4", "name.1", "outfit.1"].map { prefix + $0 }
+    static let ids = ["revive.1", "revive.2", "revive.3", "revive.4", "name.1", "outfit.1", "leaves.20"].map { prefix + $0 }
     private(set) var products: [String: Product] = [:]
     private(set) var buying = false
     @ObservationIgnored private let game: Game
@@ -22,7 +22,7 @@ final class Shop {
 
     /// The price from the App Store. The demo shows the planned US prices.
     func price(_ id: String) -> String? {
-        if DemoAPI.scene != nil { return ["revive.1": "$0.99", "revive.2": "$1.99", "revive.3": "$4.99", "revive.4": "$9.99", "name.1": "$2.99", "outfit.1": "$1.99"][id] }
+        if DemoAPI.scene != nil { return ["revive.1": "$0.99", "revive.2": "$1.99", "revive.3": "$4.99", "revive.4": "$9.99", "name.1": "$2.99", "outfit.1": "$1.99", "leaves.20": "$1.99"][id] }
         return products[Self.prefix + id]?.displayPrice
     }
 
@@ -40,6 +40,8 @@ final class Shop {
         if t.productID == Self.prefix + "name.1" {
             guard let name = UserDefaults.standard.string(forKey: "wantedName") else { return false }
             r = await game.run { try await self.game.api.name(name, jws: jws) }
+        } else if t.productID == Self.prefix + "leaves.20" {
+            r = await game.run { try await self.game.api.leaves(jws: jws) }
         } else if t.productID == Self.prefix + "outfit.1" {
             guard let key = UserDefaults.standard.string(forKey: "wantedOutfit") else { return false }
             r = await game.run { try await self.game.api.dress(key, jws: jws) }
@@ -74,6 +76,14 @@ final class Shop {
         // Reserve first, so that two people don't pay for the same life.
         guard let r = await game.run({ try await self.game.api.hold() }), let id = r.state.revive?.product else { return false }
         return await buy(id)
+    }
+
+    func leaves() async -> Bool {
+        guard !buying else { return false }
+        buying = true
+        defer { buying = false }
+        if DemoAPI.scene != nil { return await game.run { try await self.game.api.leaves(jws: "") } != nil }
+        return await buy("leaves.20")
     }
 
     func dress(_ o: Outfit) async -> Bool {

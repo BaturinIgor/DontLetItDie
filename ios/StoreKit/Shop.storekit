@@ -91,6 +91,21 @@
       "productID": "com.baturin.dontletitdie.outfit.1",
       "referenceName": "Dress it for a day",
       "type": "Consumable"
+    },
+    {
+      "displayPrice": "1.99",
+      "familyShareable": false,
+      "internalID": "6900000007",
+      "localizations": [
+        {
+          "description": "Enough to ask the whole world a question",
+          "displayName": "20 leaves",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.baturin.dontletitdie.leaves.20",
+      "referenceName": "20 leaves",
+      "type": "Consumable"
     }
   ],
   "settings": {

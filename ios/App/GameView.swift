@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum Sheet: String, Identifiable { case yard, badges, wardrobe, buy, name, share, about; var id: String { rawValue } }
+enum Sheet: String, Identifiable { case yard, badges, votes, wardrobe, buy, name, share, about; var id: String { rawValue } }
 
 struct GameView: View {
     @Environment(Game.self) private var game
@@ -59,6 +59,7 @@ struct GameView: View {
                 switch which {
                 case .yard: YardView(open: { sheet = $0 })
                 case .badges: BadgesView()
+                case .votes: VotesView()
                 case .wardrobe: WardrobeView()
                 case .buy: BuyView()
                 case .name: NameView()
@@ -119,14 +120,26 @@ struct GameView: View {
             }
             .accessibilityElement(children: .combine)
             HStack(spacing: 8) {
-            Button("Badges") { sheet = .badges }.buttonStyle(Pill(fill: look.card)).accessibilityIdentifier("badges")
-            Button { sheet = .wardrobe } label: { Image(systemName: "tshirt.fill") }.buttonStyle(Pill(fill: look.card, side: 13)).accessibilityLabel(Text("Wardrobe")).accessibilityIdentifier("wardrobe")
-            Button("Graveyard") { sheet = .yard }.buttonStyle(Pill(fill: look.card)).accessibilityIdentifier("yard")
-            Button { sheet = .about } label: { Image(systemName: "gearshape.fill") }.buttonStyle(Pill(fill: look.card, side: 13)).accessibilityLabel(Text("Settings"))
+                round("Badges", "badges", look) { Image(systemName: "medal.fill") } go: { sheet = .badges }
+                round("Vote", "votes", look) { Image(systemName: "chart.bar.fill") } go: { sheet = .votes }
+                    .overlay(alignment: .topTrailing) { if canVote(w, now) { Circle().fill(Look.red).frame(width: 13, height: 13).accessibilityHidden(true) } }
+                round("Wardrobe", "wardrobe", look) { Image(systemName: "tshirt.fill") } go: { sheet = .wardrobe }
+                round("Graveyard", "yard", look) { UnevenRoundedRectangle(topLeadingRadius: 9, topTrailingRadius: 9).frame(width: 17, height: 21) } go: { sheet = .yard }
+                Spacer(minLength: 0)
+                round("Settings", "about", look) { Image(systemName: "gearshape.fill") } go: { sheet = .about }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 8)
+    }
+
+    private func round(_ title: LocalizedStringKey, _ id: String, _ look: Look, @ViewBuilder icon: () -> some View, go: @escaping () -> Void) -> some View {
+        Button(action: go, label: icon).buttonStyle(Pill(fill: look.card, side: 0)).accessibilityLabel(Text(title)).accessibilityIdentifier(id)
+    }
+
+    private func canVote(_ w: World, _ now: Double) -> Bool {
+        guard let p = w.poll, let me = game.me else { return false }
+        return p.until > now && me.voted == nil && me.saves > 0
     }
 
     private func duty(_ w: World, _ left: Double) -> some View {
@@ -191,6 +204,7 @@ struct GameView: View {
             HStack(spacing: 10) {
                 Group {
                     if game.offline { Text("No connection. Trying again.") }
+                    else if w.danger, game.result == nil { Text("An hour of danger: half the time, twice the leaves.") }
                     else if let r = game.result { Text("Your rank: \(r.rank.title)") }
                     else if let me = game.me, me.streak > 1 { Text("\(me.streak) days in a row. One press a day.") }
                     else { Text("One press a day. The later you dare, the better your rank.") }

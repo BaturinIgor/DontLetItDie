@@ -5,6 +5,7 @@ struct World: Codable, Equatable {
     struct Last: Codable, Equatable { var country: String?; var at: Double; var left: Double? }
     struct Revive: Codable, Equatable { var until: Double; var product: String; var held: Bool }
     struct Worn: Codable, Equatable { var key: String; var country: String?; var until: Double? }
+    struct Poll: Codable, Equatable { var id: Int; var kind: String; var options: [String]; var counts: [String: Int]; var country: String?; var until: Double; var result: String? }
     struct Press: Codable, Equatable, Identifiable { var id: Int; var country: String?; var at: Double; var left: Double; var kind: String }
 
     var now: Double
@@ -20,6 +21,9 @@ struct World: Codable, Equatable {
     var players: Int
     var party: Bool
     var outfit: Worn?
+    /// For an hour the timer is half as long and leaves are doubled.
+    var danger: Bool = false
+    var poll: Poll?
     /// Presses of the whole world, ever, and how many unlock the next outfit.
     var total: Int = 0
     var goal: Int?

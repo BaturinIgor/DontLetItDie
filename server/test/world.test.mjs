@@ -214,6 +214,49 @@ test('bought outfits are worn for a day, one after another', async () => {
   await wait(DAY); assert.equal((await me(a)).state.outfit, null);
 });
 
+test('leaves pay for a vote, and everyone votes once', async () => {
+  assert.deepEqual([rules.leavesFor(1, false, false), rules.leavesFor(7, false, false), rules.leavesFor(7, true, true)], [1, 2, 10]);
+  const [a, b, c] = [await join(), await join(), await join()];
+  assert.equal((await press(a)).me.leaves, 1);
+  assert.equal((await call('POST', '/v1/poll', a, { kind: 'danger' })).status, 402);
+  const jws = await buy('leaves.20', 'l1');
+  await call('POST', '/v1/leaves', a, { jws });
+  assert.equal((await call('POST', '/v1/leaves', a, { jws })).me.leaves, 21);
+  const s = await call('POST', '/v1/poll', a, { kind: 'danger' });
+  assert.equal(s.me.leaves, 1); assert.deepEqual(s.state.poll.options, ['yes', 'no']);
+  const poll = s.state.poll.id;
+  assert.equal((await call('POST', '/v1/poll', a, { kind: 'name' })).status, 409);
+  assert.equal((await call('POST', '/v1/vote', b, { poll, choice: 'yes' })).status, 403);
+  await press(b); await press(c);
+  await call('POST', '/v1/vote', a, { poll, choice: 'no' });
+  await call('POST', '/v1/vote', b, { poll, choice: 'yes' });
+  assert.equal((await call('POST', '/v1/vote', c, { poll, choice: 'maybe' })).status, 400);
+  const v = await call('POST', '/v1/vote', c, { poll, choice: 'yes' });
+  assert.deepEqual(v.state.poll.counts, { yes: 2, no: 1 }); assert.equal(v.me.voted, 'yes');
+  assert.equal((await call('POST', '/v1/vote', c, { poll, choice: 'yes' })).status, 409);
+  await wait(DAY + 1000);
+  const d = await press(a);
+  assert.equal(d.state.poll.result, 'yes'); assert.equal(d.state.danger, true); assert.equal(d.leaves, 2);
+  assert.equal(d.state.window, Math.round(rules.windowFor(0) / 2));
+  await wait(HOUR); assert.equal((await me(a)).state.danger, false);
+});
+
+test('votes dress the creature, name the next one, and start by themselves', async () => {
+  const t = await join(); await press(t);
+  await call('POST', '/v1/leaves', t, { jws: await buy('leaves.20', 'x1') }); await call('POST', '/v1/leaves', t, { jws: await buy('leaves.20', 'x2') });
+  let p = (await call('POST', '/v1/poll', t, { kind: 'outfit' })).state.poll;
+  await call('POST', '/v1/vote', t, { poll: p.id, choice: p.options[1] });
+  await wait(DAY + 1000); assert.equal((await me(t)).state.outfit.key, p.options[1]);
+  p = (await call('POST', '/v1/poll', t, { kind: 'name' })).state.poll;
+  await call('POST', '/v1/vote', t, { poll: p.id, choice: p.options[2] });
+  // The creature dies several times a day in a world without players, so the next birth after the vote gets the name.
+  await wait(DAY + 1000);
+  const g = async () => [(await me(t)).state.name, ...(await call('GET', '/v1/graves')).graves.map(x => x.name)];
+  await wait(7 * HOUR); await new Promise(r => setTimeout(r, 1100));
+  assert.ok((await g()).includes(p.options[2]));
+  await wait(3 * DAY); const own = (await me(t)).state.poll; assert.equal(own.country, null); assert.equal(own.result, null);
+});
+
 test('strangers get nothing, and leaving removes the account', async () => {
   assert.equal((await me('a.b')).status, 401);
   assert.equal((await call('GET', '/admin/names', 'wrong')).status, 401);

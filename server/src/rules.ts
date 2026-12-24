@@ -66,6 +66,20 @@ export function isParty(countries: (string | null)[]): boolean {
   return real.length === PARTY_COUNTRIES && new Set(real).size === PARTY_COUNTRIES;
 }
 
+export const LEAVES_PRODUCT = 'leaves.20', LEAVES_PACK = 20, POLL_COST = 20;
+export const POLL_LENGTH = DAY, POLL_PAUSE = 2 * DAY;
+export type PollKind = 'outfit' | 'name' | 'danger';
+export const POLL_KINDS: PollKind[] = ['outfit', 'name', 'danger'];
+export function leavesFor(streak: number, duty: boolean, danger: boolean): number {
+  return ((duty ? 3 : 0) + (streak >= 7 ? 2 : 1)) * (danger ? 2 : 1);
+}
+const some = <T>(from: T[], n: number): T[] => from.map(x => [Math.random(), x] as const).sort((a, b) => a[0] - b[0]).slice(0, n).map(x => x[1]);
+export function optionsFor(kind: PollKind, total: number, current: string): string[] {
+  if (kind === 'danger') return ['yes', 'no'];
+  if (kind === 'name') return some(NAMES.filter(n => n !== current), 3);
+  return some([...PAID_OUTFITS, ...FREE_OUTFITS.filter(([n]) => total >= n).map(o => o[1])], 3);
+}
+
 export const NAMES = ['Kevin', 'Brenda', 'Gordon', 'Mr. Soup', 'Dumpling', 'Greg', 'Beans', 'Tiny Steve', 'Pudding', 'Doris', 'Gary', 'Lord Potato', 'Susan', 'Nugget', 'Barry', 'Pickle', 'Linda', 'Waffles', 'Todd', 'Turnip'];
 
 /** First filter only. A person still approves every paid name before the world sees it. */

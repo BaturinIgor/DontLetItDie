@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { sendPush, verifyTransaction, type PushEnv } from './apple';
-import { badgesFor, DAY, DUTY_EVERY, DUTY_REST, EGGS, FREE_OUTFITS, freeOutfit, HOLD, HOUR, isParty, MIN, NAME_PRODUCT, NAMES, OUTFIT_PRODUCT, PAID_OUTFITS, PARTY_COUNTRIES, PRESS_EVERY, REVIVE_PRODUCTS, REVIVE_WINDOW, rankFor, stageFor, validName, windowFor } from './rules';
+import { badgesFor, DAY, DUTY_EVERY, DUTY_REST, EGGS, FREE_OUTFITS, freeOutfit, HOLD, HOUR, isParty, LEAVES_PACK, LEAVES_PRODUCT, leavesFor, MIN, NAME_PRODUCT, NAMES, optionsFor, OUTFIT_PRODUCT, PAID_OUTFITS, PARTY_COUNTRIES, POLL_COST, POLL_KINDS, POLL_LENGTH, POLL_PAUSE, type PollKind, PRESS_EVERY, REVIVE_PRODUCTS, REVIVE_WINDOW, rankFor, stageFor, validName, windowFor } from './rules';
 
 export interface Env extends PushEnv {
   WORLD: DurableObjectNamespace<World>;
@@ -9,6 +9,7 @@ export interface Env extends PushEnv {
 }
 type Creature = { n: number; name: string; born: number; died: number | null; saves: number; revived: number; last_country: string | null; last_at: number | null; last_left: number | null; win: number; deadline: number; revive_until: number | null; hold_by: string | null; hold_until: number | null };
 type User = { id: string; country: string; last_press: number; saves: number; best: number | null; credits: number; push: string | null; sandbox: number; tz: number; duty_until: number; duty_press: number; last_duty: number; streak: number };
+type Poll = { id: number; kind: PollKind; options: string; country: string | null; since: number; until: number; result: string | null };
 type Result = { status: number; body: unknown };
 const ok = (body: unknown): Result => ({ status: 200, body });
 const no = (status: number, error: string): Result => ({ status, body: { error } });
@@ -37,6 +38,11 @@ export class World extends DurableObject<Env> {
       CREATE TABLE IF NOT EXISTS name(id INTEGER PRIMARY KEY, user TEXT, name TEXT, status TEXT, at INTEGER);
       CREATE TABLE IF NOT EXISTS wear(id INTEGER PRIMARY KEY, user TEXT, country TEXT, key TEXT, since INTEGER, until INTEGER);
       CREATE INDEX IF NOT EXISTS wear_until ON wear(until);
+      CREATE TABLE IF NOT EXISTS leaf(user TEXT PRIMARY KEY, n INTEGER) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS poll(id INTEGER PRIMARY KEY, kind TEXT, options TEXT, country TEXT, since INTEGER, until INTEGER, result TEXT);
+      CREATE TABLE IF NOT EXISTS vote(poll INTEGER, user TEXT, choice TEXT, PRIMARY KEY(poll, user)) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS poll_count(poll INTEGER, choice TEXT, c INTEGER, PRIMARY KEY(poll, choice)) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS choice(k TEXT PRIMARY KEY, v TEXT, until INTEGER) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS outbox(id INTEGER PRIMARY KEY, user TEXT, kind TEXT, args TEXT, expires INTEGER);
       CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v INTEGER);`);
     this.shift = this.one<{ v: number }>(`SELECT v FROM meta WHERE k='shift'`)?.v ?? 0;
@@ -55,13 +61,42 @@ export class World extends DurableObject<Env> {
 
   private hatch(at: number) {
     const last = this.one<{ n: number; name: string }>(`SELECT n, name FROM creature ORDER BY n DESC LIMIT 1`);
-    const paid = this.one<{ id: number; name: string; user: string }>(`SELECT * FROM name WHERE status='approved' ORDER BY id LIMIT 1`);
+    const paid = this.one<{ id: number; name: string; user: string | null }>(`SELECT * FROM name WHERE status='approved' ORDER BY user IS NULL, id LIMIT 1`);
     let name = paid?.name;
     if (paid) this.sql.exec(`UPDATE name SET status='used' WHERE id=?`, paid.id);
     if (!name) name = last ? NAMES.filter(x => x !== last.name)[Math.floor(Math.random() * (NAMES.length - 1))] : NAMES[0];
-    if (paid) this.queue(paid.user, 'named', [name], at + DAY);
+    if (paid?.user) this.queue(paid.user, 'named', [name], at + DAY);
     const win = windowFor(this.players(at));
     this.sql.exec(`INSERT INTO creature(n, name, born, win, deadline) VALUES(?,?,?,?,?)`, (last?.n ?? 0) + 1, name, at, win, at + win);
+  }
+
+  private leaves(user: string, add = 0): number {
+    if (add) this.sql.exec(`INSERT INTO leaf VALUES(?,?) ON CONFLICT(user) DO UPDATE SET n=n+excluded.n`, user, add);
+    return this.one<{ n: number }>(`SELECT n FROM leaf WHERE user=?`, user)?.n ?? 0;
+  }
+  private poll() { return this.one<Poll>(`SELECT * FROM poll ORDER BY id DESC LIMIT 1`); }
+  private counts(p: Poll): Record<string, number> {
+    const c = Object.fromEntries(this.all<{ choice: string; c: number }>(`SELECT choice, c FROM poll_count WHERE poll=?`, p.id).map(x => [x.choice, x.c]));
+    return Object.fromEntries((JSON.parse(p.options) as string[]).map(o => [o, c[o] ?? 0]));
+  }
+  private total() { return this.one<{ v: number }>(`SELECT v FROM meta WHERE k='total'`)?.v ?? 0; }
+  private danger(now: number) { return !!this.one(`SELECT 1 FROM choice WHERE k='danger' AND until > ?`, now); }
+  private startPoll(kind: PollKind, country: string | null, at: number) {
+    this.sql.exec(`INSERT INTO poll(kind, options, country, since, until) VALUES(?,?,?,?,?)`, kind, JSON.stringify(optionsFor(kind, this.total(), this.current().name)), country, at, at + POLL_LENGTH);
+  }
+  /** Ends a finished vote and lets its result happen. Starts one by itself when nobody has for a while. */
+  private settlePolls(now: number) {
+    const p = this.poll();
+    if (p && p.result === null && p.until <= now) {
+      const counts = this.counts(p), best = Math.max(...Object.values(counts));
+      const winner = best > 0 ? Object.keys(counts).find(o => counts[o] === best)! : 'none';
+      this.sql.exec(`UPDATE poll SET result=? WHERE id=?`, winner, p.id);
+      const set = (until: number) => this.sql.exec(`INSERT OR REPLACE INTO choice VALUES(?,?,?)`, p.kind, winner, until);
+      if (p.kind === 'outfit' && winner !== 'none') set(p.until + DAY);
+      if (p.kind === 'danger' && winner === 'yes') set(p.until + HOUR);
+      if (p.kind === 'name' && winner !== 'none') this.sql.exec(`INSERT INTO name(user, name, status, at) VALUES(NULL,?,'approved',?)`, winner, p.until);
+    }
+    if (!p) { if (this.total() >= 10) this.startPoll('outfit', null, now); } else if (now > p.until + POLL_PAUSE) this.startPoll(POLL_KINDS[p.id % POLL_KINDS.length], null, now);
   }
 
   private award(user: string, keys: string[]) {
@@ -90,6 +125,7 @@ export class World extends DurableObject<Env> {
         this.hatch(end);
       }
     }
+    this.settlePolls(now);
     return this.current();
   }
 
@@ -140,15 +176,17 @@ export class World extends DurableObject<Env> {
   }
 
   private view(c: Creature) {
-    const now = this.now(), total = this.one<{ v: number }>(`SELECT v FROM meta WHERE k='total'`)?.v ?? 0;
+    const now = this.now(), total = this.total(), poll = this.poll();
     const worn = this.one<{ key: string; country: string; until: number }>(`SELECT key, country, until FROM wear WHERE until > ? ORDER BY until LIMIT 1`, now);
-    const free = freeOutfit(total, now), goal = FREE_OUTFITS.find(([n]) => total < n);
+    const free = this.one<{ v: string }>(`SELECT v FROM choice WHERE k='outfit' AND until > ?`, now)?.v ?? freeOutfit(total, now), goal = FREE_OUTFITS.find(([n]) => total < n);
     return {
       now, n: c.n, name: c.name, born: c.born, died: c.died, stage: stageFor((c.died ?? now) - c.born), window: c.win, deadline: c.deadline,
       saves: c.saves, revived: c.revived, party: c.died === null && (this.one<{ v: number }>(`SELECT v FROM meta WHERE k='party'`)?.v ?? 0) > now, players: this.players(now),
       last: c.last_at ? { country: c.last_country, at: c.last_at, left: c.last_left } : null,
       revive: c.died === null ? null : { until: Math.max(c.revive_until!, c.hold_until ?? 0), product: this.product(c), held: (c.hold_until ?? 0) > now },
       outfit: worn ? { key: worn.key, country: worn.country, until: worn.until } : free ? { key: free, country: null, until: null } : null,
+      danger: this.danger(now),
+      poll: poll && now < poll.until + DAY ? { id: poll.id, kind: poll.kind, options: JSON.parse(poll.options), counts: this.counts(poll), country: poll.country, until: poll.until, result: poll.result } : null,
       total, goal: goal?.[0] ?? null, wardrobeFree: this.one<{ m: number | null }>(`SELECT MAX(until) m FROM wear WHERE until > ?`, now)?.m ?? null,
       feed: this.all(`SELECT id, country, at, left, kind FROM press WHERE n=? ORDER BY id DESC LIMIT 8`, c.n),
     };
@@ -162,7 +200,7 @@ export class World extends DurableObject<Env> {
     return {
       nextPress: u.last_press + PRESS_EVERY, canPress: now >= u.last_press + PRESS_EVERY || (duty && !!u.duty_press),
       dutyUntil: duty ? u.duty_until : null, dutyDone: duty && !u.duty_press,
-      saves: u.saves, best: u.best === null ? null : rankFor(u.best), streak: now - u.last_press < 2 * DAY ? u.streak : 0, credits: u.credits, names,
+      saves: u.saves, best: u.best === null ? null : rankFor(u.best), streak: now - u.last_press < 2 * DAY ? u.streak : 0, credits: u.credits, names, leaves: this.leaves(u.id), voted: this.one<{ choice: string }>(`SELECT choice FROM vote WHERE poll=? AND user=?`, this.poll()?.id ?? 0, u.id)?.choice ?? null,
       badges: this.all(`SELECT key, at FROM badge WHERE user=? ORDER BY at DESC`, u.id),
       shares: Object.fromEntries(this.all<{ key: string; c: number }>(`SELECT * FROM badge_count`).map(b => [b.key, Math.min(1, b.c / pressers)])),
     };
@@ -214,7 +252,7 @@ export class World extends DurableObject<Env> {
         this.sql.exec(`UPDATE badge_count SET c=c-1 WHERE key IN (SELECT key FROM badge WHERE user=?)`, id);
         if (fresh().saves > 0) this.sql.exec(`UPDATE meta SET v=v-1 WHERE k='pressers'`);
         for (const t of ['press', 'tx', 'name', 'wear']) this.sql.exec(`UPDATE ${t} SET user=NULL WHERE user=?`, id);
-        for (const t of ['held', 'outbox', 'badge']) this.sql.exec(`DELETE FROM ${t} WHERE user=?`, id);
+        for (const t of ['held', 'outbox', 'badge', 'leaf', 'vote']) this.sql.exec(`DELETE FROM ${t} WHERE user=?`, id);
         this.sql.exec(`DELETE FROM user WHERE id=?`, id);
         return ok({});
       case 'POST /v1/push': {
@@ -238,6 +276,8 @@ export class World extends DurableObject<Env> {
         if (u.duty_until > now) this.sql.exec(`UPDATE user SET duty_press=0 WHERE id=?`, id);
         this.sql.exec(`UPDATE user SET saves=saves+1, best=MIN(COALESCE(best,1), ?), country=? WHERE id=?`, frac, country, id);
         this.reset(c, id, country, left, frac, 'press');
+        const leaves = leavesFor(fresh().streak, duty, this.danger(now));
+        this.leaves(id, leaves);
         const tz = typeof b?.tz === 'number' && Math.abs(b.tz) <= 840 ? b.tz : null;
         const creatures = this.one<{ c: number }>(`SELECT COUNT(*) c FROM (SELECT DISTINCT n FROM press WHERE user=? LIMIT 3)`, id)!.c;
         const row = this.all<{ country: string; user: string }>(`SELECT country, user FROM press WHERE n=? AND kind='press' ORDER BY id DESC LIMIT ?`, c.n, PARTY_COUNTRIES);
@@ -246,7 +286,7 @@ export class World extends DurableObject<Env> {
           for (const r of row) if (this.one(`SELECT 1 FROM user WHERE id=?`, r.user)) this.award(r.user, ['party']);
         }
         this.award(id, badgesFor({ left, frac, streak: fresh().streak, stage, firstOfCreature, creatures, duty, localHour: tz === null ? null : new Date(now + tz * MIN).getUTCHours() }));
-        return reply({ left, rank: rankFor(frac) });
+        return reply({ left, leaves, rank: rankFor(frac) });
       }
       case 'POST /v1/egg':
         if (!EGGS.includes(b?.key)) return no(400, 'egg');
@@ -283,6 +323,34 @@ export class World extends DurableObject<Env> {
         this.award(id, ['necro']);
         return reply({ revived: true });
       }
+      case 'POST /v1/poll': {
+        if (!POLL_KINDS.includes(b?.kind)) return no(400, 'poll');
+        this.tick();
+        const now = this.now();
+        if ((this.poll()?.until ?? 0) > now) return no(409, 'voting');
+        if (this.leaves(id) < POLL_COST) return no(402, 'leaves');
+        this.leaves(id, -POLL_COST);
+        this.startPoll(b.kind, country, now);
+        return reply();
+      }
+      case 'POST /v1/vote': {
+        this.tick();
+        const p = this.poll();
+        if (!p || p.id !== b?.poll || p.until <= this.now()) return no(409, 'closed');
+        if (!(JSON.parse(p.options) as string[]).includes(b.choice)) return no(400, 'choice');
+        if (this.one(`SELECT 1 FROM vote WHERE poll=? AND user=?`, p.id, id)) return no(409, 'voted');
+        // Only players decide, otherwise fresh accounts could flood a vote.
+        if (fresh().saves < 1) return no(403, 'press first');
+        this.sql.exec(`INSERT INTO vote VALUES(?,?,?)`, p.id, id, b.choice);
+        this.sql.exec(`INSERT INTO poll_count VALUES(?,?,1) ON CONFLICT(poll, choice) DO UPDATE SET c=c+1`, p.id, b.choice);
+        return reply();
+      }
+      case 'POST /v1/leaves': {
+        const t = typeof b?.jws === 'string' ? await this.pay(b.jws, id) : null;
+        if (!t || t.product !== LEAVES_PRODUCT) return no(402, 'payment');
+        if (t.isNew) this.leaves(id, LEAVES_PACK);
+        return reply();
+      }
       case 'POST /v1/outfit': {
         if (!PAID_OUTFITS.includes(b?.key)) return no(400, 'outfit');
         const t = typeof b?.jws === 'string' ? await this.pay(b.jws, id) : null;
@@ -313,7 +381,7 @@ export class World extends DurableObject<Env> {
     const now = this.now();
     this.sql.exec(`INSERT INTO press(n, user, at, left, frac, country, kind) VALUES(?,?,?,?,?,?,?)`, c.n, user, now, left, frac, country, kind);
     if (kind === 'press') this.sql.exec(`INSERT INTO meta VALUES('total',1) ON CONFLICT(k) DO UPDATE SET v=v+1`);
-    const win = windowFor(this.players(now));
+    const win = Math.round(windowFor(this.players(now)) / (this.danger(now) ? 2 : 1));
     this.sql.exec(`UPDATE creature SET saves=saves+1, last_country=?, last_at=?, last_left=?, win=?, deadline=? WHERE n=?`, country, now, left, win, now + win, c.n);
   }
 
@@ -324,7 +392,7 @@ export class World extends DurableObject<Env> {
     const product = t.productId.replace(`${this.env.BUNDLE_ID}.`, '');
     const seen = this.one<{ user: string }>(`SELECT user FROM tx WHERE id=?`, t.transactionId);
     if (seen) return seen.user === user ? { product, isNew: false } : null;
-    if (![...REVIVE_PRODUCTS, NAME_PRODUCT, OUTFIT_PRODUCT].includes(product)) return null;
+    if (![...REVIVE_PRODUCTS, NAME_PRODUCT, OUTFIT_PRODUCT, LEAVES_PRODUCT].includes(product)) return null;
     this.sql.exec(`INSERT INTO tx VALUES(?,?,?,?)`, t.transactionId, user, product, this.now());
     return { product, isNew: true };
   }

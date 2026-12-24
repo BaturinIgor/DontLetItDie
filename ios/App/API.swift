@@ -26,6 +26,8 @@ struct Me: Codable, Equatable {
     var best: Rank?
     var streak: Int
     var credits: Int
+    var leaves: Int
+    var voted: String?
     var names: [Named]
     var badges: [Got]
     var shares: [String: Double]
@@ -49,6 +51,9 @@ protocol WorldAPI {
     func revive(jws: String?) async throws -> Reply
     func name(_ name: String, jws: String?) async throws -> Reply
     func dress(_ key: String, jws: String) async throws -> Reply
+    func leaves(jws: String) async throws -> Reply
+    func startPoll(_ kind: String) async throws -> Reply
+    func vote(_ poll: Int, _ choice: String) async throws -> Reply
     func push(token: String, sandbox: Bool) async throws
     func graves() async throws -> [Grave]
     func forgetMe() async throws
@@ -105,6 +110,9 @@ actor LiveAPI: WorldAPI {
     func revive(jws: String?) async throws -> Reply { try await call("POST", "v1/revive", jws.map { ["jws": $0] } ?? [:]) }
     func name(_ name: String, jws: String?) async throws -> Reply { try await call("POST", "v1/name", ["name": name].merging(jws.map { ["jws": $0] } ?? [:]) { a, _ in a }) }
     func dress(_ key: String, jws: String) async throws -> Reply { try await call("POST", "v1/outfit", ["key": key, "jws": jws]) }
+    func leaves(jws: String) async throws -> Reply { try await call("POST", "v1/leaves", ["jws": jws]) }
+    func startPoll(_ kind: String) async throws -> Reply { try await call("POST", "v1/poll", ["kind": kind]) }
+    func vote(_ poll: Int, _ choice: String) async throws -> Reply { try await call("POST", "v1/vote", ["poll": poll, "choice": choice]) }
     func push(token: String, sandbox: Bool) async throws {
         let _: Reply = try await call("POST", "v1/push", ["token": token, "sandbox": sandbox, "tz": TimeZone.current.secondsFromGMT() / 60])
     }

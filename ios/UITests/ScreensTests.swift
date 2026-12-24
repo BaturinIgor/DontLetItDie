@@ -21,10 +21,11 @@ final class ScreensTests: XCTestCase {
         add(shot)
     }
 
-    func testMoods() { for s in ["alive", "worried", "sick", "dead", "small", "week", "month", "hundred", "used", "duty", "party"] { snap(open(s), s) } }
+    func testMoods() { for s in ["alive", "worried", "sick", "dead", "small", "week", "month", "hundred", "used", "duty", "party", "danger"] { snap(open(s), s) } }
     func testOutfits() { for s in ["bow", "shades", "pirate", "astro", "gold", "tophat", "cowboy", "chef"] { snap(open(s), "outfit-\(s)") } }
     func testSheets() {
-        for s in ["yard", "badges", "wardrobe", "name", "about"] { snap(open("alive", sheet: s), "sheet-\(s)") }
+        for s in ["yard", "badges", "votes", "wardrobe", "name", "about"] { snap(open("alive", sheet: s), "sheet-\(s)") }
+        snap(open("nopoll", sheet: "votes"), "sheet-votes-start")
         for s in ["buy", "share"] { snap(open("dead", sheet: s), "sheet-\(s)") }
     }
     func testLargeText() {
@@ -41,6 +42,15 @@ final class ScreensTests: XCTestCase {
         app.buttons["share"].tap()
         XCTAssertTrue(app.buttons["close"].waitForExistence(timeout: 5))
         snap(app, "sheet-show-off")
+    }
+
+    func testVote() {
+        let app = open("alive")
+        app.buttons["votes"].tap()
+        XCTAssertTrue(app.buttons["vote-yes"].waitForExistence(timeout: 5))
+        app.buttons["vote-yes"].tap()
+        snap(app, "voted")
+        XCTAssertFalse(app.buttons["vote-no"].isEnabled)
     }
 
     func testBadgeToast() {
