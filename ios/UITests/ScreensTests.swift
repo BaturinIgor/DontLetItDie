@@ -62,6 +62,14 @@ final class ScreensTests: XCTestCase {
         snap(app, "card")
     }
 
+    func testGrave() {
+        let app = open("alive", sheet: "yard")
+        let grave = app.descendants(matching: .any)["grave-44"].firstMatch
+        XCTAssertTrue(grave.waitForExistence(timeout: 5))
+        grave.tap()
+        snap(app, "grave")
+    }
+
     func testBadgeToast() {
         let app = open("sick")
         app.buttons["press"].tap()

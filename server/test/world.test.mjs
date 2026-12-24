@@ -290,7 +290,8 @@ test('countries race, and the winner is on the grave', async () => {
   assert.deepEqual(s.state.countries, [{ country: 'JP', saves: 2 }, { country: 'NO', saves: 1 }]);
   assert.deepEqual(s.me.place, { country: 'NO', place: 2, saves: 1 }); assert.equal((await me(t[3])).me.place, null);
   await wait(7 * HOUR); await new Promise(r => setTimeout(r, 1100));
-  assert.equal((await call('GET', '/v1/graves')).graves.at(-1).top, 'JP');
+  const g = (await call('GET', '/v1/graves')).graves.at(-1);
+  assert.deepEqual([g.top, g.first, g.country, g.people, g.saves], ['JP', 'NO', 'XX', 4, 4]);
 });
 
 test('one golden moment a day, for one person, and its time stays secret', async () => {

@@ -86,6 +86,9 @@ struct Grave: Codable, Identifiable, Equatable {
     var n: Int; var name: String; var born: Double; var died: Double; var saves: Int; var revived: Int; var country: String?
     /// The country that saved it most.
     var top: String?
+    /// Where the first press came from, and how many different people pressed.
+    var first: String?
+    var people: Int = 0
     var id: Int { n }
 }
 

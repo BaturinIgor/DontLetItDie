@@ -45,7 +45,7 @@ export class World extends DurableObject<Env> {
       CREATE TABLE IF NOT EXISTS choice(k TEXT PRIMARY KEY, v TEXT, until INTEGER) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS pool(kind TEXT PRIMARY KEY, n INTEGER) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS card(user TEXT, n INTEGER, no INTEGER, saves INTEGER, golden INTEGER DEFAULT 0, PRIMARY KEY(user, n)) WITHOUT ROWID;
-      CREATE TABLE IF NOT EXISTS edition(n INTEGER PRIMARY KEY, c INTEGER, last TEXT, top TEXT);
+      CREATE TABLE IF NOT EXISTS edition(n INTEGER PRIMARY KEY, c INTEGER, first TEXT, last TEXT, top TEXT);
       CREATE TABLE IF NOT EXISTS tally(n INTEGER, country TEXT, c INTEGER, PRIMARY KEY(n, country)) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS golden(day INTEGER PRIMARY KEY, at INTEGER, user TEXT, country TEXT, found INTEGER);
       CREATE TABLE IF NOT EXISTS outbox(id INTEGER PRIMARY KEY, user TEXT, kind TEXT, args TEXT, expires INTEGER);
@@ -260,7 +260,7 @@ export class World extends DurableObject<Env> {
     if (path === '/v1/state') return ok(this.view(c));
     if (path.startsWith('/v1/graves')) {
       const before = Number(b?.before) || 1e9;
-      return ok({ graves: this.all(`SELECT n, name, born, died, saves, revived, last_country country, (SELECT top FROM edition e WHERE e.n=creature.n) top FROM creature WHERE died IS NOT NULL AND n < ? AND n < ? ORDER BY n DESC LIMIT 50`, c.n, before) });
+      return ok({ graves: this.all(`SELECT c.n, name, born, died, saves, revived, last_country country, last_left "left", e.top, e.first, COALESCE(e.c, 0) people FROM creature c LEFT JOIN edition e ON e.n=c.n WHERE died IS NOT NULL AND c.n < ? AND c.n < ? ORDER BY c.n DESC LIMIT 50`, c.n, before) });
     }
     if (path === '/v1/join' && method === 'POST') {
       const id = crypto.randomUUID(), secret = crypto.randomUUID() + crypto.randomUUID();
@@ -419,7 +419,7 @@ export class World extends DurableObject<Env> {
   /** Everyone who saved a creature gets a numbered card of it. Whoever saves it last holds the only one with the last hope. */
   private collect(n: number, user: string, country: string, golden: boolean) {
     const isNew = !this.one(`SELECT 1 FROM card WHERE user=? AND n=?`, user, n);
-    this.sql.exec(`INSERT INTO edition(n, c, last) VALUES(?,1,?) ON CONFLICT(n) DO UPDATE SET c=c+?, last=excluded.last`, n, user, isNew ? 1 : 0);
+    this.sql.exec(`INSERT INTO edition(n, c, first, last) VALUES(?,1,?,?) ON CONFLICT(n) DO UPDATE SET c=c+?, last=excluded.last`, n, country, user, isNew ? 1 : 0);
     if (isNew) this.sql.exec(`INSERT INTO card SELECT ?, n, c, 1, ? FROM edition WHERE n=?`, user, golden ? 1 : 0, n);
     else this.sql.exec(`UPDATE card SET saves=saves+1, golden=MAX(golden, ?) WHERE user=? AND n=?`, golden ? 1 : 0, user, n);
     if (isReal(country)) this.sql.exec(`INSERT INTO tally VALUES(?,?,1) ON CONFLICT(n, country) DO UPDATE SET c=c+1`, n, country);

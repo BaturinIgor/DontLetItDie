@@ -107,6 +107,7 @@ struct YardView: View {
     @State private var graves: [Grave]?
     @State private var flowers: Set<Int> = []
     @State private var failed = false
+    @State private var chosen: Grave?
 
     var body: some View {
         Page(title: "They trusted us") {
@@ -124,6 +125,8 @@ struct YardView: View {
                     }
                     .accessibilityElement(children: .combine)
                     .contentShape(.rect)
+                    .onTapGesture { chosen = g }
+                    .accessibilityAddTraits(.isButton).accessibilityIdentifier("grave-\(g.n)")
                     .onLongPressGesture { withAnimation(.spring) { _ = flowers.insert(g.n) }; game.found(.respect) }
                     Divider().overlay(Color(hex: 0xD9C27A))
                 }
@@ -133,6 +136,7 @@ struct YardView: View {
             Button { open(.name) } label: { Text("Name a future creature").frame(maxWidth: .infinity) }.buttonStyle(Pill(fill: Color(hex: 0xF2DFA0)))
         }
         .task { do { graves = try await game.api.graves() } catch { failed = true } }
+        .sheet(item: $chosen) { g in GravePage(grave: g).presentationDragIndicator(.visible) }
     }
 
     private func epitaph(_ g: Grave) -> Text {
