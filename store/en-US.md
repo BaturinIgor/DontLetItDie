@@ -10,7 +10,7 @@ Don't Let It Die: Save Kevin
 One pet. The whole world.
 
 ## Keywords
-virtual,meme,button,widget,funny,global,streak,alive,battery,clicker,friends,daily,cute,dead,timer
+virtual,creature,keep,alive,global,button,press,timer,countdown,widget,meme,funny,clicker,daily
 
 ## Promotional text
 Kevin is alive right now. That can change. One creature, one timer, one press a day from each of us. Somebody has to care, and everybody assumes it will be someone else.
@@ -26,6 +26,7 @@ WHAT YOU DO
 • Press once a day to keep Kevin alive.
 • Watch the timer with everyone else, live.
 • Take a watch shift when it is your turn to be responsible.
+• Once a day the battery fails and a minute is left. Everyone gets one press, even those who used theirs.
 • Used your press? Call for help. That is the only thing left.
 
 WHAT YOU GET
