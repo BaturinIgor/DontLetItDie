@@ -77,4 +77,5 @@ actor DemoAPI: WorldAPI {
                 .init(n: 43, name: "Greg", born: now - 675 * h, died: now - 671 * h, saves: 214, revived: 1, country: "DE", top: "US", first: "US", people: 61)]
     }
     func forgetMe() async throws {}
+    func drain() async throws -> Reply { world.deadline = Self.ms + 8000; return reply() }
 }

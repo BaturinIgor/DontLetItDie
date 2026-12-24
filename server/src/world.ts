@@ -153,7 +153,7 @@ export class World extends DurableObject<Env> {
     this.sql.exec(`UPDATE panic SET done=1, at=? WHERE day=?`, now, p.day);
     if (c.died !== null || c.deadline - now <= MIN) return;
     this.sql.exec(`UPDATE creature SET win=?, deadline=? WHERE n=?`, MIN, now + MIN, c.n);
-    this.sql.exec(`INSERT INTO outbox(user, kind, args, expires) SELECT id, 'panic', ?, ? FROM user WHERE push IS NOT NULL LIMIT 5000`, JSON.stringify([c.name]), now + 5 * MIN);
+    this.sql.exec(`INSERT INTO outbox(user, kind, args, expires) SELECT id, 'panic', ?, ? FROM user WHERE push IS NOT NULL AND (((? / 60000 + tz) % 1440 + 1440) % 1440) BETWEEN 480 AND 1380 LIMIT 5000`, JSON.stringify([c.name]), now + 5 * MIN, now); // nobody is woken at night
   }
   /** Saves by country for one creature. Kept for half a minute, because it reads a row per country. */
   private race = { n: 0, at: -Infinity, rows: [] as { country: string; saves: number }[] };
@@ -296,7 +296,7 @@ export class World extends DurableObject<Env> {
     const duty = u.duty_until > now;
     const pressers = Math.max(1, this.one<{ v: number }>(`SELECT v FROM meta WHERE k='pressers'`)?.v ?? 0);
     return {
-      nextPress: u.last_press + PRESS_EVERY, canPress: now >= u.last_press + PRESS_EVERY || (duty && !!u.duty_press),
+      nextPress: u.last_press + PRESS_EVERY, canPress: now >= u.last_press + PRESS_EVERY || (duty && !!u.duty_press) || this.panicking(this.current(), now),
       dutyUntil: duty ? u.duty_until : null, dutyDone: duty && !u.duty_press,
       saves: u.saves, best: u.best === null ? null : rankFor(u.best), streak: now - u.last_press < 2 * DAY ? u.streak : 0, ref: this.ref(u.id), friends: this.one<{ c: number }>(`SELECT COUNT(*) c FROM invite WHERE user=?`, u.id)!.c, credits: this.lives(u.id), owedName: this.owed(u.id, NAME_PRODUCT), owedOutfit: this.owed(u.id, OUTFIT_PRODUCT), names, leaves: this.leaves(u.id),
       cards: this.one<{ c: number }>(`SELECT COUNT(*) c FROM card WHERE user=?`, u.id)!.c, place: this.place(u.country, now), voted: this.one<{ choice: string }>(`SELECT choice FROM vote WHERE poll=? AND user=?`, this.poll()?.id ?? 0, u.id)?.choice ?? null,
@@ -373,20 +373,27 @@ export class World extends DurableObject<Env> {
         this.sql.exec(`UPDATE user SET push=?, tz=?, sandbox=? WHERE id=?`, token, tz, b?.sandbox ? 1 : 0, id);
         return reply();
       }
+      case 'POST /v1/test/drain': {
+        // Only in the test world: lets a tester, or Apple's reviewer, see a death and try a revival without waiting.
+        if (!this.test) return no(404, 'none');
+        c = this.tick();
+        if (c.died === null) this.sql.exec(`UPDATE creature SET deadline=? WHERE n=?`, this.now() + 8000, c.n);
+        await this.plan();
+        return reply();
+      }
       case 'POST /v1/press': {
         c = this.tick(); u = fresh();
         const now = this.now();
         if (c.died !== null) return no(409, 'dead');
         if (b?.n !== undefined && b.n !== c.n) return no(409, 'changed');
-        const daily = now >= u.last_press + PRESS_EVERY;
-        if (!daily && !(u.duty_until > now && u.duty_press)) return no(429, 'used');
+        const daily = now >= u.last_press + PRESS_EVERY, panic = this.panicking(c, now);
+        if (!daily && !panic && !(u.duty_until > now && u.duty_press)) return no(429, 'used'); // in the minute of danger everyone has a press
         const left = c.deadline - now, frac = left / c.win;
         if (daily) this.sql.exec(`UPDATE user SET streak=CASE WHEN ? - last_press < ? THEN streak+1 ELSE 1 END, last_press=? WHERE id=?`, now, 2 * DAY, now, id);
         const duty = u.duty_until > now && !!u.duty_press, firstOfCreature = c.saves === 0, stage = stageFor(now - c.born);
         if (u.saves === 0) { this.sql.exec(`INSERT INTO meta VALUES('pressers',1) ON CONFLICT(k) DO UPDATE SET v=v+1`); this.invited(b?.ref, id, country, left, c.name); }
         if (u.duty_until > now) this.sql.exec(`UPDATE user SET duty_press=0 WHERE id=?`, id);
         this.sql.exec(`UPDATE user SET saves=saves+1, best=MIN(COALESCE(best,1), ?), country=? WHERE id=?`, frac, country, id);
-        const panic = this.panicking(c, now);
         this.reset(c, id, country, left, frac, 'press');
         const g = this.golden(now), golden = g.found === null && now >= g.at;
         if (golden) this.sql.exec(`UPDATE golden SET user=?, country=?, found=? WHERE day=?`, id, country, now, g.day);

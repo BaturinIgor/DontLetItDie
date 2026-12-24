@@ -22,6 +22,9 @@ enum Track {
         #endif
     }
 
+    /// Forgets the analytics identity of this install. Part of "Delete my data".
+    static func reset() { if on { Analytics.resetAnalyticsData() } }
+
     static func log(_ event: String, _ values: [String: Any] = [:]) {
         guard on else { return }
         Analytics.logEvent(event, parameters: values.isEmpty ? nil : values)

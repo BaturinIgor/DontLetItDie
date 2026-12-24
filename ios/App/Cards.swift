@@ -116,6 +116,7 @@ struct CardFace: View {
 /// One card, large. It follows the finger.
 struct CardPage: View {
     var card: Card
+    @Environment(Game.self) private var game
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var tilt = CGSize.zero
     @State private var image: Image?
@@ -133,7 +134,7 @@ struct CardPage: View {
             if card.gone { Text("Your presses: \(card.saves). This card can no longer be earned.") }
             else { Text("Your presses so far: \(card.saves). The longer it lives, the rarer your card.") }
             if let image {
-                ShareLink(item: image, message: Text(verbatim: Server.base.absoluteString), preview: SharePreview(Text(verbatim: "Don't Let It Die"), image: image)) {
+                ShareLink(item: image, message: Text(verbatim: game.link.absoluteString), preview: SharePreview(Text(verbatim: "Don't Let It Die"), image: image)) {
                     Text("Share the card").font(.system(.title3, design: .rounded, weight: .black)).frame(maxWidth: .infinity)
                 }
                 .buttonStyle(Pill(fill: Look.coral, ink: Look.wine, height: 60))

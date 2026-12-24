@@ -68,6 +68,8 @@ protocol WorldAPI {
     func push(token: String, sandbox: Bool) async throws
     func graves() async throws -> [Grave]
     func forgetMe() async throws
+    /// Test world only: empties the battery, so that a death can be seen without waiting.
+    func drain() async throws -> Reply
 }
 
 /// The real server. The account is a random key in the Keychain: no name, no email.
@@ -131,6 +133,7 @@ actor LiveAPI: WorldAPI {
         let _: Reply = try await call("POST", "v1/push", ["token": token, "sandbox": sandbox, "tz": TimeZone.current.secondsFromGMT() / 60])
     }
     func graves() async throws -> [Grave] { let y: Yard = try await send("GET", "v1/graves", nil, token: nil); return y.graves }
+    func drain() async throws -> Reply { try await call("POST", "v1/test/drain") }
     func forgetMe() async throws {
         let _: Empty = try await call("DELETE", "v1/me")
         token = nil

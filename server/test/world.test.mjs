@@ -399,11 +399,21 @@ test('once a day the battery fails: a minute is left, a press saves it and earns
   const strike = async () => { for (let i = 0; i < 100; i++) { await wait(30 * MIN); const s = (await me(a)).state; if (s.panic) return s; } };
   let s = await strike();
   assert.ok(s && s.died === null && s.deadline - s.now <= MIN);
-  const saved = await press(b);
+  assert.equal((await me(a)).me.canPress, true, 'a spent press comes back for the minute');
+  const saved = await press(a);
   assert.equal(saved.leaves - (saved.golden ? 10 : 0), 2); assert.equal(saved.state.panic, false);
   assert.ok(saved.state.deadline - saved.state.now > HOUR);
   s = await strike();
   assert.ok(s, 'it strikes again the next day');
   await wait(MIN + 1000);
   assert.notEqual((await me(c)).state.died, null);
+});
+
+test('the battery can be drained on request in the test world only', async () => {
+  const t = await join();
+  assert.equal((await call('POST', '/v1/test/drain', t, {})).status, 404);
+  const sand = async (method, path, token) => { const r = await mf.dispatchFetch('http://x' + path, { method, headers: { 'x-world': 'test', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: method === 'POST' ? '{}' : undefined }); return { status: r.status, ...(await r.json()) }; };
+  const s = (await sand('POST', '/v1/join')).token;
+  const d = await sand('POST', '/v1/test/drain', s);
+  assert.equal(d.status, 200); assert.ok(d.state.deadline - d.state.now <= 8000);
 });

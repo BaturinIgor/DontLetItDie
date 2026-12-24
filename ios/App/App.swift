@@ -36,6 +36,19 @@ enum Watch {
         guard DemoAPI.scene == nil else { return }
         Task { if await allowed() { await UIApplication.shared.registerForRemoteNotifications() } }
     }
+    /// A note on this phone for the moment the next press is free again. Nothing is sent anywhere, and it only shows if notifications are allowed.
+    static func remind(at ms: Double, name: String) {
+        guard DemoAPI.scene == nil else { return }
+        let wait = ms / 1000 - Date().timeIntervalSince1970
+        guard wait > 60 else { return }
+        let c = UNMutableNotificationContent()
+        c.title = String(localized: "Your press is back")
+        c.body = String(localized: "\(name) could use it. One press a day.")
+        c.sound = .default
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: ["press-back"])
+        center.add(UNNotificationRequest(identifier: "press-back", content: c, trigger: UNTimeIntervalNotificationTrigger(timeInterval: wait, repeats: false)))
+    }
     static func allowed() async -> Bool { await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .authorized }
     static func undecided() async -> Bool { await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .notDetermined }
     static func ask() async -> Bool {

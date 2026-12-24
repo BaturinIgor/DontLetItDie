@@ -136,7 +136,7 @@ struct YardView: View {
             Button { open(.name) } label: { Text("Name a future creature").frame(maxWidth: .infinity) }.buttonStyle(Pill(fill: Color(hex: 0xF2DFA0)))
         }
         .task { do { graves = try await game.api.graves() } catch { failed = true } }
-        .sheet(item: $chosen) { g in GravePage(grave: g).presentationDragIndicator(.visible) }
+        .sheet(item: $chosen) { g in GravePage(grave: g).environment(game).presentationDragIndicator(.visible) }
     }
 
     private func epitaph(_ g: Grave) -> Text {
@@ -170,6 +170,12 @@ struct AboutView: View {
             Link(destination: Server.base.appending(path: "privacy")) { Text("Privacy").frame(maxWidth: .infinity, alignment: .leading) }
             Link(destination: Server.base.appending(path: "terms")) { Text("Terms").frame(maxWidth: .infinity, alignment: .leading) }
             Link(destination: Server.base.appending(path: "support")) { Text("Support").frame(maxWidth: .infinity, alignment: .leading) }
+            if let mail = URL(string: "mailto:dawnwell.app+dontletitdie@gmail.com?subject=Report%20a%20name") {
+                Link(destination: mail) { Text("Report a name").frame(maxWidth: .infinity, alignment: .leading) }
+            }
+            if Server.test {
+                Button { Task { _ = await game.run { try await game.api.drain() }; dismiss() } } label: { Text(verbatim: "Test world: drain the battery").frame(maxWidth: .infinity, alignment: .leading) }
+            }
             Button { confirm = true } label: { Text("Delete my data").frame(maxWidth: .infinity, alignment: .leading) }
         }
         .buttonStyle(Pill(fill: Color(hex: 0xF2DFA0)))
@@ -177,7 +183,7 @@ struct AboutView: View {
         .confirmationDialog("Delete everything the server knows about you?", isPresented: $confirm, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
                 Task {
-                    do { try await game.api.forgetMe(); dismiss(); await game.refresh() } catch { game.notice = String(localized: "That did not work. Try again.") }
+                    do { try await game.api.forgetMe(); Track.reset(); dismiss(); await game.refresh() } catch { game.notice = String(localized: "That did not work. Try again.") }
                 }
             }
         } message: { Text("Your saves, rank, cards, badges, leaves, saved lives and names in the queue will be gone.") }

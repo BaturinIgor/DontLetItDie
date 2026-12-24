@@ -46,13 +46,14 @@ struct Gravestone: View {
 
 struct GravePage: View {
     var grave: Grave
+    @Environment(Game.self) private var game
     @State private var image: Image?
 
     var body: some View {
         Page(title: "Rest in peace") {
             Gravestone(grave: grave).frame(maxWidth: .infinity)
             if let image {
-                ShareLink(item: image, message: Text(verbatim: Server.base.absoluteString), preview: SharePreview(Text(verbatim: "Don't Let It Die"), image: image)) {
+                ShareLink(item: image, message: Text(verbatim: game.link.absoluteString), preview: SharePreview(Text(verbatim: "Don't Let It Die"), image: image)) {
                     Text("Share the grave").font(.system(.title3, design: .rounded, weight: .black)).frame(maxWidth: .infinity)
                 }
                 .buttonStyle(Pill(fill: Look.coral, ink: Look.wine, height: 60))

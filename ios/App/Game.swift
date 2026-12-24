@@ -129,6 +129,7 @@ final class Game {
             result = (left, rank)
             golden = r.golden == true
             pressed += 1
+            if let next = me?.nextPress { Watch.remind(at: next, name: world.name) }
             Track.log("press", ["rank": "\(rank)", "creature": world.n, "golden": golden ? 1 : 0, "streak": me?.streak ?? 0])
             if !UserDefaults.standard.bool(forKey: "pressedOnce") { UserDefaults.standard.set(true, forKey: "pressedOnce"); Track.log("first_press") }
         } else if !offline { await refresh() }

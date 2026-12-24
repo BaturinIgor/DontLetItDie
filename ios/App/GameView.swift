@@ -74,7 +74,7 @@ struct GameView: View {
         .alert("Want to stand watch?", isPresented: $askWatch) {
             Button("Put me on the list") { Task { _ = await Watch.ask() } }
             Button("Not now", role: .cancel) {}
-        } message: { Text("Now and then you get a shift: a few minutes when it is all up to you, with one extra press. We will send a notification when it starts, and one if it dies while you were helping.") }
+        } message: { Text("Now and then you get a shift: a few minutes when it is all up to you, with one extra press. We will send a notification when it starts, one if the battery fails during your day, and one if it dies while you were helping.") }
     }
 
     @ViewBuilder private func page(_ which: Sheet) -> some View {
@@ -263,7 +263,7 @@ struct GameView: View {
     private func death(_ w: World, _ now: Double, _ look: Look) -> some View {
         let left = max(0, (w.revive?.until ?? now) - now)
         return VStack(spacing: 10) {
-            Text("\(w.name) is dead.").font(.system(.largeTitle, design: .rounded, weight: .black)).lineLimit(1).minimumScaleFactor(0.5)
+            Text("\(w.name) is dead.").font(.system(size: 36, weight: .black, design: .rounded)).lineLimit(1).minimumScaleFactor(0.7).layoutPriority(2)
             Group {
                 if w.last == nil { Text("The socket was right there. Nobody pressed. Not one of us.") } else { Text("The socket was right there. Last to press: \(Say.someone(w.last?.country)). Everyone else assumed someone would.") }
             }
@@ -273,8 +273,8 @@ struct GameView: View {
             Text("Gone forever in \(Say.countdown(left))").monospacedDigit()
             Button { sheet = .share } label: { Text("Tell everyone who let this happen").font(.system(.headline, design: .rounded, weight: .black)).frame(maxWidth: .infinity) }
                 .buttonStyle(Pill(fill: .white, ink: Look.wine, height: 54)).accessibilityIdentifier("share")
-            Button { sheet = .name } label: { Text("Name the next").frame(maxWidth: .infinity) }.accessibilityIdentifier("name")
-                .buttonStyle(Pill(fill: look.card, side: 8))
+            Button { sheet = .name } label: { Text("Name the next one").underline().frame(maxWidth: .infinity, minHeight: 44) }.accessibilityIdentifier("name")
+                .buttonStyle(.plain).font(.system(.subheadline, design: .rounded, weight: .bold)).opacity(0.85)
         }
     }
 }
