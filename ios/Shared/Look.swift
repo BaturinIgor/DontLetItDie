@@ -140,7 +140,12 @@ struct Creature: View {
 
     private func wear(_ c: inout GraphicsContext, _ o: Outfit) {
         let black = Color(hex: 0x231C2B)
-        func shape(_ color: Color, _ build: (inout Path) -> Void) { var p = Path(); build(&p); p.closeSubpath(); c.fill(p, with: .color(color)) }
+        // Every silhouette gets the same black outline as Kevin himself, so what he wears belongs to the drawing.
+        func shape(_ color: Color, _ build: (inout Path) -> Void) {
+            var p = Path(); build(&p); p.closeSubpath()
+            c.stroke(p, with: .color(Color(hex: 0x141412)), style: StrokeStyle(lineWidth: 9, lineCap: .round, lineJoin: .round))
+            c.fill(p, with: .color(color))
+        }
         func oval(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ color: Color) { c.fill(Path(ellipseIn: CGRect(x: x, y: y, width: w, height: h)), with: .color(color)) }
         func box(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ r: CGFloat, _ color: Color) { c.fill(Path(roundedRect: CGRect(x: x, y: y, width: w, height: h), cornerRadius: r), with: .color(color)) }
         switch o {
