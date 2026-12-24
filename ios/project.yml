@@ -14,7 +14,7 @@ settings:
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
     SWIFT_EMIT_LOC_STRINGS: YES
     # Address of the server, without a slash at the end. Set it after the first deploy.
-    WORLD_HOST: "dontletitdie.example.workers.dev"
+    WORLD_HOST: "dontletitdie.kevin-world.workers.dev"
 targets:
   DontLetItDie:
     type: application
