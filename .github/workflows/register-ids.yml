@@ -1,7 +1,7 @@
 name: Register bundle identifiers
 
 # Registers the app's identifiers in the Apple developer account with the App Store Connect API key
-# from the repository secrets. Runs by hand, or when this file or the script changes. Safe to repeat.
+# from the repository secrets (ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8). Runs by hand, or when this file or the script changes. Safe to repeat.
 
 on:
   workflow_dispatch:
@@ -23,5 +23,5 @@ jobs:
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_KEY_P8 || secrets.ASC_PRIVATE_KEY }}
         run: python3 ios/scripts/register_ids.py

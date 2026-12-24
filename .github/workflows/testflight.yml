@@ -8,7 +8,7 @@ name: TestFlight
 # distribution certificate and profiles in the cloud, so no certificate files are stored here.
 #   ASC_KEY_ID       the key's ID
 #   ASC_ISSUER_ID    the issuer ID shown above the keys list
-#   ASC_PRIVATE_KEY  the whole contents of the downloaded AuthKey_XXXX.p8 file
+#   ASC_KEY_P8       (or ASC_PRIVATE_KEY) the whole contents of the downloaded AuthKey_XXXX.p8 file
 
 on:
   workflow_dispatch:
@@ -38,7 +38,7 @@ jobs:
         env:
           KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ISSUER: ${{ secrets.ASC_ISSUER_ID }}
-          KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          KEY: ${{ secrets.ASC_KEY_P8 || secrets.ASC_PRIVATE_KEY }}
         run: |
           missing=""
           [ -z "$KEY_ID" ] && missing="$missing ASC_KEY_ID"
@@ -60,7 +60,7 @@ jobs:
 
       - name: Write API key
         env:
-          KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          KEY: ${{ secrets.ASC_KEY_P8 || secrets.ASC_PRIVATE_KEY }}
         run: |
           mkdir -p "$RUNNER_TEMP/asc"
           printf '%s\n' "$KEY" > "$RUNNER_TEMP/asc/AuthKey.p8"
