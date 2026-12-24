@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   upload:
-    runs-on: macos-15
+    runs-on: macos-15-intel # arm64 Macs are often not handed out at all
     timeout-minutes: 45
     defaults:
       run:

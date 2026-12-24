@@ -19,7 +19,7 @@ jobs:
       - run: npm run types
       - run: npm test
   app:
-    runs-on: macos-15
+    runs-on: macos-15-intel # arm64 Macs are often not handed out at all
     permissions:
       contents: write # only for the branch with the screenshots
     timeout-minutes: 40
