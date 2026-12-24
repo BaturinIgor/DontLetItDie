@@ -1,33 +1,28 @@
 name: Film
-# Turns the cut-out clips of Kevin (ios/Film/*.webm, VP9 with alpha) into HEVC with alpha, the only see-through
-# video iOS plays natively, and leaves the result on the branch "film". Only a Mac can encode it.
+# Turns the cut-out clips of Kevin (branch "film-src", ProRes 4444 with alpha) into HEVC with alpha, the only
+# see-through video iOS plays natively, and leaves the result on the branch "film". Only a Mac can encode it,
+# and Apple's own avconvert does it without installing anything.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ["ios/Film/**", ".github/workflows/film.yml"]
 permissions:
   contents: write
 jobs:
   film:
     runs-on: macos-15-intel # arm64 Macs are often not handed out at all
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - run: brew install ffmpeg
+        with: { ref: film-src }
       - name: Encode
-        working-directory: ios/Film
         run: |
           mkdir out
-          for f in *.webm; do
-            n="${f%.webm}"
-            ffmpeg -v error -y -c:v libvpx-vp9 -i "$f" -vf format=bgra -c:v hevc_videotoolbox -allow_sw 1 -alpha_quality 0.9 -q:v 62 -tag:v hvc1 -an "out/$n.mov"
-            ffprobe -v error -show_entries stream=codec_name,pix_fmt,width,height,nb_frames -of csv "out/$n.mov"
-            ffmpeg -v error -y -i "out/$n.mov" -frames:v 1 "out/$n-first-frame.png"
-            ls -la "out/$n.mov"
+          for f in *.mov; do
+            avconvert --preset PresetHEVCHighestQualityWithAlpha --source "$f" --output "out/$f" --replace --progress | tail -2
+            ls -la "out/$f"
+            mdls -name kMDItemCodecs -name kMDItemPixelHeight -name kMDItemDurationSeconds "out/$f" || true
           done
       - name: Put the films on the branch "film"
-        working-directory: ios/Film/out
+        working-directory: out
         run: |
           git init -q -b film && git add .
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Films of ${GITHUB_SHA}"
