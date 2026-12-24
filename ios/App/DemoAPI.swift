@@ -11,12 +11,12 @@ actor DemoAPI: WorldAPI {
 
     init(scene: String) {
         let now = Self.ms, day = 86_400_000.0
-        var w = World(now: now, n: 47, name: "Kevin", born: now - 6 * day - 15_000_000, died: nil, stage: 1, window: 60_000, deadline: now + 52_000, saves: 41_208, revived: 0, players: 18_430, party: scene == "party",
+        var w = World(now: now, n: 47, name: "Kevin", born: now - 6 * day - 15_000_000, died: nil, stage: 1, window: 3_600_000, deadline: now + 2_592_000, saves: 41_208, revived: 0, players: 18_430, party: scene == "party",
                       last: .init(country: "BR", at: now - 8000, left: 9000), revive: nil,
                       feed: [.init(id: 4, country: "BR", at: now - 8000, left: 9000, kind: "press"), .init(id: 3, country: "JP", at: now - 40_000, left: 31_000, kind: "press")])
         switch scene {
-        case "worried": w.deadline = now + 27_000
-        case "sick": w.deadline = now + 11_500
+        case "worried": w.window = 60_000; w.deadline = now + 27_000
+        case "sick": w.window = 60_000; w.deadline = now + 11_500
         case "dead": w.died = now - 20_000; w.revive = .init(until: now + 580_000, product: "revive.1", held: false)
         case "small": w.window = 19_800_000; w.deadline = now + 18_600_000; w.stage = 0; w.born = now - 9_000_000; w.players = 3
         case "week": w.stage = 2; w.born = now - 8 * day

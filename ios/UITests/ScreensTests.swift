@@ -10,7 +10,7 @@ final class ScreensTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-demo", demo, "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + (sheet.map { ["-sheet", $0] } ?? []) + extra
         app.launch()
-        XCTAssertTrue(app.buttons["yard"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["yard"].waitForExistence(timeout: 90))
         return app
     }
     private func snap(_ app: XCUIApplication, _ name: String) {

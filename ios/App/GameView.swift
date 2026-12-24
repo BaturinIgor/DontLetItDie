@@ -183,7 +183,7 @@ struct GameView: View {
                             .monospacedDigit().lineLimit(1).minimumScaleFactor(0.3)
                             .contentTransition(.numericText(countsDown: true))
                             .animation(still ? nil : .snappy(duration: 0.25), value: digits)
-                        Text("until \(w.name)'s battery is flat").font(.system(.footnote, design: .rounded, weight: .bold)).opacity(0.7)
+                        Group { if digits.count <= 2 { Text("seconds until \(w.name)'s battery is flat") } else { Text("until \(w.name)'s battery is flat") } }.font(.system(.footnote, design: .rounded, weight: .bold)).opacity(0.7)
                     }
                     .foregroundStyle(mood == .sick ? Look.red : look.ink)
                     .frame(width: g.size.width - 16, height: g.size.height * 0.34)
@@ -211,7 +211,7 @@ struct GameView: View {
     private func life(_ w: World, _ now: Double, _ look: Look) -> some View {
         let can = game.me?.canPress ?? false
         return VStack(spacing: 12) {
-            feed(w).font(.system(.callout, design: .rounded, weight: .semibold)).multilineTextAlignment(.center).frame(minHeight: 44)
+            feed(w).font(.system(.callout, design: .rounded, weight: .semibold)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true).frame(minHeight: 44)
             Button { Task { await game.press() } } label: {
                 Group {
                     if can || game.me == nil { Text("Keep \(w.name) alive").font(.system(.title2, design: .rounded, weight: .black)) }
@@ -267,7 +267,7 @@ struct GameView: View {
             Group {
                 if w.last == nil { Text("The socket was right there. Nobody pressed. Not one of us.") } else { Text("The socket was right there. Last to press: \(Say.someone(w.last?.country)). Everyone else assumed someone would.") }
             }
-            .multilineTextAlignment(.center)
+            .multilineTextAlignment(.center).lineLimit(4).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true)
             Button { sheet = .buy } label: { Text("Bring \(w.name) back").font(.system(.title3, design: .rounded, weight: .black)).frame(maxWidth: .infinity) }
                 .buttonStyle(Pill(fill: Look.coral, ink: Look.wine, height: 60)).disabled(left <= 0).accessibilityIdentifier("revive")
             Text("Gone forever in \(Say.countdown(left))").monospacedDigit()
