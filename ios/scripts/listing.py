@@ -148,6 +148,25 @@ def prepare(app, info, vid):
         if call("PATCH", f"/v1/appStoreVersions/{vid}/relationships/build", {"data": {"type": "builds", "id": b["id"]}}) is not None: print("build", b["attributes"]["version"], "attached")
     else: print("no processed build yet")
 
+def submit(app, vid):
+    """Sends the version to App Review. Only on the owner's word (workflow input prepare=submit)."""
+    subs = call("GET", f"/v1/apps/{app}/reviewSubmissions", params={"filter[platform]": "IOS", "filter[state]": "READY_FOR_REVIEW,UNRESOLVED_ISSUES", "limit": 5})
+    sub = subs["data"][0]["id"] if subs and subs["data"] else None
+    if not sub:
+        d = call("POST", "/v1/reviewSubmissions", {"data": {"type": "reviewSubmissions", "attributes": {"platform": "IOS"},
+                 "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})
+        if not d: return
+        sub = d["data"]["id"]
+    items = call("GET", f"/v1/reviewSubmissions/{sub}/items", params={"limit": 50})
+    if not (items and items["data"]):
+        if call("POST", "/v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
+                "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sub}},
+                "appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}}) is None: return
+    if call("PATCH", f"/v1/reviewSubmissions/{sub}", {"data": {"type": "reviewSubmissions", "id": sub, "attributes": {"submitted": True}}}) is not None:
+        print("SUBMITTED for review")
+    v = call("GET", f"/v1/appStoreVersions/{vid}")
+    if v: print("version state", v["data"]["attributes"]["appStoreState"])
+
 
 def main():
     pages = {}
@@ -174,8 +193,14 @@ def main():
         put("appStoreVersionLocalizations", "appStoreVersions", "appStoreVersion", vid, have, loc,
             {"description": t["Description"], "keywords": t["Keywords"], "promotionalText": t["Promotional text"],
              "supportUrl": SITE + "/support", "marketingUrl": SITE})
-    if os.environ.get("PREPARE"): prepare(app, info, vid)
-    if os.environ.get("SCREENS") and os.environ.get("PREPARE") != "only" and os.path.isdir(os.environ["SCREENS"]): screenshots(vid, os.environ["SCREENS"])
+    if os.environ.get("PREPARE") in ("only", "yes"): prepare(app, info, vid)
+    if os.environ.get("PREPARE") == "state":
+        for i in call("GET", f"/v1/apps/{app}/inAppPurchasesV2", params={"limit": 50})["data"]: print("STATE", i["attributes"]["productId"], i["attributes"]["state"])
+        b = call("GET", f"/v1/appStoreVersions/{vid}/build"); print("build", b["data"]["attributes"]["version"] if b and b.get("data") else None)
+        print(len(problems), "problems"); sys.exit(0)
+    if os.environ.get("PREPARE") == "submit":
+        prepare(app, info, vid); submit(app, vid); print(len(problems), "problems"); sys.exit(1 if problems else 0)
+    if os.environ.get("SCREENS") and os.environ.get("PREPARE") not in ("only",) and os.path.isdir(os.environ["SCREENS"]): screenshots(vid, os.environ["SCREENS"])
     print(len(problems), "problems"); sys.exit(1 if problems else 0)
 
 
