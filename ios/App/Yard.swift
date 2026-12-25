@@ -34,7 +34,7 @@ enum Stone {
     /// The blank face of the stone inside its picture, as fractions of it: the name is carved there.
     var face: CGRect {
         switch self {
-        case .cracked: CGRect(x: 0.17, y: 0.26, width: 0.48, height: 0.4)
+        case .cracked: CGRect(x: 0.22, y: 0.27, width: 0.42, height: 0.38)
         case .plank: CGRect(x: 0.28, y: 0.4, width: 0.44, height: 0.42)
         case .plain: CGRect(x: 0.2, y: 0.16, width: 0.7, height: 0.52)
         case .grand: CGRect(x: 0.26, y: 0.32, width: 0.45, height: 0.44)
@@ -68,6 +68,7 @@ struct Tomb: View {
         }
         .frame(width: max(w * 1.35, 120 * scale), height: h + 10 * scale)
         .accessibilityHidden(true)
+        .environment(\.layoutDirection, .leftToRight) // the face of a stone is where it is drawn, in any language
     }
 }
 
@@ -119,7 +120,8 @@ struct YardView: View {
                     Button { dismiss() } label: { Image(systemName: "xmark") }.buttonStyle(Pill(fill: Color(hex: 0x4A4051), ink: pale, side: 13)).accessibilityLabel(Text("Close")).accessibilityIdentifier("close")
                 }
                 .padding(.horizontal, 24).padding(.top, 24)
-                .background(alignment: .topTrailing) { sky }
+                // Hung from the bottom of the heading: a title of two lines must not grow up into the moon.
+                .background(alignment: .bottomTrailing) { sky.frame(height: 0, alignment: .top).offset(y: -84) }
                 if let graves {
                     plot.overlay(alignment: .leading) { ghost.padding(.leading, 18).offset(y: 34) }
                     if graves.isEmpty { Text("Nobody has died yet. Let's keep it that way.").padding(24) }
@@ -180,7 +182,7 @@ struct YardView: View {
     private var plot: some View {
         VStack(spacing: 6) {
             if let w = game.world, !w.isDead {
-                Text("Reserved for \(w.name) #\(w.n)").font(.system(size: 14, weight: .black, design: .rounded)).foregroundStyle(Look.ink)
+                Text("Reserved for \u{2066}\(w.name)\u{2069} #\(w.n)").font(.system(size: 14, weight: .black, design: .rounded)).foregroundStyle(Look.ink)
                     .padding(.horizontal, 12).padding(.vertical, 7)
                     .background(Color(hex: 0xFFF6D6), in: .rect(cornerRadius: 6)).overlay { RoundedRectangle(cornerRadius: 6).stroke(Tomb.ink, lineWidth: 3.5) }
                     .rotationEffect(.degrees(-3))

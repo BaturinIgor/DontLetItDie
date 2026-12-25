@@ -7,7 +7,7 @@ struct WardrobeView: View {
     @State private var chosen = Outfit.tophat
 
     var body: some View {
-        let w = game.world, total = w?.total ?? 0, name = w?.name ?? ""
+        let w = game.world, total = w?.total ?? 0, name = w?.name ?? "Kevin"
         Page(title: "Wardrobe") {
             Text("There is only one creature, so whatever it wears, the whole world sees.")
             Text("Dress \(name) for a day").font(.system(.title3, design: .rounded, weight: .black)).accessibilityAddTraits(.isHeader)

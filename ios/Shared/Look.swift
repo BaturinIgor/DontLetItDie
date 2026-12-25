@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 extension Color {
     init(hex: UInt32) {
@@ -95,11 +96,16 @@ struct Creature: View {
         case .dead: return nil
         }
     }
+    /// A widget may not archive a picture of 1024 points square (the limit follows the screen): there a smaller copy is drawn.
+    private static func picture(_ name: String) -> Image {
+        guard Bundle.main.bundlePath.hasSuffix(".appex"), let small = UIImage(named: name)?.preparingThumbnail(of: CGSize(width: 480, height: 480)) else { return Image(name) }
+        return Image(uiImage: small)
+    }
     private var level: Double { min(1, max(0, charge ?? (mood == .happy ? 0.8 : mood == .worried ? 0.35 : 0.06))) }
     private var juice: Color { level > 0.5 ? Color(hex: 0x34C759) : level > 0.2 ? Color(hex: 0xFFCC00) : Color(hex: 0xFF3B30) }
 
     var body: some View {
-        Image(pose).resizable().interpolation(.high).scaledToFit()
+        Self.picture(pose).resizable().interpolation(.high).scaledToFit()
             .colorMultiply(outfit == .gold ? Color(hex: 0xFFD75E) : .white)
             .opacity(filming && filmReady ? 0 : 1)
             .overlay {
@@ -127,6 +133,7 @@ struct Creature: View {
                 }
             }
             .overlay { Canvas { c, size in paint(&c, size) } }
+            .environment(\.layoutDirection, .leftToRight) // he is a picture: nothing in him mirrors for Arabic
             .background(alignment: .bottom) {
                 if shadow { Ellipse().fill(Look.wine.opacity(0.22)).frame(height: 18).padding(.horizontal, 36).offset(y: -6) }
             }

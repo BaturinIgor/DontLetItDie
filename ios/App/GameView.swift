@@ -284,7 +284,7 @@ struct GameView: View {
             }
                 .buttonStyle(Pill(fill: Look.coral, ink: Look.wine, height: 60)).disabled(left <= 0).accessibilityIdentifier("revive")
             Text("Gone forever in \(Say.countdown(left))").monospacedDigit()
-            Button { sheet = .share } label: { Text("Tell everyone who let this happen").font(.system(.headline, design: .rounded, weight: .black)).frame(maxWidth: .infinity) }
+            Button { sheet = .share } label: { Text("Tell everyone who let this happen").multilineTextAlignment(.center).minimumScaleFactor(0.8).font(.system(.headline, design: .rounded, weight: .black)).frame(maxWidth: .infinity) }
                 .buttonStyle(Pill(fill: .white, ink: Look.wine, height: 54)).accessibilityIdentifier("share")
             Button { sheet = .name } label: { Text("Name the next one").underline().frame(maxWidth: .infinity, minHeight: 44) }.accessibilityIdentifier("name")
                 .buttonStyle(.plain).font(.system(.subheadline, design: .rounded, weight: .bold)).opacity(0.85)
