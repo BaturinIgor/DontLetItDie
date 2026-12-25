@@ -34,7 +34,7 @@ enum Stone {
     /// The blank face of the stone inside its picture, as fractions of it: the name is carved there.
     var face: CGRect {
         switch self {
-        case .cracked: CGRect(x: 0.12, y: 0.24, width: 0.54, height: 0.42)
+        case .cracked: CGRect(x: 0.17, y: 0.26, width: 0.48, height: 0.4)
         case .plank: CGRect(x: 0.28, y: 0.4, width: 0.44, height: 0.42)
         case .plain: CGRect(x: 0.2, y: 0.16, width: 0.7, height: 0.52)
         case .grand: CGRect(x: 0.26, y: 0.32, width: 0.45, height: 0.44)

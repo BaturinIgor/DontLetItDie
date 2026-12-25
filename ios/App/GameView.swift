@@ -235,8 +235,8 @@ struct GameView: View {
                     else if w.danger, game.result == nil { Text("An hour of danger: half the time, twice the leaves.") }
                     else if let r = game.result { Text("Rank: \(r.rank.title). The later you dare press, the higher.") }
                     else if let at = w.dangerAt, at > now, at - now < 3 * 3_600_000 { Text("The battery fails in \(Say.countdown(at - now)). Everyone gets a press then.").monospacedDigit() }
-                    else if let here = game.me?.here, here > 1, let keepers = w.keepers, keepers > 1 { Text("You kept \(w.name) alive on \(here) days. \(keepers.formatted()) people are with him.") }
-                    else if w.players > 1 { Text("One \(w.name) for the whole world. \(w.players.formatted()) people pressed today.") }
+                    else if let here = game.me?.here, here > 1, let keepers = w.keepers, keepers > 1, !UserDefaults.standard.bool(forKey: "storeShots") { Text("You kept \(w.name) alive on \(here) days. \(keepers.formatted()) people are with him.") }
+                    else if w.players > 1, !UserDefaults.standard.bool(forKey: "storeShots") { Text("One \(w.name) for the whole world. \(w.players.formatted()) people pressed today.") }
                     else { Text("One press a day. The later you dare, the better your rank.") }
                 }
                 .font(.system(.subheadline, design: .rounded, weight: .semibold))
