@@ -188,8 +188,9 @@ struct GameView: View {
                         Text(verbatim: digits)
                             .font(.system(size: digits.count > 5 ? 72 : digits.count > 2 ? 104 : min(150, g.size.height * 0.3), weight: .black, design: .rounded))
                             .monospacedDigit().lineLimit(1).minimumScaleFactor(0.3)
-                            .contentTransition(.numericText(countsDown: true))
-                            .animation(still ? nil : .snappy(duration: 0.25), value: digits)
+                            // The rolling digits are blurred anew every second, which alone kept half a core busy: only the last minute rolls.
+                            .contentTransition(digits.count <= 2 && sheet == nil ? .numericText(countsDown: true) : .identity)
+                            .animation(still || digits.count > 2 || sheet != nil ? nil : .snappy(duration: 0.25), value: digits)
                         Group { if digits.count <= 2 { Text("seconds until \(w.name)'s battery is flat") } else { Text("until \(w.name)'s battery is flat") } }.font(.system(.footnote, design: .rounded, weight: .bold)).opacity(0.7)
                     }
                     .foregroundStyle(mood == .sick ? Look.red : look.ink)
