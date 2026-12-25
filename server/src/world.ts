@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { sendPush, verifyTransaction, type PushEnv } from './apple';
-import { badgesFor, DAY, DUTY_EVERY, DUTY_REST, EGGS, FREE_OUTFITS, freeOutfit, GOLDEN_LEAVES, HOLD, HOUR, isParty, isReal, LEAVES_PACK, LEAVES_PRODUCT, leavesFor, MIN, NAME_PRODUCT, NAMES, nextPoll, optionsFor, OUTFIT_PRODUCT, PAID_OUTFITS, PARTY_COUNTRIES, POLL_KINDS, POLL_LENGTH, type PollKind, PRESS_EVERY, REVIVE_PRODUCTS, REVIVE_WINDOW, NURSERY_BANK, NURSERY_BIRTH, nurseryAdd, rankFor, stageFor, validName, windowFor, INVITE_LEAVES, INVITES_A_DAY } from './rules';
+import { badgesFor, DAY, DUTY_EVERY, DUTY_REST, EGGS, FREE_OUTFITS, freeOutfit, GOLDEN_LEAVES, HOLD, HOUR, REVIVE_GIFT, poolSize, POOL_EXTRA, isParty, isReal, LEAVES_PACK, LEAVES_PRODUCT, leavesFor, MIN, NAME_PRODUCT, NAMES, nextPoll, optionsFor, OUTFIT_PRODUCT, PAID_OUTFITS, PARTY_COUNTRIES, POLL_KINDS, POLL_LENGTH, type PollKind, PRESS_EVERY, REVIVE_PRODUCTS, REVIVE_WINDOW, NURSERY_BANK, NURSERY_BIRTH, nurseryAdd, rankFor, stageFor, validName, windowFor, INVITE_LEAVES, INVITES_A_DAY } from './rules';
 
 export interface Env extends PushEnv {
   WORLD: DurableObjectNamespace<World>;
@@ -33,6 +33,7 @@ export class World extends DurableObject<Env> {
       CREATE INDEX IF NOT EXISTS user_duty ON user(last_duty) WHERE push IS NOT NULL;
       CREATE TABLE IF NOT EXISTS press(id INTEGER PRIMARY KEY, n INTEGER, user TEXT, at INTEGER, left INTEGER, frac REAL, country TEXT, kind TEXT);
       CREATE INDEX IF NOT EXISTS press_n ON press(n, user);
+      CREATE INDEX IF NOT EXISTS press_at ON press(at);
       CREATE INDEX IF NOT EXISTS press_user ON press(user, n);
       CREATE TABLE IF NOT EXISTS badge(user TEXT, key TEXT, at INTEGER, PRIMARY KEY(user, key)) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS badge_count(key TEXT PRIMARY KEY, c INTEGER) WITHOUT ROWID;
@@ -56,6 +57,7 @@ export class World extends DurableObject<Env> {
       CREATE TABLE IF NOT EXISTS card(user TEXT, n INTEGER, no INTEGER, saves INTEGER, golden INTEGER DEFAULT 0, PRIMARY KEY(user, n)) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS edition(n INTEGER PRIMARY KEY, c INTEGER, first TEXT, last TEXT, top TEXT);
       CREATE TABLE IF NOT EXISTS tally(n INTEGER, country TEXT, c INTEGER, PRIMARY KEY(n, country)) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS chip(n INTEGER, user TEXT, PRIMARY KEY(n, user)) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS panic(day INTEGER PRIMARY KEY, at INTEGER, done INTEGER DEFAULT 0);
       CREATE TABLE IF NOT EXISTS golden(day INTEGER PRIMARY KEY, at INTEGER, user TEXT, country TEXT, found INTEGER);
       CREATE TABLE IF NOT EXISTS outbox(id INTEGER PRIMARY KEY, user TEXT, kind TEXT, args TEXT, expires INTEGER);
@@ -74,6 +76,16 @@ export class World extends DurableObject<Env> {
     return this.counted.c;
   }
 
+  /** Presses in the quietest hour of the last day: what the window is set by once the crowd is large (see rules). Kept for half an hour. */
+  private hushed = { at: -Infinity, c: 0 };
+  private quiet(now: number) {
+    if (this.players(now) < 500) return 0;
+    if (Math.abs(now - this.hushed.at) > 30 * MIN) {
+      const r = this.one<{ c: number; hours: number }>(`SELECT MIN(c) c, COUNT(*) hours FROM (SELECT COUNT(*) c FROM press WHERE at > ? AND at < ? GROUP BY CAST((at - ?) / ? AS INTEGER))`, now - DAY, now, now - DAY, HOUR)!;
+      this.hushed = { at: now, c: r.hours >= 24 ? r.c : 0 };
+    }
+    return this.hushed.c;
+  }
   /** Whether so few people play that the creature is in the nursery (see rules). Off unless NURSERY is set. */
   private nursery(now: number) { const n = Number(this.env.NURSERY ?? 0); return n > 0 && this.players(now) < n; }
 
@@ -84,7 +96,7 @@ export class World extends DurableObject<Env> {
     if (paid) this.sql.exec(`UPDATE name SET status='used' WHERE id=?`, paid.id);
     if (!name) name = last ? NAMES.filter(x => x !== last.name)[Math.floor(Math.random() * (NAMES.length - 1))] : NAMES[0];
     if (paid?.user) this.queue(paid.user, 'named', [name], at + DAY);
-    const win = this.nursery(at) ? NURSERY_BIRTH : windowFor(this.players(at));
+    const win = this.nursery(at) ? NURSERY_BIRTH : windowFor(this.players(at), this.quiet(at));
     this.sql.exec(`INSERT INTO creature(n, name, born, win, deadline) VALUES(?,?,?,?,?)`, (last?.n ?? 0) + 1, name, at, win, at + win);
   }
 
@@ -187,6 +199,8 @@ export class World extends DurableObject<Env> {
       } else {
         const end = Math.max(c.revive_until!, c.hold_until ?? 0);
         if (now < end) break;
+        this.sql.exec(`INSERT INTO life(user, tier, full) SELECT user, 0, 0 FROM chip WHERE n=?`, c.n); // a collection that fell short
+        this.sql.exec(`DELETE FROM chip`);
         this.hatch(end);
       }
     }
@@ -251,7 +265,7 @@ export class World extends DurableObject<Env> {
       now, n: c.n, name: c.name, born: c.born, died: c.died, stage: stageFor((c.died ?? now) - c.born), window: c.win, deadline: c.deadline,
       saves: c.saves, revived: c.revived, party: c.died === null && (this.one<{ v: number }>(`SELECT v FROM meta WHERE k='party'`)?.v ?? 0) > now, players: this.players(now),
       last: c.last_at ? { country: c.last_country, at: c.last_at, left: c.last_left } : null,
-      revive: c.died === null ? null : { until: Math.max(c.revive_until!, c.hold_until ?? 0), product: this.product(c), held: (c.hold_until ?? 0) > now },
+      revive: c.died === null ? null : { until: Math.max(c.revive_until!, c.hold_until ?? 0), product: this.product(c), held: (c.hold_until ?? 0) > now, need: poolSize(c.revived), have: this.chips(c) },
       outfit: worn ? { key: worn.key, country: worn.country, until: worn.until } : free ? { key: free, country: null, until: null } : null,
       danger: this.danger(now), panic: this.panicking(c, now), golden: (g => ({ found: g.found, country: g.country }))(this.golden(now)), countries: this.countries(c.n, now).slice(0, 5), pool: this.pool(),
       poll: poll ? { id: poll.id, kind: poll.kind, options: JSON.parse(poll.options), counts: this.counts(poll), until: poll.until, result: poll.result } : null,
@@ -278,8 +292,10 @@ export class World extends DurableObject<Env> {
     this.award(by, ['recruiter']);
     this.queue(by, 'friend', [name, country, String(Math.max(1, Math.round(left / 1000)))], now + HOUR);
   }
-  private tier(c: Creature) { return Math.min(c.revived, REVIVE_PRODUCTS.length - 1); }
+  /** The price step of the next revival. A collection is made of the cheapest lives, so there it is the first step. */
+  private tier(c: Creature) { return poolSize(c.revived) > 1 ? 0 : Math.min(c.revived, REVIVE_PRODUCTS.length - 1); }
   private product(c: Creature) { return REVIVE_PRODUCTS[this.tier(c)]; }
+  private chips(c: Creature) { return poolSize(c.revived) > 1 ? this.one<{ c: number }>(`SELECT COUNT(*) c FROM chip WHERE n=?`, c.n)!.c : 0; }
   /** Lives the person could use right now, or all they keep while it is alive. */
   private lives(user: string) {
     const c = this.one<Creature>(`SELECT * FROM creature ORDER BY n DESC LIMIT 1`);
@@ -423,7 +439,7 @@ export class World extends DurableObject<Env> {
         if ((c.hold_until ?? 0) > now && c.hold_by !== id) return no(423, 'held');
         // Only the first buyer of each death gets the checkout to themselves. A hold costs nothing,
         // so a chain of them could otherwise keep everyone else from paying until the window closes.
-        if (c.hold_by !== id && !this.one(`SELECT 1 FROM held WHERE n=? AND died=?`, c.n, c.died)) {
+        if (poolSize(c.revived) === 1 && c.hold_by !== id && !this.one(`SELECT 1 FROM held WHERE n=? AND died=?`, c.n, c.died)) {
           this.sql.exec(`INSERT INTO held VALUES(?,?,?)`, c.n, id, c.died);
           this.sql.exec(`UPDATE creature SET hold_by=?, hold_until=? WHERE n=?`, id, now + HOLD, c.n);
         }
@@ -446,7 +462,18 @@ export class World extends DurableObject<Env> {
         const blocked = (c.hold_until ?? 0) > now && c.hold_by !== id;
         const life = c.died === null ? null : this.one<{ id: number }>(`SELECT id FROM life WHERE user=? AND (full=1 OR tier>=?) ORDER BY full, tier LIMIT 1`, id, this.tier(c));
         if (c.died === null || blocked || !life) return reply({ revived: false });
-        this.sql.exec(`DELETE FROM life WHERE id=?`, life.id);
+        const need = poolSize(c.revived);
+        if (need > 1) {
+          if (this.one(`SELECT 1 FROM chip WHERE n=? AND user=?`, c.n, id)) return reply({ revived: false, joined: true });
+          this.sql.exec(`DELETE FROM life WHERE id=?`, life.id);
+          this.sql.exec(`INSERT INTO chip VALUES(?,?)`, c.n, id);
+          if (this.chips(c) < need) {
+            this.sql.exec(`UPDATE creature SET revive_until=MIN(died + ?, revive_until + ?) WHERE n=?`, 2 * REVIVE_WINDOW, POOL_EXTRA, c.n);
+            return reply({ revived: false, joined: true });
+          }
+          for (const r of this.all<{ user: string }>(`SELECT user FROM chip WHERE n=? AND user<>?`, c.n, id)) this.award(r.user, ['necro']);
+          this.sql.exec(`DELETE FROM chip`);
+        } else this.sql.exec(`DELETE FROM life WHERE id=?`, life.id);
         this.sql.exec(`UPDATE creature SET died=NULL, revive_until=NULL, hold_by=NULL, hold_until=NULL, revived=revived+1 WHERE n=?`, c.n);
         this.sql.exec(`DELETE FROM outbox WHERE kind='death'`);
         this.reset(c, id, country, 0, 0, 'revive');
@@ -530,8 +557,10 @@ export class World extends DurableObject<Env> {
     const half = this.danger(now) ? 2 : 1;
     const win = this.nursery(now)
       ? Math.min(NURSERY_BANK, Math.max(c.deadline, now) - now + Math.round(nurseryAdd(this.players(now)) / half))
-      : Math.round(windowFor(this.players(now)) / half);
-    this.sql.exec(`UPDATE creature SET saves=saves+1, last_country=?, last_at=?, last_left=?, win=?, deadline=? WHERE n=?`, country, now, left, win, now + win, c.n);
+      : Math.round(windowFor(this.players(now), this.quiet(now)) / half);
+    // Somebody paid for a revival: the creature is safe for an hour whatever the window is, and a press in that hour does not cut it short.
+    const until = kind === 'revive' ? now + Math.max(win, REVIVE_GIFT) : Math.max(now + win, c.died === null && !this.panicking(c, now) ? Math.min(c.deadline, now + REVIVE_GIFT) : 0);
+    this.sql.exec(`UPDATE creature SET saves=saves+1, last_country=?, last_at=?, last_left=?, win=?, deadline=? WHERE n=?`, country, now, left, win, until, c.n);
   }
 
   /** Records a verified purchase once. A repeat of the same transaction by the same person is accepted but gives nothing new. */

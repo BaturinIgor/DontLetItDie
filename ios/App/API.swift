@@ -48,6 +48,8 @@ struct Reply: Codable {
     var left: Double?
     var rank: Rank?
     var revived: Bool?
+    /// The person's life went into the world's collection for a revival, which is not complete yet.
+    var joined: Bool?
     var golden: Bool?
 }
 

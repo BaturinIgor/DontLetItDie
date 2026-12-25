@@ -31,15 +31,20 @@ struct BuyView: View {
     var body: some View {
         let id = game.world?.revive?.product ?? "revive.1"
         let spare = (game.me?.credits ?? 0) > 0
-        Page(title: "Bring \(game.world?.name ?? "Kevin") back for everyone?") {
-            Text("The whole world gets \(game.world?.name ?? "") back, and everyone sees which country it was. The next time it dies, it costs more.")
+        let pool = game.world?.revive.flatMap { $0.pool ? $0 : nil }
+        Page(title: pool == nil ? "Bring \(game.world?.name ?? "Kevin") back for everyone?" : "Bring \(game.world?.name ?? "Kevin") back together?") {
+            if let pool {
+                Text("This time it takes \(pool.need ?? 0) people, and \(pool.have ?? 0) are in. Each puts in one life, and each one who joins adds a minute. If the world falls short, you keep your life for the next time.")
+            } else {
+                Text("The whole world gets \(game.world?.name ?? "") back, and everyone sees which country it was. It is safe for an hour after that.")
+            }
             Button {
                 Task { if await shop.revive() { dismiss() } }
             } label: {
                 Group {
                     if shop.buying { ProgressView().tint(Look.wine) }
                     else if spare { Text("Use your saved life") }
-                    else if let price = shop.price(id) { Text("Bring it back, \(price)") }
+                    else if let price = shop.price(id) { if pool != nil { Text("Join the rescue, \(price)") } else { Text("Bring it back, \(price)") } }
                     else { Text("Bring it back") }
                 }
                 .font(.system(.title3, design: .rounded, weight: .black)).frame(maxWidth: .infinity)

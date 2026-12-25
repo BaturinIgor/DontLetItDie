@@ -3,7 +3,10 @@ import Foundation
 /// What the server says about the one creature. Times are milliseconds since 1970 on the server's clock.
 struct World: Codable, Equatable {
     struct Last: Codable, Equatable { var country: String?; var at: Double; var left: Double? }
-    struct Revive: Codable, Equatable { var until: Double; var product: String; var held: Bool }
+    /// `need` is how many people it takes to bring this one back (more than one: the world collects), `have` how many are in.
+    struct Revive: Codable, Equatable { var until: Double; var product: String; var held: Bool; var need: Int? = nil; var have: Int? = nil
+        var pool: Bool { (need ?? 1) > 1 }
+        var missing: Int { max(0, (need ?? 1) - (have ?? 0)) } }
     struct Worn: Codable, Equatable { var key: String; var country: String?; var until: Double? }
     struct Poll: Codable, Equatable { var id: Int; var kind: String; var options: [String]; var counts: [String: Int]; var until: Double; var result: String? }
     struct Golden: Codable, Equatable { var found: Double?; var country: String? }

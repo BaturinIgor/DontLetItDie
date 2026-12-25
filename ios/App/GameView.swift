@@ -274,7 +274,10 @@ struct GameView: View {
                 if w.last == nil { Text("The socket was right there. Nobody pressed. Not one of us.") } else { Text("The socket was right there. Last to press: \(Say.someone(w.last?.country)). Everyone else assumed someone would.") }
             }
             .multilineTextAlignment(.center).lineLimit(4).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true)
-            Button { sheet = .buy } label: { Text("Bring \(w.name) back").font(.system(.title3, design: .rounded, weight: .black)).frame(maxWidth: .infinity) }
+            Button { sheet = .buy } label: {
+                Group { if let r = w.revive, r.pool { Text("Join the rescue: \(r.have ?? 0) of \(r.need ?? 0)") } else { Text("Bring \(w.name) back") } }
+                    .font(.system(.title3, design: .rounded, weight: .black)).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
+            }
                 .buttonStyle(Pill(fill: Look.coral, ink: Look.wine, height: 60)).disabled(left <= 0).accessibilityIdentifier("revive")
             Text("Gone forever in \(Say.countdown(left))").monospacedDigit()
             Button { sheet = .share } label: { Text("Tell everyone who let this happen").font(.system(.headline, design: .rounded, weight: .black)).frame(maxWidth: .infinity) }

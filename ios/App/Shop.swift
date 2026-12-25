@@ -52,7 +52,8 @@ final class Shop {
             if r != nil, key == nil { game.notice = String(localized: "Your paid outfit is waiting. Choose it again, it will not cost anything.") }
         } else {
             r = await game.run { try await self.game.api.revive(jws: jws) }
-            if r?.revived == false { game.notice = String(localized: "Someone was faster. Your life is saved for the next time it dies.") }
+            if r?.joined == true { game.notice = Self.joined(r) }
+            else if r?.revived == false { game.notice = String(localized: "Someone was faster. Your life is saved for the next time it dies.") }
         }
         guard r != nil else { return false }
         await t.finish()
@@ -75,12 +76,18 @@ final class Shop {
         } catch { game.notice = String(localized: "The purchase did not go through. You were not charged."); return false }
     }
 
+    private static func joined(_ r: Reply?) -> String {
+        String(localized: "You are in. \(r?.state.revive?.missing ?? 0) more needed. If the world falls short, you keep your life.")
+    }
+
     func revive() async -> Bool {
         guard !buying else { return false }
         buying = true
         defer { buying = false }
         if DemoAPI.scene != nil || (game.me?.credits ?? 0) > 0 {
-            return await game.run { try await self.game.api.revive(jws: nil) }?.revived == true
+            let r = await game.run { try await self.game.api.revive(jws: nil) }
+            if r?.joined == true { game.notice = Self.joined(r) }
+            return r?.revived == true || r?.joined == true
         }
         // Reserve first, so that two people don't pay for the same life.
         guard let r = await game.run({ try await self.game.api.hold() }), let id = r.state.revive?.product else { return false }

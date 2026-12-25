@@ -4,9 +4,19 @@ export const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 export const PRESS_EVERY = 20 * HOUR;
 export const REVIVE_WINDOW = 10 * MIN;
 export const HOLD = 3 * MIN;
+/** What a paid revival buys at the least: an hour in which the creature cannot die, however short the window has become. */
+export const REVIVE_GIFT = 60 * MIN;
 export const DUTY_EVERY = 10 * MIN;
 export const DUTY_REST = 3 * DAY;
 export const REVIVE_PRODUCTS = [1, 2, 3, 4].map(i => `revive.${i}`);
+/**
+ * The first two revivals of a creature are bought by one person. From the third on nobody pays that much alone,
+ * so the world collects: this many people each put in the cheapest life, and the last of them brings it back.
+ * Every one who joins adds a minute to the time left, up to twice the usual window. Lives of a collection that
+ * falls short go back to their owners.
+ */
+export function poolSize(revived: number): number { return revived < 2 ? 1 : revived === 2 ? 5 : 10; }
+export const POOL_EXTRA = MIN;
 export const NAME_PRODUCT = 'name.1';
 export const OUTFIT_PRODUCT = 'outfit.1';
 /** Bought by one person, worn for a day, seen by everyone. */
@@ -23,10 +33,20 @@ export function freeOutfit(total: number, now: number): string | null {
  * How long the creature survives without a press.
  * With N presses a day arriving at random, a gap longer than W happens about N·e^(-N·W/day) times a day.
  * We want that to be 0.2 (one death every five days or so), hence W = ln(5N)·day/N.
+ *
+ * People sleep, so presses do not arrive evenly, and the larger the crowd the more that matters: with the formula
+ * above a crowd of fifty thousand loses the creature five times a day in its quiet hours, and with a floor of a
+ * minute it never loses it at all. So once the quietest hour of the last day has enough presses to measure
+ * (quietPerHour), the window is set for that hour instead: W = ln(5q)·hour/q. In server/growth.py this gives a death
+ * every two or three days from a hundred players a day to half a million. Below five seconds a press cannot be fair.
  */
-export function windowFor(playersPerDay: number): number {
+export const WINDOW_FLOOR = 5000, QUIET_ENOUGH = 10;
+export function windowFor(playersPerDay: number, quietPerHour = 0): number {
   const n = Math.max(20, playersPerDay);
-  return Math.round(Math.min(6 * HOUR, Math.max(MIN, (Math.log(5 * n) * DAY) / n)));
+  const even = Math.min(6 * HOUR, (Math.log(5 * n) * DAY) / n);
+  if (quietPerHour < QUIET_ENOUGH) return Math.round(Math.max(MIN, even));
+  const quiet = (Math.log(5 * quietPerHour) * HOUR) / quietPerHour;
+  return Math.round(Math.max(WINDOW_FLOOR, even > MIN ? Math.min(even, quiet) : quiet));
 }
 
 /**

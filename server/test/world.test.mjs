@@ -40,6 +40,11 @@ test('the timer shortens as the crowd grows', () => {
   assert.equal(rules.windowFor(0), rules.windowFor(20));
   assert.ok(rules.windowFor(100) > HOUR && rules.windowFor(1000) < 15 * MIN);
   assert.equal(rules.windowFor(1e6), MIN);
+  // a large crowd: the window follows the quietest hour, and goes below a minute but never below five seconds
+  assert.equal(rules.windowFor(50000, 5), rules.windowFor(50000));
+  assert.ok(rules.windowFor(50000, 800) > 30000 && rules.windowFor(50000, 800) < MIN);
+  assert.ok(rules.windowFor(1000, 80) <= rules.windowFor(1000));
+  assert.equal(rules.windowFor(5e6, 4e5), rules.WINDOW_FLOOR);
   let last = Infinity;
   for (let n = 20; n < 1e5; n = Math.ceil(n * 1.3)) { const w = rules.windowFor(n); assert.ok(w <= last); last = w; }
 });
@@ -94,6 +99,31 @@ test('a paid revival works once, and the next one costs more', async () => {
   const again = await call('POST', '/v1/revive', t, { jws });
   assert.equal(again.revived, false); assert.equal(again.me.credits, 0);
   assert.equal((await call('POST', '/v1/revive', await join(), { jws })).status, 402);
+});
+
+test('from the third revival the world collects: five people put in a life each, and a collection that falls short gives them back', async () => {
+  const t = await join();
+  const die = async () => { const s = (await me(t)).state; await wait(s.deadline - s.now + 1000); return (await me(t)).state; };
+  await die(); assert.equal((await call('POST', '/v1/revive', t, { jws: await buy('revive.1', 'p1') })).revived, true);
+  assert.ok((await me(t)).state.deadline - (await me(t)).state.now >= HOUR - 1000, 'a paid revival is safe for an hour');
+  await die(); assert.equal((await call('POST', '/v1/revive', t, { jws: await buy('revive.2', 'p2') })).revived, true);
+  let d = await die();
+  assert.equal(d.revive.product, 'revive.1'); assert.equal(d.revive.need, 5); assert.equal(d.revive.have, 0);
+  const until = d.revive.until, people = [t, await join(), await join(), await join(), await join()];
+  for (let i = 0; i < 4; i++) {
+    const r = await call('POST', '/v1/revive', people[i], { jws: await buy('revive.1', 'c' + i) });
+    assert.equal(r.revived, false); assert.equal(r.joined, true); assert.equal(r.state.revive.have, i + 1);
+  }
+  assert.equal((await me(t)).state.revive.until, until + 4 * MIN, 'each one who joins adds a minute');
+  assert.equal((await call('POST', '/v1/revive', t, { jws: await buy('revive.1', 'c9') })).state.revive.have, 4, 'nobody joins twice');
+  const last = await call('POST', '/v1/revive', people[4], { jws: await buy('revive.1', 'c4') });
+  assert.equal(last.revived, true); assert.equal(last.state.died, null); assert.equal(last.state.revived, 3);
+  assert.equal((await me(t)).me.credits, 1, 'the life he bought twice is kept');
+  d = await die();
+  assert.equal(d.revive.need, 10);
+  assert.equal((await call('POST', '/v1/revive', people[1], { jws: await buy('revive.1', 'd1') })).joined, true);
+  await wait(21 * MIN);
+  assert.equal((await me(t)).state.n, d.n + 1); assert.equal((await me(people[1])).me.credits, 1);
 });
 
 test('two buyers: one revives, the late one keeps the life', async () => {
@@ -416,6 +446,16 @@ test('the battery does not fail while fewer people play than it takes to answer 
     await press(a);
     for (let i = 0; i < 42; i++) { await wait(30 * MIN); const s = (await me(a)).state; assert.equal(s.panic, false); assert.equal(s.died, null); }
   }
+});
+
+test('a large crowd is timed by its quietest hour', async () => {
+  await mf.dispose(); mf = new Miniflare(options);
+  let s;
+  for (let i = 0; i < 24 * 22; i++) { s = await press(await join()); assert.equal(s.status ?? 200, 200); await wait(HOUR / 22); }
+  const players = s.state.players;
+  assert.ok(players >= 500, `players ${players}`);
+  assert.ok(s.state.window < rules.windowFor(players), `window ${s.state.window} against ${rules.windowFor(players)}`);
+  assert.ok(s.state.window >= rules.windowFor(players, 23));
 });
 
 test('the battery can be drained on request in the test world only', async () => {
