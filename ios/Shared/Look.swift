@@ -108,6 +108,21 @@ struct Creature: View {
         Self.picture(pose).resizable().interpolation(.high).scaledToFit()
             .colorMultiply(outfit == .gold ? Color(hex: 0xFFD75E) : .white)
             .opacity(filming && filmReady ? 0 : 1)
+            .background {
+                // The far wall of the helmet, behind him. In the film it lies under the film instead.
+                if !(filming && filmReady), let face, let w = worn.first(where: { $0.rides == .helmet }) {
+                    GeometryReader { g in
+                        let k = g.size.width / 1024, r = face.tilt * .pi / 180
+                        let wide = w.width * face.u * k, high = wide * w.ratio
+                        let ew = wide * (Wear.wall.left + Wear.wall.right), eh = high * (Wear.wall.up + Wear.wall.down)
+                        let pin = UnitPoint(x: 0.5, y: Wear.wall.up / (Wear.wall.up + Wear.wall.down))
+                        Ellipse().fill(Wear.glass).frame(width: ew, height: eh)
+                            .rotationEffect(.radians(r), anchor: pin)
+                            .offset(x: (face.x + (w.x * cos(r) - w.y * sin(r)) * face.u) * k - pin.x * ew,
+                                    y: (face.y + (w.x * sin(r) + w.y * cos(r)) * face.u) * k - pin.y * eh)
+                    }
+                }
+            }
             .overlay {
                 if filming, let film, let clip {
                     // The clip is 720 wide with Kevin smaller in it; this lays him exactly over the picture.

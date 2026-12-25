@@ -17,7 +17,12 @@ enum Film {
     /// in the film's own 720 pixels, with `u` the distance between the bags. Measured from the films themselves.
     struct Track: Decodable {
         var u: CGFloat
+        /// Per frame: x, y, tilt, and how far the top of his head has sunk towards his eyes, in `u`.
         var f: [[CGFloat]]
+        /// A film in which his body stands still while his face stretches: what he wears on his body keeps its first place.
+        var hold: Bool?
+        /// The frames over which his things fade away, in the film where he falls over.
+        var gone: [CGFloat]?
     }
     static let tracks: [String: Track] = {
         guard let url = Bundle.main.url(forResource: "wear", withExtension: "json"), let data = try? Data(contentsOf: url) else { return [:] }
@@ -54,6 +59,7 @@ final class FilmLayerView: UIView {
     private var worn: [(Wear, CALayer)] = []
     private var track: Film.Track?
     private var link: CADisplayLink?
+    private var wall: CAShapeLayer?
 
     override func layoutSubviews() {
         super.layoutSubviews()
@@ -101,6 +107,15 @@ final class FilmLayerView: UIView {
             layer.addSublayer(l)
             return (w, l)
         }
+        wall?.removeFromSuperlayer(); wall = nil
+        if wear.contains(where: { $0.rides == .helmet }) {
+            let e = CAShapeLayer()
+            e.fillColor = UIColor(red: 0.36, green: 0.42, blue: 0.52, alpha: 1).cgColor
+            e.anchorPoint = CGPoint(x: 0.5, y: Wear.wall.up / (Wear.wall.up + Wear.wall.down))
+            e.isHidden = true
+            layer.insertSublayer(e, below: film)
+            wall = e
+        }
         link?.invalidate(); link = nil
         guard !worn.isEmpty else { return }
         let l = CADisplayLink(target: Follower(self), selector: #selector(Follower.tick))
@@ -124,16 +139,34 @@ final class FilmLayerView: UIView {
         let at = t.isFinite ? max(0, t * 24) : 0, n = track.f.count
         let i = min(Int(at), n - 1), part = CGFloat(min(1, at - Double(i)))
         let a = track.f[i], b = track.f[i + 1 < n ? i + 1 : (looper != nil ? 0 : i)]
-        guard a.count == 3, b.count == 3 else { return }
+        guard a.count == 4, b.count == 4, let first = track.f.first, first.count == 4 else { return }
         let k = bounds.width / 720, u = track.u * k
-        let x = (a[0] + (b[0] - a[0]) * part) * k, y = (a[1] + (b[1] - a[1]) * part) * k, r = (a[2] + (b[2] - a[2]) * part) * .pi / 180
+        func mix(_ j: Int) -> CGFloat { a[j] + (b[j] - a[j]) * part }
+        let fade: Float = track.gone.flatMap { $0.count == 2 ? Float(max(0, min(1, ($0[1] - CGFloat(at)) / ($0[1] - $0[0])))) : nil } ?? 1
         CATransaction.begin(); CATransaction.setDisableActions(true)
         for (w, l) in worn {
+            let still = w.rides == .body && track.hold == true
+            let x = (still ? first[0] : mix(0)) * k, y = (still ? first[1] : mix(1)) * k, r = (still ? first[2] : mix(2)) * .pi / 180
+            let sink = w.rides == .crown || (w.rides == .helmet && track.hold == true) ? mix(3) : 0
+            let size = CGSize(width: w.width * u, height: w.width * w.ratio * u)
+            let at = CGPoint(x: x + (w.x * cos(r) - (w.y + sink) * sin(r)) * u, y: y + (w.x * sin(r) + (w.y + sink) * cos(r)) * u)
+            let turn = CGAffineTransform(rotationAngle: r)
             l.setAffineTransform(.identity)
-            l.bounds = CGRect(x: 0, y: 0, width: w.width * u, height: w.width * w.ratio * u)
-            l.position = CGPoint(x: x + (w.x * cos(r) - w.y * sin(r)) * u, y: y + (w.x * sin(r) + w.y * cos(r)) * u)
-            l.setAffineTransform(CGAffineTransform(rotationAngle: r))
+            l.bounds = CGRect(origin: .zero, size: size)
+            l.position = at
+            l.setAffineTransform(turn)
+            l.opacity = fade
             l.isHidden = false
+            if w.rides == .helmet, let wall {
+                let oval = CGRect(x: 0, y: 0, width: size.width * (Wear.wall.left + Wear.wall.right), height: size.height * (Wear.wall.up + Wear.wall.down))
+                wall.setAffineTransform(.identity)
+                wall.bounds = oval
+                wall.path = CGPath(ellipseIn: oval, transform: nil)
+                wall.position = at
+                wall.setAffineTransform(turn)
+                wall.opacity = fade
+                wall.isHidden = false
+            }
         }
         CATransaction.commit()
     }
