@@ -112,8 +112,11 @@ struct Creature: View {
                             Canvas { c, size in
                                 c.scaleBy(x: size.width / 1024, y: size.height / 1024)
                                 if let w = clip.window {
-                                    c.fill(Path(w.insetBy(dx: -14, dy: -16)), with: .color(Color(hex: 0xF7E9D0)))
-                                    cell(&c, w, Color(hex: 0x141412))
+                                    // The window sways with him while this stands still, so glass and charge both run on
+                                    // under his outline: a gap of any width would show as a flickering cream edge.
+                                    let under = w.insetBy(dx: -14, dy: -16)
+                                    c.fill(Path(under), with: .color(Color(hex: 0x141412)))
+                                    c.fill(Path(CGRect(x: under.minX, y: under.minY, width: 14 + max(18, w.width * level), height: under.height)), with: .color(juice))
                                 }
                             }
                             .frame(width: g.size.width, height: g.size.height) // the film is wider than the picture and must not stretch this
