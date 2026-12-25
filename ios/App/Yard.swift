@@ -12,85 +12,61 @@ enum Stone {
         return life < 7 * 86_400_000 ? .plain : .grand
     }
 
-    /// Width and height of the stone when the scene is drawn at full size.
+    var asset: String {
+        switch self {
+        case .cracked: "StoneCracked"
+        case .plank: "StonePlank"
+        case .plain: "StonePlain"
+        case .grand: "StoneGrand"
+        case .gold: "StoneGold"
+        }
+    }
+    /// Width and height of the picture when the scene is drawn at full size.
     var size: CGSize {
         switch self {
-        case .cracked: CGSize(width: 84, height: 70)
-        case .plank: CGSize(width: 78, height: 104)
-        case .plain: CGSize(width: 112, height: 124)
-        case .grand, .gold: CGSize(width: 128, height: 168)
+        case .cracked: CGSize(width: 76, height: 92)
+        case .plank: CGSize(width: 103, height: 110)
+        case .plain: CGSize(width: 96, height: 122)
+        case .grand: CGSize(width: 104, height: 156)
+        case .gold: CGSize(width: 130, height: 160)
         }
     }
-    var fill: Color {
+    /// The blank face of the stone inside its picture, as fractions of it: the name is carved there.
+    var face: CGRect {
         switch self {
-        case .gold: Color(hex: 0xFFD02E)
-        case .plank: Color(hex: 0xC69A66)
-        default: Color(hex: 0xD8D2DF)
+        case .cracked: CGRect(x: 0.12, y: 0.24, width: 0.54, height: 0.42)
+        case .plank: CGRect(x: 0.28, y: 0.4, width: 0.44, height: 0.42)
+        case .plain: CGRect(x: 0.2, y: 0.16, width: 0.7, height: 0.52)
+        case .grand: CGRect(x: 0.26, y: 0.32, width: 0.45, height: 0.44)
+        case .gold: CGRect(x: 0.23, y: 0.22, width: 0.48, height: 0.5)
         }
     }
-    var shade: Color {
-        switch self {
-        case .gold: Color(hex: 0xF2AD12)
-        case .plank: Color(hex: 0xA67C4E)
-        default: Color(hex: 0xB9B0C6)
-        }
-    }
-    var tilt: Double { self == .cracked ? -7 : self == .plank ? 4 : 0 }
 }
 
-/// One grave, drawn the way Kevin is: flat colour and a thick dark outline. The words on it are real text.
+/// One grave: a drawn stone in Kevin's style, with the name and the number as real text on its face.
 struct Tomb: View {
     var grave: Grave
     var stone: Stone
     var scale: CGFloat = 1
-    /// The detail page carves more into the stone than the row of the graveyard does.
-    var lines: [String] = []
 
     static let ink = Color(hex: 0x141412)
 
     var body: some View {
-        let s = stone.size, w = s.width * scale, h = s.height * scale, edge = 4.5 * scale
-        let top: CGFloat = stone == .plank ? 6 * scale : w / 2
+        let s = stone.size, w = s.width * scale, h = s.height * scale, f = stone.face
         return ZStack(alignment: .bottom) {
-            Ellipse().fill(Color(hex: 0x2A2330)).frame(width: w * 1.5, height: 26 * scale).offset(y: 10 * scale)
-            ZStack {
-                if stone == .grand || stone == .gold {
-                    RoundedRectangle(cornerRadius: 5 * scale).fill(stone.shade).stroke(Self.ink, lineWidth: edge)
-                        .frame(width: w * 1.18, height: 20 * scale).frame(maxHeight: .infinity, alignment: .bottom)
-                }
-                UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: 5 * scale, bottomTrailingRadius: 5 * scale, topTrailingRadius: top)
-                    .fill(stone.fill)
-                    .overlay(alignment: .trailing) {
-                        // one flat band of shade down the right side, as on the drawn Kevin
-                        UnevenRoundedRectangle(topTrailingRadius: top).fill(stone.shade).frame(width: w * 0.16).padding(.top, top * 0.45)
+            Ellipse().fill(Color(hex: 0x2A2330)).frame(width: w * 1.35, height: 26 * scale).offset(y: 9 * scale)
+            Image(stone.asset).resizable().interpolation(.high).frame(width: w, height: h)
+                .overlay(alignment: .topLeading) {
+                    VStack(spacing: 1 * scale) {
+                        Text(verbatim: grave.name).font(.system(size: 17 * scale, weight: .black, design: .rounded)).lineLimit(1).minimumScaleFactor(0.35)
+                        Text(verbatim: "#\(grave.n)").font(.system(size: 12 * scale, weight: .heavy, design: .rounded)).opacity(0.7).lineLimit(1).minimumScaleFactor(0.5)
                     }
-                    .clipShape(UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: 5 * scale, bottomTrailingRadius: 5 * scale, topTrailingRadius: top))
-                    .overlay { UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: 5 * scale, bottomTrailingRadius: 5 * scale, topTrailingRadius: top).stroke(Self.ink, lineWidth: edge) }
-                    .padding(.bottom, stone == .grand || stone == .gold ? 14 * scale : 0)
-                if stone == .cracked {
-                    Path { p in
-                        p.move(to: CGPoint(x: w * 0.8, y: h * 0.1)); p.addLine(to: CGPoint(x: w * 0.7, y: h * 0.26))
-                        p.addLine(to: CGPoint(x: w * 0.84, y: h * 0.4)); p.addLine(to: CGPoint(x: w * 0.76, y: h * 0.58))
-                    }
-                    .stroke(Self.ink, style: StrokeStyle(lineWidth: 3 * scale, lineCap: .round, lineJoin: .round))
+                    .foregroundStyle(Color(hex: 0x2B2430))
+                    .frame(width: w * f.width, height: h * f.height)
+                    .offset(x: w * f.minX, y: h * f.minY)
                 }
-                VStack(spacing: 2 * scale) {
-                    Text(verbatim: grave.name).font(.system(size: (stone == .cracked ? 13 : 17) * scale, weight: .black, design: .rounded)).lineLimit(1).minimumScaleFactor(0.4)
-                    Text(verbatim: "#\(grave.n)").font(.system(size: 12 * scale, weight: .heavy, design: .rounded)).opacity(0.75)
-                    ForEach(lines, id: \.self) { line in
-                        Text(verbatim: line).font(.system(size: 11 * scale, weight: .bold, design: .rounded)).multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.6)
-                    }
-                }
-                .foregroundStyle(stone == .gold ? Look.ink : Color(hex: 0x2B2430))
-                .padding(.leading, 12 * scale).padding(.trailing, (stone == .cracked ? 26 : 12) * scale)
-                .padding(.top, (stone == .plank ? 14 : stone == .cracked ? 14 : 30) * scale)
-                .padding(.bottom, (stone == .grand || stone == .gold ? 26 : 8) * scale)
-                .frame(maxHeight: .infinity, alignment: lines.isEmpty ? .center : .top)
-            }
-            .frame(width: w, height: h)
-            .rotationEffect(.degrees(stone.tilt), anchor: .bottom)
         }
-        .frame(width: w * 1.5, height: h + 12 * scale)
+        .frame(width: max(w * 1.35, 120 * scale), height: h + 10 * scale)
         .accessibilityHidden(true)
     }
 }
@@ -122,6 +98,7 @@ struct YardView: View {
     var open: (Sheet) -> Void
     @Environment(Game.self) private var game
     @Environment(Shop.self) private var shop
+    @Environment(\.accessibilityReduceMotion) private var calm
     @Environment(\.dismiss) private var dismiss
     @State private var graves: [Grave]?
     @State private var failed = false
@@ -143,7 +120,7 @@ struct YardView: View {
                 .padding(.horizontal, 24).padding(.top, 24)
                 .background(alignment: .topTrailing) { sky }
                 if let graves {
-                    plot
+                    plot.overlay(alignment: .leading) { ghost.padding(.leading, 18).offset(y: 34) }
                     if graves.isEmpty { Text("Nobody has died yet. Let's keep it that way.").padding(24) }
                     let longest = graves.count > 1 ? graves.max { $0.died - $0.born < $1.died - $1.born }?.n : nil
                     ForEach(Array(graves.enumerated()), id: \.element.id) { item in row(item.element, Stone.of(item.element, record: item.element.n == longest), left: item.offset % 2 == 0) }
@@ -185,6 +162,16 @@ struct YardView: View {
         .accessibilityHidden(true)
     }
 
+    /// The last one to go still hangs around. It drifts slowly and never quite leaves.
+    private var ghost: some View {
+        TimelineView(.animation(paused: calm)) { t in
+            let s = calm ? 0 : t.date.timeIntervalSinceReferenceDate
+            Image("Ghost").resizable().interpolation(.high).scaledToFit().frame(height: 92)
+                .opacity(0.82 + 0.1 * sin(s * 0.9)).offset(x: 6 * sin(s * 0.5), y: 7 * sin(s * 0.8))
+        }
+        .accessibilityHidden(true)
+    }
+
     /// The living one's place, kept ready. It is the first thing a visitor sees.
     private var plot: some View {
         VStack(spacing: 6) {
@@ -206,7 +193,7 @@ struct YardView: View {
             Text(verbatim: Epitaph.line(g)).font(.system(.footnote, design: .rounded, weight: .semibold)).opacity(0.75).multilineTextAlignment(left ? .leading : .trailing)
             HStack(spacing: 6) {
                 if let top = g.top, !Say.flag(top).isEmpty { Text(verbatim: Say.flag(top)) }
-                if (g.flowers ?? 0) > 0 { Label { Text(verbatim: (g.flowers ?? 0).formatted()) } icon: { Image(systemName: "camera.macro") }.font(.system(.footnote, design: .rounded, weight: .bold)).foregroundStyle(Color(hex: 0xFF9D5C)) }
+                if (g.flowers ?? 0) > 0 { Label { Text(verbatim: (g.flowers ?? 0).formatted()) } icon: { Image("Flower").resizable().scaledToFit().frame(height: 18) }.font(.system(.footnote, design: .rounded, weight: .bold)).foregroundStyle(Color(hex: 0xFF9D5C)) }
                 if (g.candles ?? 0) > 0 { Label { Text(verbatim: (g.candles ?? 0).formatted()) } icon: { Image(systemName: "flame.fill") }.font(.system(.footnote, design: .rounded, weight: .bold)).foregroundStyle(Color(hex: 0xFFD23F)) }
             }
         }
@@ -227,11 +214,7 @@ struct YardView: View {
     /// The far end of the path, and the running joke.
     private var socket: some View {
         VStack(spacing: 8) {
-            VStack(spacing: 0) {
-                RoundedRectangle(cornerRadius: 7).fill(Color(hex: 0xFFF6D6)).stroke(Tomb.ink, lineWidth: 4).frame(width: 46, height: 46)
-                    .overlay { HStack(spacing: 10) { Capsule().fill(Tomb.ink).frame(width: 6, height: 15); Capsule().fill(Tomb.ink).frame(width: 6, height: 15) } }
-                Rectangle().fill(Color(hex: 0xA67C4E)).stroke(Tomb.ink, lineWidth: 4).frame(width: 13, height: 60)
-            }
+            Image("SocketPost").resizable().interpolation(.high).scaledToFit().frame(height: 150)
             Text("The socket was right there.").font(.system(.footnote, design: .rounded, weight: .bold)).opacity(0.7)
         }
         .frame(maxWidth: .infinity).padding(.top, 54).padding(.bottom, 10)

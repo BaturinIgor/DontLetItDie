@@ -11,9 +11,14 @@ struct Gravestone: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            Tomb(grave: grave, stone: stone, scale: 1.7, lines: [String(localized: "Lived \(Say.span(grave.died - grave.born))"), Epitaph.line(grave)])
+            Tomb(grave: grave, stone: stone, scale: 1.75)
                 .overlay(alignment: .bottom) { bouquet.offset(y: 6) }
                 .overlay(alignment: .bottomTrailing) { if candles > 0 { Candle(count: candles, still: still).offset(x: -6, y: 4) } }
+            VStack(spacing: 4) {
+                Text("Lived \(Say.span(grave.died - grave.born))").font(.system(size: 20, weight: .black, design: .rounded))
+                Text(verbatim: Epitaph.line(grave)).font(.system(size: 16, weight: .semibold, design: .rounded)).opacity(0.8).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.top, 6)
             VStack(spacing: 7) {
                 if grave.saves == 0 {
                     plaque("Presses", "0")
@@ -36,10 +41,10 @@ struct Gravestone: View {
     /// A few flowers at the foot of the stone: one, three or a heap, by how many were left.
     private var bouquet: some View {
         let n = flowers >= 10 ? 5 : flowers >= 3 ? 3 : flowers > 0 ? 1 : 0
-        return HStack(spacing: -3) {
+        return HStack(spacing: -14) {
             ForEach(0..<n, id: \.self) { i in
-                Image(systemName: "camera.macro").font(.system(size: 24, weight: .black)).foregroundStyle(Color(hex: i % 2 == 0 ? 0xFF9D5C : 0xFFF6D6))
-                    .rotationEffect(.degrees(Double(i - n / 2) * 12)).shadow(color: Tomb.ink, radius: 0, x: 0, y: 2)
+                Image("Flower").resizable().interpolation(.high).scaledToFit().frame(height: 46)
+                    .scaleEffect(x: i % 2 == 0 ? 1 : -1).rotationEffect(.degrees(Double(i - n / 2) * 9), anchor: .bottom)
             }
         }
         .accessibilityHidden(true)
@@ -68,20 +73,14 @@ struct Candle: View {
         let n = count >= 25 ? 3 : count >= 5 ? 2 : 1
         TimelineView(.animation(paused: still || calm)) { t in
             let s = still || calm ? 0 : t.date.timeIntervalSinceReferenceDate
-            HStack(alignment: .bottom, spacing: 3) {
+            HStack(alignment: .bottom, spacing: -8) {
                 ForEach(0..<n, id: \.self) { i in
                     let sway = sin(s * 2.1 + Double(i) * 1.7), breath = sin(s * 3.3 + Double(i))
-                    VStack(spacing: -1) {
-                        Ellipse().fill(Color(hex: 0xFFD23F))
-                            .overlay { Ellipse().fill(Color(hex: 0xFF7A3D)).scaleEffect(0.5).offset(y: 3) }
-                            .frame(width: 11, height: 17)
-                            .scaleEffect(x: 1 - 0.06 * breath, y: 1 + 0.08 * breath, anchor: .bottom)
-                            .rotationEffect(.degrees(sway * 5), anchor: .bottom)
-                            .shadow(color: Color(hex: 0xFFD23F).opacity(0.55 + 0.15 * breath), radius: 9)
-                        RoundedRectangle(cornerRadius: 3).fill(Color(hex: 0xFFF6D6))
-                            .overlay { RoundedRectangle(cornerRadius: 3).stroke(Tomb.ink, lineWidth: 3) }
-                            .frame(width: 13, height: [26.0, 18, 22][i])
-                    }
+                    Image("Candle").resizable().interpolation(.high).scaledToFit().frame(height: [44.0, 34, 39][i])
+                        .background(alignment: .top) {
+                            Circle().fill(Color(hex: 0xFFB13D)).frame(width: 34, height: 34).blur(radius: 12)
+                                .opacity(0.5 + 0.18 * breath).scaleEffect(1 + 0.1 * sway).offset(y: -12)
+                        }
                 }
             }
         }
