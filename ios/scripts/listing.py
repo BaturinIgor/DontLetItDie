@@ -157,11 +157,19 @@ def submit(app, vid):
                  "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})
         if not d: return
         sub = d["data"]["id"]
-    items = call("GET", f"/v1/reviewSubmissions/{sub}/items", params={"limit": 50})
-    if not (items and items["data"]):
+    # The draft may already hold purchases the owner added on the site: the version has to be in it too.
+    items = call("GET", f"/v1/reviewSubmissions/{sub}/items", params={"limit": 50, "include": "appStoreVersion"})
+    if items is None: return
+    inside = any(((i.get("relationships", {}).get("appStoreVersion", {}).get("data") or {}).get("id")) == vid for i in items["data"])
+    print("draft items", len(items["data"]), "| version inside:", inside)
+    if not inside:
         if call("POST", "/v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
                 "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sub}},
                 "appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}}) is None: return
+    want = os.environ.get("BUILD", "").strip()
+    b = call("GET", f"/v1/appStoreVersions/{vid}/build")
+    have = b["data"]["attributes"]["version"] if b and b.get("data") else None
+    if not want or have != want: problems.append(f"build attached is {have}, expected {want or 'a number in the input build'}: not sent"); print("PROBLEM:", problems[-1]); return
     if call("PATCH", f"/v1/reviewSubmissions/{sub}", {"data": {"type": "reviewSubmissions", "id": sub, "attributes": {"submitted": True}}}) is not None:
         print("SUBMITTED for review")
     v = call("GET", f"/v1/appStoreVersions/{vid}")

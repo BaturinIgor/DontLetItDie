@@ -8,6 +8,9 @@ on:
       prepare:
         description: "Also fill age rating, price, territories, review notes and attach the newest build (only = skip pictures, state = just report, submit = prepare and send to App Review: on the owner's word only)"
         default: ""
+      build:
+        description: "With submit: the build number that must be the one attached, or nothing is sent"
+        default: ""
 
 permissions:
   contents: write
@@ -56,6 +59,7 @@ jobs:
           ASC_KEY: ${{ secrets.ASC_KEY_P8 || secrets.ASC_PRIVATE_KEY }}
           SCREENS: store-screens
           PREPARE: ${{ inputs.prepare }}
+          BUILD: ${{ inputs.build }}
         run: |
           pip install -q pyjwt cryptography requests
           python3 ios/scripts/listing.py
