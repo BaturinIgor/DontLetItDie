@@ -4,12 +4,17 @@ name: Store listing
 
 on:
   workflow_dispatch:
+    inputs:
+      prepare:
+        description: "Also fill age rating, price, territories, review notes and attach the newest build (only = skip pictures)"
+        default: ""
 
 permissions:
   contents: write
 
 jobs:
   shots:
+    if: inputs.prepare != 'only'
     # The store pictures in the other languages: the same drawings with translated titles (store/shots/titles.json),
     # drawn with the system font, which only a Mac has. They land on the branch "store-screens" next to en-US.
     runs-on: macos-15-intel
@@ -37,6 +42,7 @@ jobs:
           git push -q origin HEAD:store-screens
   texts:
     needs: shots
+    if: always() && (needs.shots.result == 'success' || needs.shots.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -49,6 +55,7 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY: ${{ secrets.ASC_KEY_P8 || secrets.ASC_PRIVATE_KEY }}
           SCREENS: store-screens
+          PREPARE: ${{ inputs.prepare }}
         run: |
           pip install -q pyjwt cryptography requests
           python3 ios/scripts/listing.py

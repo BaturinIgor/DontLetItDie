@@ -87,6 +87,63 @@ def screenshots(vid, folder):
                       "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(blob).hexdigest()}}})
             print("screenshot", loc, os.path.basename(path), "ok" if ok is not None else "FAILED")
 
+def prepare(app, info, vid):
+    """Everything a first review needs besides texts and pictures. It sends nothing to review."""
+    # Age rating: a cartoon creature dies of a flat battery and lies in a graveyard; players' names are shown after a person approved them.
+    answers = dict(alcoholTobaccoOrDrugUseOrReferences="NONE", contests="NONE", gamblingSimulated="NONE", gunsOrOtherWeapons="NONE",
+                   horrorOrFearThemes="INFREQUENT_OR_MILD", matureOrSuggestiveThemes="INFREQUENT_OR_MILD", medicalOrTreatmentInformation="NONE",
+                   profanityOrCrudeHumor="NONE", sexualContentGraphicAndNudity="NONE", sexualContentOrNudity="NONE", violenceCartoonOrFantasy="NONE",
+                   violenceRealistic="NONE", violenceRealisticProlongedGraphicOrSadistic="NONE", gambling=False, unrestrictedWebAccess=False,
+                   lootBox=False, messagingAndChat=False, userGeneratedContent=True, advertising=False, parentalControls=False,
+                   ageAssurance=False, healthOrWellnessTopics=False)
+    import requests
+    for _ in range(8):  # the list of questions changes; drop what this API version does not know and try again
+        r = requests.patch(API + f"/v1/ageRatingDeclarations/{info}", headers=headers(), timeout=60,
+                           json={"data": {"type": "ageRatingDeclarations", "id": info, "attributes": answers}})
+        if r.status_code < 300: print("age rating ok", sorted(answers)); break
+        unknown = [k for k in answers if re.search(r"\b%s\b" % k, r.text)]
+        if r.status_code not in (400, 409, 422) or not unknown: problems.append("age rating: " + r.text[:400]); print("PROBLEM: age rating", r.status_code, r.text[:400]); break
+        print("age rating: dropping", unknown)
+        for k in unknown: del answers[k]
+    call("PATCH", f"/v1/apps/{app}", {"data": {"type": "apps", "id": app, "attributes": {"contentRightsDeclaration": "DOES_NOT_USE_THIRD_PARTY_CONTENT"}}})
+    # Free, everywhere.
+    r = requests.get(API + f"/v1/apps/{app}/appPriceSchedule", headers=headers(), timeout=60)
+    priced = r.status_code < 300 and requests.get(API + f"/v1/appPriceSchedules/{app}/manualPrices", headers=headers(), timeout=60).json().get("data")
+    if not priced:
+        points = call("GET", f"/v1/apps/{app}/appPricePoints", params={"filter[territory]": "USA", "limit": 200})
+        free = next((q["id"] for q in (points or {}).get("data", []) if float(q["attributes"]["customerPrice"]) == 0), None)
+        if free and call("POST", "/v1/appPriceSchedules", {"data": {"type": "appPriceSchedules", "relationships": {
+                "app": {"data": {"type": "apps", "id": app}}, "baseTerritory": {"data": {"type": "territories", "id": "USA"}},
+                "manualPrices": {"data": [{"type": "appPrices", "id": "${p}"}]}}},
+                "included": [{"type": "appPrices", "id": "${p}", "attributes": {"startDate": None},
+                              "relationships": {"appPricePoint": {"data": {"type": "appPricePoints", "id": free}}}}]}) is not None: print("price: free")
+    else: print("price already set")
+    r = requests.get(API + f"/v1/apps/{app}/appAvailabilityV2", headers=headers(), timeout=60)
+    if r.status_code >= 300:
+        lands = [t["id"] for t in call("GET", "/v1/territories", params={"limit": 200})["data"]]
+        if call("POST", "/v2/appAvailabilities", {"data": {"type": "appAvailabilities", "attributes": {"availableInNewTerritories": True},
+                "relationships": {"app": {"data": {"type": "apps", "id": app}},
+                                  "territoryAvailabilities": {"data": [{"type": "territoryAvailabilities", "id": "${%s}" % t} for t in lands]}}},
+                "included": [{"type": "territoryAvailabilities", "id": "${%s}" % t, "attributes": {"available": True},
+                              "relationships": {"territory": {"data": {"type": "territories", "id": t}}}} for t in lands]}) is not None: print("sold in", len(lands), "territories")
+    else: print("territories already set")
+    # Notes for the reviewer. The contact (name, phone) is the owner's to enter; it is never printed here.
+    notes = re.sub(r"\*\*|^# .*\n", "", open(os.path.join(ROOT, "store", "review-notes.md"), encoding="utf-8").read(), flags=re.M).strip()[:4000]
+    r = requests.get(API + f"/v1/appStoreVersions/{vid}/appStoreReviewDetail", headers=headers(), timeout=60)
+    detail = r.json().get("data") if r.status_code < 300 else None
+    attrs = {"notes": notes, "demoAccountRequired": False}
+    if detail: ok = call("PATCH", f"/v1/appStoreReviewDetails/{detail['id']}", {"data": {"type": "appStoreReviewDetails", "id": detail["id"], "attributes": attrs}})
+    else: ok = call("POST", "/v1/appStoreReviewDetails", {"data": {"type": "appStoreReviewDetails", "attributes": attrs,
+                    "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}})
+    have = (detail or {}).get("attributes", {})
+    print("review notes", "ok" if ok is not None else "FAILED", "| contact entered:", all(have.get(k) for k in ("contactFirstName", "contactLastName", "contactPhone", "contactEmail")))
+    call("PATCH", f"/v1/appStoreVersions/{vid}", {"data": {"type": "appStoreVersions", "id": vid, "attributes": {"copyright": "2026 Dawnwell", "releaseType": "MANUAL"}}})
+    builds = call("GET", "/v1/builds", params={"filter[app]": app, "sort": "-uploadedDate", "limit": 5, "filter[processingState]": "VALID"})
+    if builds and builds["data"]:
+        b = builds["data"][0]
+        if call("PATCH", f"/v1/appStoreVersions/{vid}/relationships/build", {"data": {"type": "builds", "id": b["id"]}}) is not None: print("build", b["attributes"]["version"], "attached")
+    else: print("no processed build yet")
+
 
 def main():
     pages = {}
@@ -113,7 +170,8 @@ def main():
         put("appStoreVersionLocalizations", "appStoreVersions", "appStoreVersion", vid, have, loc,
             {"description": t["Description"], "keywords": t["Keywords"], "promotionalText": t["Promotional text"],
              "supportUrl": SITE + "/support", "marketingUrl": SITE})
-    if os.environ.get("SCREENS") and os.path.isdir(os.environ["SCREENS"]): screenshots(vid, os.environ["SCREENS"])
+    if os.environ.get("PREPARE"): prepare(app, info, vid)
+    if os.environ.get("SCREENS") and os.environ.get("PREPARE") != "only" and os.path.isdir(os.environ["SCREENS"]): screenshots(vid, os.environ["SCREENS"])
     print(len(problems), "problems"); sys.exit(1 if problems else 0)
 
 
