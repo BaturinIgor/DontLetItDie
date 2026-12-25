@@ -37,6 +37,7 @@ struct BuyView: View {
                 Text("This time it takes \(pool.need ?? 0) people, and \(pool.have ?? 0) are in. Each puts in one life, and each one who joins adds a minute. If the world falls short, you keep your life for the next time.")
             } else {
                 Text("The whole world gets \(game.world?.name ?? "") back, and everyone sees which country it was. It is safe for an hour after that.")
+                if let keepers = game.world?.keepers, keepers > 1 { Text("\(keepers.formatted()) people pressed for this one. They all get it back.").fontWeight(.bold) }
             }
             Button {
                 Task { if await shop.revive() { dismiss() } }
@@ -103,53 +104,6 @@ struct NameView: View {
             }
         }
         .task { await shop.load() }
-    }
-}
-
-struct YardView: View {
-    var open: (Sheet) -> Void
-    @Environment(Game.self) private var game
-    @State private var graves: [Grave]?
-    @State private var flowers: Set<Int> = []
-    @State private var failed = false
-    @State private var chosen: Grave?
-
-    var body: some View {
-        Page(title: "They trusted us") {
-            if let graves {
-                if graves.isEmpty { Text("Nobody has died yet. Let's keep it that way.") }
-                ForEach(graves) { g in
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack(alignment: .firstTextBaseline) {
-                            Text(verbatim: "\(g.name) #\(g.n)").font(.system(.headline, design: .rounded, weight: .heavy))
-                            if flowers.contains(g.n) { Image(systemName: "camera.macro").foregroundStyle(Look.red).transition(.scale).accessibilityLabel(Text("A flower")) }
-                            Spacer()
-                            Text(verbatim: Say.span(g.died - g.born)).multilineTextAlignment(.trailing)
-                        }
-                        epitaph(g).font(.system(.subheadline, design: .rounded))
-                    }
-                    .accessibilityElement(children: .combine)
-                    .contentShape(.rect)
-                    .onTapGesture { chosen = g }
-                    .accessibilityAddTraits(.isButton).accessibilityIdentifier("grave-\(g.n)")
-                    .onLongPressGesture { withAnimation(.spring) { _ = flowers.insert(g.n) }; game.found(.respect) }
-                    Divider().overlay(Color(hex: 0xD9C27A))
-                }
-            } else if failed {
-                Text("The graveyard is closed right now. Try again later.")
-            } else { ProgressView().frame(maxWidth: .infinity) }
-            Button { open(.name) } label: { Text("Name a future creature").frame(maxWidth: .infinity) }.buttonStyle(Pill(fill: Color(hex: 0xF2DFA0)))
-        }
-        .task { do { graves = try await game.api.graves() } catch { failed = true } }
-        .sheet(item: $chosen) { g in GravePage(grave: g).environment(game).presentationDragIndicator(.visible) }
-    }
-
-    private func epitaph(_ g: Grave) -> Text {
-        if g.saves == 0 { return Text("Last press: nobody. Not one of us.") }
-        if g.revived > 1 { return Text("Brought back \(g.revived) times. Died anyway.") }
-        if g.revived == 1 { return Text("Brought back once. Died anyway.") }
-        if let top = Say.country(g.top) { return Text("Saved \(g.saves) times, most of all by \(top). Last by \(Say.someone(g.country)).") }
-        return Text("Saved \(g.saves) times. Last by \(Say.someone(g.country)).")
     }
 }
 

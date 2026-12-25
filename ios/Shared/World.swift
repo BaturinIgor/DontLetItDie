@@ -28,6 +28,9 @@ struct World: Codable, Equatable {
     var outfit: Worn?
     /// For an hour the timer is half as long and leaves are doubled.
     var danger: Bool = false
+    /// How many people have pressed for this creature, and when today's minute of danger comes, if it is still ahead.
+    var keepers: Int? = nil
+    var dangerAt: Double? = nil
     /// The minute of danger: once a day the battery fails and a minute is left.
     var panic: Bool? = nil
     var poll: Poll?
@@ -94,6 +97,8 @@ struct Grave: Codable, Identifiable, Equatable {
     /// Where the first press came from, and how many different people pressed.
     var first: String?
     var people: Int = 0
+    /// Flowers left on the grave by everyone, one a person a day.
+    var flowers: Int? = nil
     var id: Int { n }
 }
 

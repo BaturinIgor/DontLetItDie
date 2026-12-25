@@ -6,7 +6,7 @@ No account or login is needed. The app works as soon as it opens.
 
 **Test world.** Review and TestFlight builds play in a separate test world, so nothing you do or buy touches the creature that real players see. Purchases behave exactly as in the real world.
 
-**How to see a death and the revival purchase.** Settings (the gear) > "Test world: drain the battery". The creature dies within ten seconds. The dark screen then offers "Bring Kevin back" (consumable, four price tiers that rise with each revival of the same creature).
+**How to see a death and the revival purchase.** Settings (the gear) > "Test world: drain the battery". The creature dies within ten seconds. The dark screen then offers "Bring Kevin back" (consumable). The first revival of a creature is one life at the first price, the second one life at the second price. From the third on it takes several people: each buys one life ("Join the rescue"), and the creature comes back when five (later ten) have joined in time. A life that was not used, because the others did not come or someone else was faster, stays with the buyer, never expires, and is offered as "Use your saved life" the next time. A revived creature cannot die for one hour.
 
 **Where the other purchases are.**
 - Dress the creature for a day: the shirt icon > Wardrobe.

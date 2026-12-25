@@ -5,7 +5,7 @@ import StoreKit
 @MainActor @Observable
 final class Shop {
     static let prefix = "com.baturin.dontletitdie."
-    static let ids = ["revive.1", "revive.2", "revive.3", "revive.4", "name.1", "outfit.1", "leaves.20"].map { prefix + $0 }
+    static let ids = ["revive.1", "revive.2", "name.1", "outfit.1", "leaves.20"].map { prefix + $0 }
     private(set) var products: [String: Product] = [:]
     private(set) var buying = false
     @ObservationIgnored private let game: Game
@@ -22,7 +22,7 @@ final class Shop {
 
     /// The price from the App Store. The demo shows the planned US prices.
     func price(_ id: String) -> String? {
-        if DemoAPI.scene != nil { return ["revive.1": "$0.99", "revive.2": "$1.99", "revive.3": "$4.99", "revive.4": "$9.99", "name.1": "$2.99", "outfit.1": "$1.99", "leaves.20": "$1.99"][id] }
+        if DemoAPI.scene != nil { return ["revive.1": "$0.99", "revive.2": "$1.99", "name.1": "$2.99", "outfit.1": "$1.99", "leaves.20": "$1.99"][id] }
         return products[Self.prefix + id]?.displayPrice
     }
 

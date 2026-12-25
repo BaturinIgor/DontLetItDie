@@ -458,6 +458,22 @@ test('a large crowd is timed by its quietest hour', async () => {
   assert.ok(s.state.window >= rules.windowFor(players, 23));
 });
 
+test('a flower a day on a grave, counted for everyone', async () => {
+  const t = await join(), u = await join();
+  let s = (await me(t)).state; await press(t);
+  assert.equal((await me(t)).me.here, 1); assert.ok((await me(t)).state.keepers >= 1);
+  s = (await me(t)).state; await wait(s.deadline - s.now + 11 * MIN);
+  const dead = s.n;
+  assert.equal((await call('POST', '/v1/flower', t, { n: dead + 1 })).status, 404);
+  assert.equal((await call('POST', '/v1/flower', t, { n: dead })).flowers, 1);
+  assert.equal((await call('POST', '/v1/flower', t, { n: dead })).flowers, 1);
+  assert.equal((await call('POST', '/v1/flower', u, { n: dead })).flowers, 2);
+  await wait(DAY);
+  assert.equal((await call('POST', '/v1/flower', t, { n: dead })).flowers, 3);
+  assert.equal((await call('GET', '/v1/graves')).graves.find(g => g.n === dead).flowers, 3);
+  assert.equal((await me(t)).me.here, 0);
+});
+
 test('the battery can be drained on request in the test world only', async () => {
   const t = await join();
   assert.equal((await call('POST', '/v1/test/drain', t, {})).status, 404);

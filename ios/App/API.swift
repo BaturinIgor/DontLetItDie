@@ -26,6 +26,8 @@ struct Me: Codable, Equatable {
     var saves: Int
     var best: Rank?
     var streak: Int
+    /// How many times this person has pressed for the creature that is alive now.
+    var here: Int? = nil
     var credits: Int
     /// The code in this person's own link, and how many friends pressed through it.
     var ref: String? = nil
@@ -50,6 +52,7 @@ struct Reply: Codable {
     var revived: Bool?
     /// The person's life went into the world's collection for a revival, which is not complete yet.
     var joined: Bool?
+    var flowers: Int?
     var golden: Bool?
 }
 
@@ -69,6 +72,8 @@ protocol WorldAPI {
     func vote(_ poll: Int, _ choice: String) async throws -> Reply
     func push(token: String, sandbox: Bool) async throws
     func graves() async throws -> [Grave]
+    /// Leaves today's flower on a grave and says how many lie there now.
+    func flower(_ n: Int) async throws -> Int
     func forgetMe() async throws
     /// Test world only: empties the battery, so that a death can be seen without waiting.
     func drain() async throws -> Reply
@@ -134,6 +139,7 @@ actor LiveAPI: WorldAPI {
     func push(token: String, sandbox: Bool) async throws {
         let _: Reply = try await call("POST", "v1/push", ["token": token, "sandbox": sandbox, "tz": TimeZone.current.secondsFromGMT() / 60])
     }
+    func flower(_ n: Int) async throws -> Int { let r: Reply = try await call("POST", "v1/flower", ["n": n]); return r.flowers ?? 0 }
     func graves() async throws -> [Grave] { let y: Yard = try await send("GET", "v1/graves", nil, token: nil); return y.graves }
     func drain() async throws -> Reply { try await call("POST", "v1/test/drain") }
     func forgetMe() async throws {
