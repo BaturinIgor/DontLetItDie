@@ -40,7 +40,7 @@ final class Game {
                 let left = self.world?.left(at: self.now) ?? 0
                 // With a long timer little happens, so ask less often: every request counts towards the server's limit.
                 let calm = min(20, max(4, (self.world?.window ?? 0) / 60_000))
-                try? await Task.sleep(for: .seconds(self.offline ? 5 : self.world?.isDead == true ? 4 : left < 10_000 ? 1.5 : left < 60_000 ? 4 : calm))
+                try? await Task.sleep(for: .seconds(self.offline ? 5 : self.world?.isDead == true ? (self.world?.revive?.pool == true ? 4 : 15) : left < 10_000 ? 1.5 : left < 60_000 ? 4 : calm))
                 if Task.isCancelled { return }
                 turn += 1
                 if turn % 12 == 0 || self.me == nil || self.offline { await self.refresh() } else { await self.look() }

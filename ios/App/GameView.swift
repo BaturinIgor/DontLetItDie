@@ -197,7 +197,7 @@ struct GameView: View {
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text("Time left: \(digits)"))
                 }
-                LiveCreature(world: w, mood: mood, dizzy: eggs?.dizzy ?? false, saved: saved, time: { game.now })
+                LiveCreature(world: w, mood: mood, dizzy: eggs?.dizzy ?? false, saved: saved, covered: sheet != nil || phase != .active, time: { game.now })
                     .scaleEffect(x: squash ? 1.16 : 1, y: squash ? 0.8 : 1, anchor: .bottom)
                     .frame(width: min(250, g.size.width * 0.68), height: g.size.height * 0.6)
                     .rotationEffect(.degrees(eggs?.flipped == true && !w.isDead ? 180 : 0))
@@ -303,6 +303,8 @@ struct LiveCreature: View {
     var mood: Mood
     var dizzy: Bool
     var saved: Bool
+    /// A sheet lies over him or the app is not in front: nothing should move or decode then.
+    var covered = false
     /// The server's time in milliseconds.
     var time: () -> Double
     @State private var filmReady = false
@@ -324,21 +326,28 @@ struct LiveCreature: View {
         }
     }
 
+    private func kevin(_ clip: Creature.Clip?, blink: Bool) -> some View {
+        Creature(mood: mood, stage: world.stage, party: world.party, dizzy: dizzy, outfit: world.outfit.flatMap { Outfit(rawValue: $0.key) },
+                 charge: world.isDead ? 0 : world.left(at: time()) / max(1, world.window), blink: blink, saved: saved,
+                 film: still ? nil : clip.flatMap { Film.view($0.rawValue, loops: $0.loops, playing: !covered, ready: $filmReady) }, filmReady: filmReady, clip: clip)
+            .id(saved && !world.isDead ? 9 : world.panic == true && !world.isDead ? 8 : yawning && mood == .happy ? 7 : mood.rawValue)
+            .transition(.asymmetric(insertion: .scale(scale: 0.9, anchor: .bottom).combined(with: .opacity), removal: .opacity))
+    }
+
     var body: some View {
         let clip = clip
-        return TimelineView(.animation(paused: still || DemoAPI.scene != nil)) { frame in
+        let alive = !world.isDead && !still
+        // With a film on screen the drawing under it changes only when the battery does, and this body already runs
+        // four times a second: build him once here, and let the display's clock do no more than move him.
+        // Only the last minute, when the battery visibly runs out, is drawn frame by frame.
+        let steady = clip != nil && filmReady && world.left(at: time()) > 60_000
+        let built = kevin(clip, blink: false)
+        return TimelineView(.animation(minimumInterval: 1.0 / 30, paused: still || DemoAPI.scene != nil || world.isDead || covered || Film.frugal)) { frame in
             let t = frame.date.timeIntervalSinceReferenceDate
-            let now = time()
-            let alive = !world.isDead && !still
             let breath = alive ? sin(t * 2 * .pi / 3.4) : 0
             let tremble = alive && mood == .sick && !filmReady ? sin(t * 2 * .pi * 7) * 1.6 : 0
             ZStack(alignment: .bottom) {
-                Creature(mood: mood, stage: world.stage, party: world.party, dizzy: dizzy, outfit: world.outfit.flatMap { Outfit(rawValue: $0.key) },
-                         charge: world.isDead ? 0 : world.left(at: now) / max(1, world.window),
-                         blink: alive && !filmReady && t.truncatingRemainder(dividingBy: 4.6) < 0.13, saved: saved,
-                         film: still ? nil : clip.flatMap { Film.view($0.rawValue, loops: $0.loops, ready: $filmReady) }, filmReady: filmReady, clip: clip)
-                    .id(saved && !world.isDead ? 9 : world.panic == true && !world.isDead ? 8 : yawning && mood == .happy ? 7 : mood.rawValue)
-                    .transition(.asymmetric(insertion: .scale(scale: 0.9, anchor: .bottom).combined(with: .opacity), removal: .opacity))
+                steady ? built : kevin(clip, blink: alive && !filmReady && t.truncatingRemainder(dividingBy: 4.6) < 0.13)
             }
             .scaleEffect(x: 1 - 0.012 * breath, y: 1 + 0.018 * breath, anchor: .bottom)
             .rotationEffect(.degrees(alive ? sin(t * 2 * .pi / 5.3) * 0.9 : 0), anchor: .bottom)
@@ -352,6 +361,7 @@ struct LiveCreature: View {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(38))
                 guard !Task.isCancelled else { return }
+                guard !covered, !Film.frugal, mood == .happy, !saved else { continue }
                 yawning = true
                 try? await Task.sleep(for: .seconds(7)) // as long as the film of the yawn
                 yawning = false

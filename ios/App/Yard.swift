@@ -168,7 +168,7 @@ struct YardView: View {
         // The film has him float by itself; the still picture stands in until it is ready and for reduced motion.
         ZStack {
             Image("Ghost").resizable().interpolation(.high).scaledToFit().frame(height: 92).opacity(ghostReady ? 0 : 0.88)
-            if !calm, DemoAPI.scene == nil, let film = Film.view("kevin-ghost", ready: $ghostReady) {
+            if !calm, DemoAPI.scene == nil, let film = Film.view("kevin-ghost", playing: chosen == nil, ready: $ghostReady) {
                 film.frame(width: 174, height: 174).offset(x: -3, y: 2).opacity(ghostReady ? 0.9 : 0)
             }
         }
@@ -203,7 +203,7 @@ struct YardView: View {
         }
         .frame(maxWidth: .infinity, alignment: left ? .leading : .trailing)
         return HStack(alignment: .bottom, spacing: 10) {
-            let tomb = Tomb(grave: g, stone: stone).overlay(alignment: left ? .bottomTrailing : .bottomLeading) { if (g.candles ?? 0) > 0 { Candle(count: g.candles ?? 0).scaleEffect(0.7, anchor: .bottom).offset(y: -4) } }
+            let tomb = Tomb(grave: g, stone: stone).overlay(alignment: left ? .bottomTrailing : .bottomLeading) { if (g.candles ?? 0) > 0 { Candle(count: g.candles ?? 0, still: true).scaleEffect(0.7, anchor: .bottom).offset(y: -4) } }
             if left { tomb; words } else { words; tomb }
         }
         .padding(.horizontal, 18).padding(.top, 26)

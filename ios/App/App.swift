@@ -22,6 +22,7 @@ struct DontLetItDieApp: App {
                 .environment(game)
                 .environment(shop)
                 .task { await shop.load() }
+                .task { try? await Task.sleep(for: .seconds(2)); Sound.warm() }
         }
         .onChange(of: phase, initial: true) {
             if phase == .active { game.start(); Watch.renew() } else if phase == .background { game.stop() }

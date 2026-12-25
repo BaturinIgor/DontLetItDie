@@ -11,13 +11,17 @@ enum Sound {
 
     static func play(_ kind: Kind) {
         guard on, DemoAPI.scene == nil else { return }
-        if players.isEmpty {
-            try? AVAudioSession.sharedInstance().setCategory(.ambient, options: .mixWithOthers)
-            for k in Kind.allCases { players[k] = try? AVAudioPlayer(data: wav(samples(k))) }
-        }
+        warm()
         guard let p = players[kind] else { return }
         p.currentTime = 0
         p.play()
+    }
+
+    /// Makes the sounds ahead of the first press, so the press itself never waits for them.
+    static func warm() {
+        guard players.isEmpty, on, DemoAPI.scene == nil else { return }
+        try? AVAudioSession.sharedInstance().setCategory(.ambient, options: .mixWithOthers)
+        for k in Kind.allCases { players[k] = try? AVAudioPlayer(data: wav(samples(k))); players[k]?.prepareToPlay() }
     }
 
     /// One soft note: a sine that fades in within a few milliseconds and dies away, so nothing clicks.

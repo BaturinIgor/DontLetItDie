@@ -71,15 +71,16 @@ struct Candle: View {
 
     var body: some View {
         let n = count >= 25 ? 3 : count >= 5 ? 2 : 1
-        TimelineView(.animation(paused: still || calm)) { t in
+        TimelineView(.animation(minimumInterval: 1.0 / 20, paused: still || calm || Film.frugal)) { t in
             let s = still || calm ? 0 : t.date.timeIntervalSinceReferenceDate
             HStack(alignment: .bottom, spacing: -8) {
                 ForEach(0..<n, id: \.self) { i in
                     let sway = sin(s * 2.1 + Double(i) * 1.7), breath = sin(s * 3.3 + Double(i))
                     Image("Candle").resizable().interpolation(.high).scaledToFit().frame(height: [44.0, 34, 39][i])
                         .background(alignment: .top) {
-                            Circle().fill(Color(hex: 0xFFB13D)).frame(width: 34, height: 34).blur(radius: 12)
-                                .opacity(0.5 + 0.18 * breath).scaleEffect(1 + 0.1 * sway).offset(y: -12)
+                            // A gradient, not a blur: a blur under a moving opacity is filtered again on every frame.
+                            Circle().fill(RadialGradient(colors: [Color(hex: 0xFFB13D), Color(hex: 0xFFB13D).opacity(0)], center: .center, startRadius: 2, endRadius: 29)).frame(width: 58, height: 58)
+                                .opacity(0.5 + 0.18 * breath).scaleEffect(1 + 0.1 * sway).offset(y: -24)
                         }
                 }
             }
