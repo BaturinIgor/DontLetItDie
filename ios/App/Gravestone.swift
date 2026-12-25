@@ -5,11 +5,15 @@ struct Gravestone: View {
     var grave: Grave
     var stone: Stone = .plain
     var flowers = 0
+    var candles = 0
+    /// The shared picture is a still, so its flame does not move.
+    var still = false
 
     var body: some View {
         VStack(spacing: 14) {
             Tomb(grave: grave, stone: stone, scale: 1.7, lines: [String(localized: "Lived \(Say.span(grave.died - grave.born))"), Epitaph.line(grave)])
                 .overlay(alignment: .bottom) { bouquet.offset(y: 6) }
+                .overlay(alignment: .bottomTrailing) { if candles > 0 { Candle(count: candles, still: still).offset(x: -6, y: 4) } }
             VStack(spacing: 7) {
                 if grave.saves == 0 {
                     plaque("Presses", "0")
@@ -20,6 +24,7 @@ struct Gravestone: View {
                     if let c = Say.country(grave.top) { plaque("Cared the most", "\(Say.flag(grave.top ?? "")) \(c)") }
                     if grave.revived > 0 { plaque("Brought back", grave.revived.formatted()) }
                 }
+                if candles > 0 { plaque("Candles", candles.formatted()) }
                 plaque("Let down by", String(localized: "everyone else"))
             }
         }
@@ -53,16 +58,50 @@ struct Gravestone: View {
     }
 }
 
+/// One to three candles by how many were lit. The flame sways slowly, so the grave is never quite still.
+struct Candle: View {
+    var count = 1
+    var still = false
+    @Environment(\.accessibilityReduceMotion) private var calm
+
+    var body: some View {
+        let n = count >= 25 ? 3 : count >= 5 ? 2 : 1
+        TimelineView(.animation(paused: still || calm)) { t in
+            let s = still || calm ? 0 : t.date.timeIntervalSinceReferenceDate
+            HStack(alignment: .bottom, spacing: 3) {
+                ForEach(0..<n, id: \.self) { i in
+                    let sway = sin(s * 2.1 + Double(i) * 1.7), breath = sin(s * 3.3 + Double(i))
+                    VStack(spacing: -1) {
+                        Ellipse().fill(Color(hex: 0xFFD23F))
+                            .overlay { Ellipse().fill(Color(hex: 0xFF7A3D)).scaleEffect(0.5).offset(y: 3) }
+                            .frame(width: 11, height: 17)
+                            .scaleEffect(x: 1 - 0.06 * breath, y: 1 + 0.08 * breath, anchor: .bottom)
+                            .rotationEffect(.degrees(sway * 5), anchor: .bottom)
+                            .shadow(color: Color(hex: 0xFFD23F).opacity(0.55 + 0.15 * breath), radius: 9)
+                        RoundedRectangle(cornerRadius: 3).fill(Color(hex: 0xFFF6D6))
+                            .overlay { RoundedRectangle(cornerRadius: 3).stroke(Tomb.ink, lineWidth: 3) }
+                            .frame(width: 13, height: [26.0, 18, 22][i])
+                    }
+                }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 struct GravePage: View {
     var grave: Grave
     var stone: Stone = .plain
     /// Tells the graveyard that the count on a grave changed.
     var onFlower: (Int, Int) -> Void = { _, _ in }
+    var onCandle: (Int, Int) -> Void = { _, _ in }
     @Environment(Game.self) private var game
     @Environment(\.dismiss) private var dismiss
     @State private var image: Image?
     @State private var flowers = 0
     @State private var left = false
+    @State private var candles = 0
+    @Environment(Shop.self) private var shop
 
     var body: some View {
         ScrollView {
@@ -72,7 +111,7 @@ struct GravePage: View {
                     Spacer(minLength: 8)
                     Button { dismiss() } label: { Image(systemName: "xmark") }.buttonStyle(Pill(fill: Color(hex: 0x4A4051), ink: Color(hex: 0xF6EEF2), side: 13)).accessibilityLabel(Text("Close")).accessibilityIdentifier("close")
                 }
-                Gravestone(grave: grave, stone: stone, flowers: flowers).frame(maxWidth: .infinity)
+                Gravestone(grave: grave, stone: stone, flowers: flowers, candles: candles).frame(maxWidth: .infinity)
                 Button {
                     Task {
                         guard let n = try? await game.api.flower(grave.n) else { return }
@@ -87,6 +126,23 @@ struct GravePage: View {
                 }
                 .buttonStyle(Pill(fill: Color(hex: 0xFFF6D6), ink: Look.wine, height: 60)).disabled(left).accessibilityIdentifier("flower")
                 if !left, flowers > 0 { Text("\(flowers.formatted()) flowers lie here. One a day from each of us.").font(.system(.footnote, design: .rounded, weight: .semibold)).opacity(0.7) }
+                Button {
+                    Task {
+                        Track.log("candle_tap", ["creature": grave.n])
+                        guard await shop.candle(grave.n) else { return }
+                        withAnimation(.spring) { candles = shop.lit?.n == grave.n ? shop.lit?.count ?? candles + 1 : candles + 1 }
+                        onCandle(grave.n, candles)
+                        Sound.play(.candle)
+                    }
+                } label: {
+                    Text("Light a candle, \(shop.price("candle.1") ?? "")").font(.system(.title3, design: .rounded, weight: .black)).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(Pill(fill: Color(hex: 0xFFD23F), ink: Look.wine, height: 60)).disabled(shop.buying).accessibilityIdentifier("candle")
+                Group {
+                    if candles > 0, let c = Say.country(grave.lit) { Text("\(candles.formatted()) candles burn here. The latest was lit in \(c). A candle stays for good and everyone sees it.") }
+                    else { Text("A candle stays on \(grave.name)'s grave for good, and everyone in the world sees it burn.") }
+                }
+                .font(.system(.footnote, design: .rounded, weight: .semibold)).opacity(0.7).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 if let image {
                     ShareLink(item: image, message: Text(verbatim: game.link.absoluteString), preview: SharePreview(Text(verbatim: "Don't Let It Die"), image: image)) {
                         Text("Share the grave").font(.system(.title3, design: .rounded, weight: .black)).frame(maxWidth: .infinity)
@@ -99,10 +155,11 @@ struct GravePage: View {
         .font(.system(.body, design: .rounded, weight: .medium))
         .foregroundStyle(Color(hex: 0xF6EEF2))
         .presentationBackground(Color(hex: 0x1F1A22))
-        .onAppear { flowers = grave.flowers ?? 0 }
-        .task(id: flowers) {
+        .onAppear { flowers = grave.flowers ?? 0; candles = grave.candles ?? 0 }
+        .task { await shop.load() }
+        .task(id: flowers + candles * 1_000_000) {
             let story = VStack(spacing: 22) {
-                Gravestone(grave: grave, stone: stone, flowers: flowers)
+                Gravestone(grave: grave, stone: stone, flowers: flowers, candles: candles, still: true)
                 Text(verbatim: "Don't Let It Die").font(.system(size: 22, weight: .black, design: .rounded)).foregroundStyle(Color(hex: 0xF6EEF2))
             }
             .frame(width: 360, height: 640).background(Color(hex: 0x1F1A22))

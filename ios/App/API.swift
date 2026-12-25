@@ -53,6 +53,7 @@ struct Reply: Codable {
     /// The person's life went into the world's collection for a revival, which is not complete yet.
     var joined: Bool?
     var flowers: Int?
+    var candles: Int?
     var golden: Bool?
 }
 
@@ -74,6 +75,8 @@ protocol WorldAPI {
     func graves() async throws -> [Grave]
     /// Leaves today's flower on a grave and says how many lie there now.
     func flower(_ n: Int) async throws -> Int
+    /// Lights a paid candle on a grave and says how many burn there now.
+    func candle(_ n: Int, jws: String) async throws -> Reply
     func forgetMe() async throws
     /// Test world only: empties the battery, so that a death can be seen without waiting.
     func drain() async throws -> Reply
@@ -140,6 +143,7 @@ actor LiveAPI: WorldAPI {
         let _: Reply = try await call("POST", "v1/push", ["token": token, "sandbox": sandbox, "tz": TimeZone.current.secondsFromGMT() / 60])
     }
     func flower(_ n: Int) async throws -> Int { let r: Reply = try await call("POST", "v1/flower", ["n": n]); return r.flowers ?? 0 }
+    func candle(_ n: Int, jws: String) async throws -> Reply { try await call("POST", "v1/candle", ["n": n, "jws": jws]) }
     func graves() async throws -> [Grave] { let y: Yard = try await send("GET", "v1/graves", nil, token: nil); return y.graves }
     func drain() async throws -> Reply { try await call("POST", "v1/test/drain") }
     func forgetMe() async throws {

@@ -99,6 +99,9 @@ struct Grave: Codable, Identifiable, Equatable {
     var people: Int = 0
     /// Flowers left on the grave by everyone, one a person a day.
     var flowers: Int? = nil
+    /// Paid candles burning on the grave, and the country that lit the latest one.
+    var candles: Int? = nil
+    var lit: String? = nil
     var id: Int { n }
 }
 

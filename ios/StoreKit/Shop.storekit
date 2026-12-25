@@ -106,6 +106,21 @@
       "productID": "com.baturin.dontletitdie.leaves.20",
       "referenceName": "20 leaves",
       "type": "Consumable"
+    },
+    {
+      "displayPrice": "0.99",
+      "familyShareable": false,
+      "internalID": "6900000014",
+      "localizations": [
+        {
+          "description": "Burns on a grave for everyone to see.",
+          "displayName": "A candle",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.baturin.dontletitdie.candle.1",
+      "referenceName": "Candle",
+      "type": "Consumable"
     }
   ],
   "settings": {

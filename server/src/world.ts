@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { sendPush, verifyTransaction, type PushEnv } from './apple';
-import { badgesFor, DAY, DUTY_EVERY, DUTY_REST, EGGS, FREE_OUTFITS, freeOutfit, GOLDEN_LEAVES, HOLD, HOUR, REVIVE_GIFT, poolSize, POOL_EXTRA, isParty, isReal, LEAVES_PACK, LEAVES_PRODUCT, leavesFor, MIN, NAME_PRODUCT, NAMES, nextPoll, optionsFor, OUTFIT_PRODUCT, PAID_OUTFITS, PARTY_COUNTRIES, POLL_KINDS, POLL_LENGTH, type PollKind, PRESS_EVERY, REVIVE_PRODUCTS, REVIVE_WINDOW, NURSERY_BANK, NURSERY_BIRTH, nurseryAdd, rankFor, stageFor, validName, windowFor, INVITE_LEAVES, INVITES_A_DAY } from './rules';
+import { badgesFor, DAY, DUTY_EVERY, DUTY_REST, EGGS, FREE_OUTFITS, freeOutfit, GOLDEN_LEAVES, HOLD, HOUR, REVIVE_GIFT, poolSize, POOL_EXTRA, isParty, isReal, LEAVES_PACK, LEAVES_PRODUCT, CANDLE_PRODUCT, leavesFor, MIN, NAME_PRODUCT, NAMES, nextPoll, optionsFor, OUTFIT_PRODUCT, PAID_OUTFITS, PARTY_COUNTRIES, POLL_KINDS, POLL_LENGTH, type PollKind, PRESS_EVERY, REVIVE_PRODUCTS, REVIVE_WINDOW, NURSERY_BANK, NURSERY_BIRTH, nurseryAdd, rankFor, stageFor, validName, windowFor, INVITE_LEAVES, INVITES_A_DAY } from './rules';
 
 export interface Env extends PushEnv {
   WORLD: DurableObjectNamespace<World>;
@@ -60,6 +60,7 @@ export class World extends DurableObject<Env> {
       CREATE TABLE IF NOT EXISTS chip(n INTEGER, user TEXT, PRIMARY KEY(n, user)) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS flower(n INTEGER, user TEXT, day INTEGER, PRIMARY KEY(n, user, day)) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS bloom(n INTEGER PRIMARY KEY, c INTEGER);
+      CREATE TABLE IF NOT EXISTS candle(n INTEGER PRIMARY KEY, c INTEGER, country TEXT);
       CREATE TABLE IF NOT EXISTS panic(day INTEGER PRIMARY KEY, at INTEGER, done INTEGER DEFAULT 0);
       CREATE TABLE IF NOT EXISTS golden(day INTEGER PRIMARY KEY, at INTEGER, user TEXT, country TEXT, found INTEGER);
       CREATE TABLE IF NOT EXISTS outbox(id INTEGER PRIMARY KEY, user TEXT, kind TEXT, args TEXT, expires INTEGER);
@@ -360,7 +361,7 @@ export class World extends DurableObject<Env> {
     if (path === '/v1/state') return ok(this.view(c));
     if (path.startsWith('/v1/graves')) {
       const before = Number(b?.before) || 1e9;
-      return ok({ graves: this.all(`SELECT c.n, name, born, died, saves, revived, last_country country, last_left "left", e.top, e.first, COALESCE(e.c, 0) people, COALESCE(f.c, 0) flowers FROM creature c LEFT JOIN edition e ON e.n=c.n LEFT JOIN bloom f ON f.n=c.n WHERE died IS NOT NULL AND c.n < ? AND c.n < ? ORDER BY c.n DESC LIMIT 50`, c.n, before) });
+      return ok({ graves: this.all(`SELECT c.n, name, born, died, saves, revived, last_country country, last_left "left", e.top, e.first, COALESCE(e.c, 0) people, COALESCE(f.c, 0) flowers, COALESCE(k.c, 0) candles, k.country lit FROM creature c LEFT JOIN edition e ON e.n=c.n LEFT JOIN bloom f ON f.n=c.n LEFT JOIN candle k ON k.n=c.n WHERE died IS NOT NULL AND c.n < ? AND c.n < ? ORDER BY c.n DESC LIMIT 50`, c.n, before) });
     }
     if (path === '/v1/join' && method === 'POST') {
       const id = crypto.randomUUID(), secret = crypto.randomUUID() + crypto.randomUUID();
@@ -499,6 +500,17 @@ export class World extends DurableObject<Env> {
         }
         return reply({ flowers: this.one<{ c: number }>(`SELECT c FROM bloom WHERE n=?`, n)!.c });
       }
+      case 'POST /v1/candle': {
+        // A paid candle burns on a grave for everyone to see. It is paid for before it is placed, so it always lands
+        // somewhere: on the newest grave if the chosen one is not there.
+        const t = typeof b?.jws === 'string' ? await this.pay(b.jws, id) : null;
+        if (!t || t.product !== CANDLE_PRODUCT) return no(402, 'payment');
+        const grave = this.one<{ n: number }>(`SELECT n FROM creature WHERE n=? AND died IS NOT NULL AND n < ?`, Number(b?.n), c.n)
+          ?? this.one<{ n: number }>(`SELECT n FROM creature WHERE died IS NOT NULL AND n < ? ORDER BY n DESC LIMIT 1`, c.n);
+        if (!grave) return no(404, 'grave');
+        if (t.isNew) this.sql.exec(`INSERT INTO candle VALUES(?,1,?) ON CONFLICT(n) DO UPDATE SET c=c+1, country=excluded.country`, grave.n, country);
+        return reply({ candles: this.one<{ c: number }>(`SELECT c FROM candle WHERE n=?`, grave.n)?.c ?? 0 });
+      }
       case 'POST /v1/poll': {
         if (!POLL_KINDS.includes(b?.kind)) return no(400, 'poll');
         this.tick();
@@ -591,7 +603,7 @@ export class World extends DurableObject<Env> {
     const seen = this.one<{ user: string | null }>(`SELECT user FROM tx WHERE id=?`, t.transactionId);
     // A purchase whose account was deleted has nobody to go to: accept it, give nothing, let the phone close it.
     if (seen) return seen.user === user || seen.user === null ? { product, isNew: false } : null;
-    if (![...REVIVE_PRODUCTS, NAME_PRODUCT, OUTFIT_PRODUCT, LEAVES_PRODUCT].includes(product)) return null;
+    if (![...REVIVE_PRODUCTS, NAME_PRODUCT, OUTFIT_PRODUCT, LEAVES_PRODUCT, CANDLE_PRODUCT].includes(product)) return null;
     this.sql.exec(`INSERT INTO tx VALUES(?,?,?,?)`, t.transactionId, user, product, this.now());
     return { product, isNew: true };
   }

@@ -11,6 +11,7 @@ No account or login is needed. The app works as soon as it opens.
 **Where the other purchases are.**
 - Dress the creature for a day: the shirt icon > Wardrobe.
 - Name a future creature: the gravestone icon > "Name a future creature".
+- A candle (burns on the grave of a past creature for everyone to see, forever): the gravestone icon "Graves" > tap any grave > "Light a candle".
 - Leaves (soft currency that decides which question the world votes on next): the globe icon > "Get 20 leaves".
 
 All purchases are consumables. A purchase made without a stored choice (for example a name bought with an empty field after a reinstall) is kept on the server and can be used later.

@@ -75,12 +75,13 @@ actor DemoAPI: WorldAPI {
     func push(token: String, sandbox: Bool) async throws {}
     func graves() async throws -> [Grave] {
         let now = Self.ms, h = 3_600_000.0
-        return [.init(n: 46, name: "Brenda", born: now - 210 * h, died: now - 155 * h, saves: 9120, revived: 0, country: "NO", top: "BR", first: "IT", people: 3_120, flowers: 1204),
+        return [.init(n: 46, name: "Brenda", born: now - 210 * h, died: now - 155 * h, saves: 9120, revived: 0, country: "NO", top: "BR", first: "IT", people: 3_120, flowers: 1204, candles: 31, lit: "BR"),
                 .init(n: 45, name: "Mr. Soup", born: now - 211 * h - 60_000, died: now - 211 * h, saves: 0, revived: 0, country: nil),
-                .init(n: 44, name: "Dumpling", born: now - 670 * h, died: now - 212 * h, saves: 80_311, revived: 2, country: "JP", top: "JP", first: "CA", people: 11_402, flowers: 18_930),
+                .init(n: 44, name: "Dumpling", born: now - 670 * h, died: now - 212 * h, saves: 80_311, revived: 2, country: "JP", top: "JP", first: "CA", people: 11_402, flowers: 18_930, candles: 212, lit: "JP"),
                 .init(n: 43, name: "Greg", born: now - 675 * h, died: now - 671 * h, saves: 214, revived: 1, country: "DE", top: "US", first: "US", people: 61, flowers: 3)]
     }
     private var laid: [Int: Int] = [46: 1204, 44: 18_930, 43: 3]
+    func candle(_ n: Int, jws: String) async throws -> Reply { lit[n, default: n == 44 ? 212 : 0] += 1; var r = reply(); r.candles = lit[n]; return r }
     func flower(_ n: Int) async throws -> Int { laid[n, default: 0] += 1; return laid[n] ?? 1 }
     func forgetMe() async throws {}
     func drain() async throws -> Reply { world.deadline = Self.ms + 8000; return reply() }

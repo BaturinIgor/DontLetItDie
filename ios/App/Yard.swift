@@ -69,8 +69,8 @@ struct Tomb: View {
                     .padding(.bottom, stone == .grand || stone == .gold ? 14 * scale : 0)
                 if stone == .cracked {
                     Path { p in
-                        p.move(to: CGPoint(x: w * 0.62, y: 0)); p.addLine(to: CGPoint(x: w * 0.5, y: h * 0.3))
-                        p.addLine(to: CGPoint(x: w * 0.66, y: h * 0.48)); p.addLine(to: CGPoint(x: w * 0.56, y: h * 0.74))
+                        p.move(to: CGPoint(x: w * 0.8, y: h * 0.1)); p.addLine(to: CGPoint(x: w * 0.7, y: h * 0.26))
+                        p.addLine(to: CGPoint(x: w * 0.84, y: h * 0.4)); p.addLine(to: CGPoint(x: w * 0.76, y: h * 0.58))
                     }
                     .stroke(Self.ink, style: StrokeStyle(lineWidth: 3 * scale, lineCap: .round, lineJoin: .round))
                 }
@@ -82,7 +82,7 @@ struct Tomb: View {
                     }
                 }
                 .foregroundStyle(stone == .gold ? Look.ink : Color(hex: 0x2B2430))
-                .padding(.horizontal, 12 * scale)
+                .padding(.leading, 12 * scale).padding(.trailing, (stone == .cracked ? 26 : 12) * scale)
                 .padding(.top, (stone == .plank ? 14 : stone == .cracked ? 14 : 30) * scale)
                 .padding(.bottom, (stone == .grand || stone == .gold ? 26 : 8) * scale)
                 .frame(maxHeight: .infinity, alignment: lines.isEmpty ? .center : .top)
@@ -121,6 +121,7 @@ enum Epitaph {
 struct YardView: View {
     var open: (Sheet) -> Void
     @Environment(Game.self) private var game
+    @Environment(Shop.self) private var shop
     @Environment(\.dismiss) private var dismiss
     @State private var graves: [Grave]?
     @State private var failed = false
@@ -160,8 +161,10 @@ struct YardView: View {
         .sheet(item: $chosen) { g in
             GravePage(grave: g, stone: Stone.of(g, record: isRecord(g))) { n, count in
                 if let i = graves?.firstIndex(where: { $0.n == n }) { graves?[i].flowers = count }
+            } onCandle: { n, count in
+                if let i = graves?.firstIndex(where: { $0.n == n }) { graves?[i].candles = count }
             }
-            .environment(game).presentationDragIndicator(.visible)
+            .environment(game).environment(shop).presentationDragIndicator(.visible)
         }
     }
 
@@ -204,11 +207,13 @@ struct YardView: View {
             HStack(spacing: 6) {
                 if let top = g.top, !Say.flag(top).isEmpty { Text(verbatim: Say.flag(top)) }
                 if (g.flowers ?? 0) > 0 { Label { Text(verbatim: (g.flowers ?? 0).formatted()) } icon: { Image(systemName: "camera.macro") }.font(.system(.footnote, design: .rounded, weight: .bold)).foregroundStyle(Color(hex: 0xFF9D5C)) }
+                if (g.candles ?? 0) > 0 { Label { Text(verbatim: (g.candles ?? 0).formatted()) } icon: { Image(systemName: "flame.fill") }.font(.system(.footnote, design: .rounded, weight: .bold)).foregroundStyle(Color(hex: 0xFFD23F)) }
             }
         }
         .frame(maxWidth: .infinity, alignment: left ? .leading : .trailing)
         return HStack(alignment: .bottom, spacing: 10) {
-            if left { Tomb(grave: g, stone: stone); words } else { words; Tomb(grave: g, stone: stone) }
+            let tomb = Tomb(grave: g, stone: stone).overlay(alignment: left ? .bottomTrailing : .bottomLeading) { if (g.candles ?? 0) > 0 { Candle(count: g.candles ?? 0).scaleEffect(0.7, anchor: .bottom).offset(y: -4) } }
+            if left { tomb; words } else { words; tomb }
         }
         .padding(.horizontal, 18).padding(.top, 26)
         .background(alignment: .bottom) { Ellipse().fill(hill).frame(height: 70).offset(y: 40).padding(.horizontal, -60) }

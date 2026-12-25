@@ -18,6 +18,7 @@ ITEMS = [
     dict(id="name.1", ref="Name a creature", price="2.99", name="Name a future creature", desc="Your name joins the queue for a creature."),
     dict(id="outfit.1", ref="Outfit for a day", price="1.99", name="Dress it for a day", desc="The whole world sees it for 24 hours."),
     dict(id="leaves.20", ref="20 leaves", price="1.99", name="20 leaves", desc="Leaves choose what the world votes on."),
+    dict(id="candle.1", ref="Candle", price="0.99", name="A candle on a grave", desc="Burns on a grave for everyone to see."),
 ]
 
 

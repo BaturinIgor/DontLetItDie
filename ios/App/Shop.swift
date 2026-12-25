@@ -5,9 +5,11 @@ import StoreKit
 @MainActor @Observable
 final class Shop {
     static let prefix = "com.baturin.dontletitdie."
-    static let ids = ["revive.1", "revive.2", "name.1", "outfit.1", "leaves.20"].map { prefix + $0 }
+    static let ids = ["revive.1", "revive.2", "name.1", "outfit.1", "leaves.20", "candle.1"].map { prefix + $0 }
     private(set) var products: [String: Product] = [:]
     private(set) var buying = false
+    /// The grave that just got a candle and how many burn there now.
+    private(set) var lit: (n: Int, count: Int)?
     @ObservationIgnored private let game: Game
     @ObservationIgnored private var updates: Task<Void, Never>?
 
@@ -22,7 +24,7 @@ final class Shop {
 
     /// The price from the App Store. The demo shows the planned US prices.
     func price(_ id: String) -> String? {
-        if DemoAPI.scene != nil { return ["revive.1": "$0.99", "revive.2": "$1.99", "name.1": "$2.99", "outfit.1": "$1.99", "leaves.20": "$1.99"][id] }
+        if DemoAPI.scene != nil { return ["revive.1": "$0.99", "revive.2": "$1.99", "name.1": "$2.99", "outfit.1": "$1.99", "leaves.20": "$1.99", "candle.1": "$0.99"][id] }
         return products[Self.prefix + id]?.displayPrice
     }
 
@@ -45,6 +47,11 @@ final class Shop {
             if r != nil, name == nil { game.notice = String(localized: "Your paid name is waiting. Choose it again, it will not cost anything.") }
         } else if t.productID == Self.prefix + "leaves.20" {
             r = await game.run { try await self.game.api.leaves(jws: jws) }
+        } else if t.productID == Self.prefix + "candle.1" {
+            // Without the chosen grave (a reinstall, another phone) the server puts the candle on the newest one.
+            let n = UserDefaults.standard.integer(forKey: "wantedGrave")
+            r = await game.run { try await self.game.api.candle(n, jws: jws) }
+            if let c = r?.candles { lit = (n, c) }
         } else if t.productID == Self.prefix + "outfit.1" {
             let key = UserDefaults.standard.string(forKey: "wantedOutfit")
             r = await game.run { try await self.game.api.dress(key ?? "", jws: jws) }
@@ -100,6 +107,19 @@ final class Shop {
         defer { buying = false }
         if DemoAPI.scene != nil { return await game.run { try await self.game.api.leaves(jws: "") } != nil }
         return await buy("leaves.20")
+    }
+
+    func candle(_ n: Int) async -> Bool {
+        guard !buying else { return false }
+        buying = true
+        defer { buying = false }
+        if DemoAPI.scene != nil {
+            guard let r = await game.run({ try await self.game.api.candle(n, jws: "") }) else { return false }
+            lit = (n, r.candles ?? 1)
+            return true
+        }
+        UserDefaults.standard.set(n, forKey: "wantedGrave")
+        return await buy("candle.1")
     }
 
     func dress(_ o: Outfit) async -> Bool {

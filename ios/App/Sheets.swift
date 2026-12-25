@@ -113,6 +113,7 @@ struct AboutView: View {
     @Environment(\.openURL) private var openURL
     @State private var watching = false
     @State private var confirm = false
+    @AppStorage("sound") private var sound = true
 
     var body: some View {
         Page(title: "Settings") {
@@ -126,6 +127,7 @@ struct AboutView: View {
                     else if let u = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(u) }
                 }
             } label: { HStack { Text("Watch shifts"); Spacer(); if watching { Text("On") } else { Text("Off") } }.frame(maxWidth: .infinity) }
+            Button { sound.toggle() } label: { HStack { Text("Sound"); Spacer(); if sound { Text("On") } else { Text("Off") } }.frame(maxWidth: .infinity) }.accessibilityIdentifier("sound")
             Link(destination: Server.base.appending(path: "privacy")) { Text("Privacy").frame(maxWidth: .infinity, alignment: .leading) }
             Link(destination: Server.base.appending(path: "terms")) { Text("Terms").frame(maxWidth: .infinity, alignment: .leading) }
             Link(destination: Server.base.appending(path: "support")) { Text("Support").frame(maxWidth: .infinity, alignment: .leading) }

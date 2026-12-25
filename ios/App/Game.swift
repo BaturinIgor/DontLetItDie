@@ -66,7 +66,7 @@ final class Game {
         if let old = world, old.n != w.n { result = nil }
         let died = w.isDead && world?.isDead == false
         world = w
-        if died { Track.log("death_seen", ["creature": w.n]); Task { await refresh() } } // tells the server that the player saw it
+        if died { Sound.play(.death); Track.log("death_seen", ["creature": w.n]); Task { await refresh() } } // tells the server that the player saw it
     }
 
     private func take(_ m: Me) {
@@ -129,6 +129,7 @@ final class Game {
             result = (left, rank)
             golden = r.golden == true
             pressed += 1
+            Sound.play(.saved)
             if let next = me?.nextPress { Watch.remind(at: next, name: world.name) }
             Track.log("press", ["rank": "\(rank)", "creature": world.n, "golden": golden ? 1 : 0, "streak": me?.streak ?? 0])
             if !UserDefaults.standard.bool(forKey: "pressedOnce") { UserDefaults.standard.set(true, forKey: "pressedOnce"); Track.log("first_press") }

@@ -482,3 +482,17 @@ test('the battery can be drained on request in the test world only', async () =>
   const d = await sand('POST', '/v1/test/drain', s);
   assert.equal(d.status, 200); assert.ok(d.state.deadline - d.state.now <= 8000);
 });
+
+test('a paid candle burns on a grave and is counted once per purchase', async () => {
+  const t = await join(), u = await join();
+  await press(t);
+  const s = (await me(t)).state; await wait(s.deadline - s.now + 11 * MIN);
+  const dead = s.n;
+  assert.equal((await call('POST', '/v1/candle', t, { n: dead })).status, 402);
+  assert.equal((await call('POST', '/v1/candle', t, { n: dead, jws: await buy('leaves.20', 'c0') })).status, 402);
+  const jws = await buy('candle.1', 'c1');
+  assert.equal((await call('POST', '/v1/candle', t, { n: dead, jws })).candles, 1);
+  assert.equal((await call('POST', '/v1/candle', t, { n: dead, jws })).candles, 1);
+  assert.equal((await call('POST', '/v1/candle', u, { n: 9999, jws: await buy('candle.1', 'c2') })).candles, 2);
+  assert.equal((await call('GET', '/v1/graves')).graves.find(g => g.n === dead).candles, 2);
+});

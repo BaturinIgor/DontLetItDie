@@ -97,6 +97,7 @@ export function isParty(countries: (string | null)[]): boolean {
 }
 
 export const LEAVES_PRODUCT = 'leaves.20', LEAVES_PACK = 20;
+export const CANDLE_PRODUCT = 'candle.1';
 /** One vote a day for the whole world, however many people play. */
 export const POLL_LENGTH = DAY;
 export type PollKind = 'outfit' | 'name' | 'danger';
