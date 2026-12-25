@@ -1,0 +1,24 @@
+name: Purchases
+
+# Creates the seven consumable purchases in App Store Connect (ios/scripts/purchases.py). Run by hand. Submits nothing for review.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create products
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY: ${{ secrets.ASC_KEY_P8 || secrets.ASC_PRIVATE_KEY }}
+        run: |
+          pip install -q pyjwt cryptography requests
+          python3 ios/scripts/purchases.py
