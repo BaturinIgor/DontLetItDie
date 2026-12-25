@@ -81,7 +81,8 @@ actor DemoAPI: WorldAPI {
                 .init(n: 43, name: "Greg", born: now - 675 * h, died: now - 671 * h, saves: 214, revived: 1, country: "DE", top: "US", first: "US", people: 61, flowers: 3)]
     }
     private var laid: [Int: Int] = [46: 1204, 44: 18_930, 43: 3]
-    func candle(_ n: Int, jws: String) async throws -> Reply { lit[n, default: n == 44 ? 212 : 0] += 1; var r = reply(); r.candles = lit[n]; return r }
+    private var lit: [Int: Int] = [46: 31, 44: 212]
+    func candle(_ n: Int, jws: String) async throws -> Reply { lit[n, default: 0] += 1; var r = reply(); r.candles = lit[n]; return r }
     func flower(_ n: Int) async throws -> Int { laid[n, default: 0] += 1; return laid[n] ?? 1 }
     func forgetMe() async throws {}
     func drain() async throws -> Reply { world.deadline = Self.ms + 8000; return reply() }
