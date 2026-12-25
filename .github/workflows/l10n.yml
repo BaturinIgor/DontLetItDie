@@ -12,12 +12,18 @@ jobs:
     defaults: { run: { working-directory: ios } }
     steps:
       - uses: actions/checkout@v4
+      - name: Use Xcode 26 or later
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | grep -E '/Xcode_(2[6-9]|[3-9][0-9])[0-9.]*\.app$' | sort -V | tail -1)
+          [ -n "$X" ] || { echo "::error::No Xcode 26 or later on this runner"; exit 1; }
+          sudo xcode-select -s "$X"
       - run: brew install xcodegen && xcodegen generate
       - name: Export
         run: |
           xcodebuild -exportLocalizations -project DontLetItDie.xcodeproj -localizationPath "$RUNNER_TEMP/l10n" -exportLanguage en \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee export.log | grep -E "error:|\*\* |Export" || true
           ls -R "$RUNNER_TEMP/l10n" | head -60 || { tail -80 export.log; exit 1; }
+          [ -d "$RUNNER_TEMP/l10n" ] || { tail -80 export.log; exit 1; }
       - name: Put the list on the branch "l10n-keys"
         run: |
           cd "$RUNNER_TEMP/l10n"
