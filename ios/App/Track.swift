@@ -1,4 +1,5 @@
 import Foundation
+import StoreKit
 import FirebaseCore
 import FirebaseAnalytics
 
@@ -10,15 +11,19 @@ enum Track {
     static func start() {
         guard !on, DemoAPI.scene == nil, Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil else { return }
         FirebaseApp.configure()
-        Analytics.setUserProperty(buildType, forName: "build_type")
         on = true
+        Task { Analytics.setUserProperty(await buildType(), forName: "build_type") }
     }
 
-    private static var buildType: String {
+    /// Where this copy came from, as the App Store itself says: the receipt file's name is deprecated and tells less.
+    private static func buildType() async -> String {
         #if DEBUG
-        "debug"
+        return "debug"
         #else
-        Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt" ? "testflight" : "appstore"
+        guard let result = try? await AppTransaction.shared else { return "unknown" }
+        switch result {
+        case .verified(let t), .unverified(let t, _): return t.environment == .production ? "appstore" : "testflight"
+        }
         #endif
     }
 
