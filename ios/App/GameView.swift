@@ -331,7 +331,7 @@ struct LiveCreature: View {
     private func kevin(_ clip: Creature.Clip?, blink: Bool) -> some View {
         Creature(mood: mood, stage: world.stage, party: world.party, dizzy: dizzy, outfit: world.outfit.flatMap { Outfit(rawValue: $0.key) },
                  charge: world.charge(at: time()), blink: blink, saved: saved,
-                 film: still ? nil : clip.flatMap { Film.view($0.rawValue, loops: $0.loops, playing: !covered, ready: $filmReady) }, filmReady: filmReady, clip: clip)
+                 film: still ? nil : clip.flatMap { Film.view($0.rawValue, loops: $0.loops, playing: !covered, wear: Wear.worn(outfit: world.outfit.flatMap { Outfit(rawValue: $0.key) }, party: world.party, stage: world.stage), ready: $filmReady) }, filmReady: filmReady, clip: clip)
             .id(saved && !world.isDead ? 9 : world.panic == true && !world.isDead ? 8 : yawning && mood == .happy ? 7 : mood.rawValue)
             .transition(.asymmetric(insertion: .scale(scale: 0.9, anchor: .bottom).combined(with: .opacity), removal: .opacity))
     }

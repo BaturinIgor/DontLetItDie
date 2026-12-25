@@ -8,10 +8,21 @@ enum Film {
     /// Low Power Mode or a hot phone: keep the picture, drop what moves by itself.
     static var frugal: Bool { ProcessInfo.processInfo.isLowPowerModeEnabled || ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue }
 
-    static func view(_ name: String, loops: Bool = true, playing: Bool = true, ready: Binding<Bool>) -> AnyView? {
+    static func view(_ name: String, loops: Bool = true, playing: Bool = true, wear: [Wear] = [], ready: Binding<Bool>) -> AnyView? {
         guard let url = Bundle.main.url(forResource: name, withExtension: "mov") else { return nil }
-        return AnyView(FilmView(url: url, loops: loops, playing: playing, ready: ready).id(name).allowsHitTesting(false))
+        return AnyView(FilmView(url: url, loops: loops, playing: playing, wear: wear, track: tracks[name], ready: ready).id(name).allowsHitTesting(false))
     }
+
+    /// Where his face is in every frame of a film: the point between the bags under his eyes and his tilt in degrees,
+    /// in the film's own 720 pixels, with `u` the distance between the bags. Measured from the films themselves.
+    struct Track: Decodable {
+        var u: CGFloat
+        var f: [[CGFloat]]
+    }
+    static let tracks: [String: Track] = {
+        guard let url = Bundle.main.url(forResource: "wear", withExtension: "json"), let data = try? Data(contentsOf: url) else { return [:] }
+        return (try? JSONDecoder().decode([String: Track].self, from: data)) ?? [:]
+    }()
 }
 
 private struct FilmView: UIViewRepresentable {
@@ -19,30 +30,44 @@ private struct FilmView: UIViewRepresentable {
     var loops: Bool
     /// False while something covers the film: a decoder that nobody sees only warms the phone.
     var playing = true
+    var wear: [Wear] = []
+    var track: Film.Track?
     @Binding var ready: Bool
 
     func makeUIView(context: Context) -> FilmLayerView {
         let v = FilmLayerView()
         DispatchQueue.main.async { ready = false } // a new player has nothing to show yet
         v.start(url, loops: loops) { ready = true }
+        v.dress(wear, track: track)
         return v
     }
-    func updateUIView(_ v: FilmLayerView, context: Context) { v.play(playing) }
+    func updateUIView(_ v: FilmLayerView, context: Context) { v.dress(wear, track: track); v.play(playing) }
     static func dismantleUIView(_ v: FilmLayerView, coordinator: ()) { v.stop() }
 }
 
 final class FilmLayerView: UIView {
-    override class var layerClass: AnyClass { AVPlayerLayer.self }
-    private var film: AVPlayerLayer { layer as! AVPlayerLayer }
+    private let film = AVPlayerLayer()
     private var player: AVQueuePlayer?
     private var looper: AVPlayerLooper?
     private var watch: NSKeyValueObservation?
     private var wake: NSObjectProtocol?
+    private var worn: [(Wear, CALayer)] = []
+    private var track: Film.Track?
+    private var link: CADisplayLink?
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        film.frame = bounds
+        CATransaction.commit()
+        follow()
+    }
 
     /// A clip that does not loop plays once and rests on its last frame.
     func start(_ url: URL, loops: Bool, ready: @escaping () -> Void) {
         backgroundColor = .clear
         isOpaque = false
+        layer.addSublayer(film)
         let item = AVPlayerItem(url: url)
         let p = AVQueuePlayer()
         p.isMuted = true
@@ -62,15 +87,68 @@ final class FilmLayerView: UIView {
         p.play()
     }
 
+    /// Hangs his things over the film. They are moved to his face before every frame the screen shows.
+    func dress(_ wear: [Wear], track: Film.Track?) {
+        let wear = track == nil ? [] : wear
+        guard wear != worn.map(\.0) else { return }
+        worn.forEach { $0.1.removeFromSuperlayer() }
+        self.track = track
+        worn = wear.map { w in
+            let l = CALayer()
+            l.contents = UIImage(named: w.image)?.cgImage
+            l.anchorPoint = CGPoint(x: w.anchor.x, y: w.anchor.y)
+            l.isHidden = true
+            layer.addSublayer(l)
+            return (w, l)
+        }
+        link?.invalidate(); link = nil
+        guard !worn.isEmpty else { return }
+        let l = CADisplayLink(target: Follower(self), selector: #selector(Follower.tick))
+        l.preferredFrameRateRange = CAFrameRateRange(minimum: 24, maximum: 60, preferred: 30)
+        l.isPaused = held
+        l.add(to: .main, forMode: .common)
+        link = l
+        follow()
+    }
+
+    /// The link holds its target strongly; this keeps it from holding the view.
+    private final class Follower: NSObject {
+        weak var view: FilmLayerView?
+        init(_ view: FilmLayerView) { self.view = view; super.init() }
+        @objc func tick() { view?.follow() }
+    }
+
+    fileprivate func follow() {
+        guard !worn.isEmpty, let track, let p = player, bounds.width > 0, !track.f.isEmpty else { return }
+        let t = p.currentTime().seconds
+        let at = t.isFinite ? max(0, t * 24) : 0, n = track.f.count
+        let i = min(Int(at), n - 1), part = CGFloat(min(1, at - Double(i)))
+        let a = track.f[i], b = track.f[i + 1 < n ? i + 1 : (looper != nil ? 0 : i)]
+        guard a.count == 3, b.count == 3 else { return }
+        let k = bounds.width / 720, u = track.u * k
+        let x = (a[0] + (b[0] - a[0]) * part) * k, y = (a[1] + (b[1] - a[1]) * part) * k, r = (a[2] + (b[2] - a[2]) * part) * .pi / 180
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        for (w, l) in worn {
+            l.setAffineTransform(.identity)
+            l.bounds = CGRect(x: 0, y: 0, width: w.width * u, height: w.width * w.ratio * u)
+            l.position = CGPoint(x: x + (w.x * cos(r) - w.y * sin(r)) * u, y: y + (w.x * sin(r) + w.y * cos(r)) * u)
+            l.setAffineTransform(CGAffineTransform(rotationAngle: r))
+            l.isHidden = false
+        }
+        CATransaction.commit()
+    }
+
     private var held = false
     func play(_ on: Bool) {
         guard held == on, let p = player else { return }
         held = !on
+        link?.isPaused = held
         if !on { p.pause() } else if looper != nil || (p.currentItem.map { $0.currentTime() < $0.duration } ?? false) { p.play() }
     }
 
     func stop() {
         player?.pause()
+        link?.invalidate(); link = nil
         watch = nil
         if let wake { NotificationCenter.default.removeObserver(wake) }
         looper = nil
