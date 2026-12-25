@@ -25,6 +25,7 @@ struct GameView: View {
                 look.sky.ignoresSafeArea()
                 if let w = game.world { scene(w, now, mood, look) } else { waiting(look) }
             }
+            .ignoresSafeArea(.keyboard) // a keyboard in a sheet above must not push this screen up
             .foregroundStyle(look.ink)
             .animation(.easeInOut(duration: 0.6), value: mood)
             .preferredColorScheme(mood == .dead ? .dark : .light)
