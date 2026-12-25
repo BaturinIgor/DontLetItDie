@@ -44,14 +44,16 @@ struct Creature: View {
     /// The films of Kevin. Each was cut out of a 720-pixel square; `box` lays that square over the 1024 picture so that
     /// the Kevin in it stands exactly where the drawn one does.
     enum Clip: String {
-        case fine = "kevin-fine", low = "kevin-low", saved = "kevin-saved", fall = "kevin-fall"
-        var loops: Bool { self == .fine || self == .low }
+        case fine = "kevin-fine", low = "kevin-low", saved = "kevin-saved", fall = "kevin-fall", critical = "kevin-critical", panic = "kevin-panic"
+        var loops: Bool { self != .saved && self != .fall }
         var box: (size: CGFloat, x: CGFloat, y: CGFloat) {
             switch self {
             case .fine: (1101.6, -70.5, -54)
             case .low: (1368, -46.5, -166)
             case .saved: (1384, -140.4, -179.7)
             case .fall: (1384, -315, -180)
+            case .critical: (1383.2, -224.6, -177.8)
+            case .panic: (1413.6, -224.3, -200.7)
             }
         }
         /// The see-through battery window, with the room it moves in. The falling one keeps its drawn, empty battery.
@@ -60,7 +62,8 @@ struct Creature: View {
             case .fine: CGRect(x: 397, y: 647, width: 213, height: 95)
             case .low: CGRect(x: 333, y: 651, width: 180, height: 118)
             case .saved: CGRect(x: 382, y: 652, width: 201, height: 97)
-            case .fall: nil
+            case .fall, .critical: nil
+            case .panic: CGRect(x: 396, y: 645, width: 216, height: 98)
             }
         }
     }
@@ -70,6 +73,7 @@ struct Creature: View {
     private var pose: String {
         if clip == .fall { return "kevin-critical" } // what he was doing just before
         if saved, mood != .dead { return "kevin-saved" }
+        if clip == .panic { return "kevin-fine" }
         switch mood {
         case .happy: return blink ? "kevin-blink" : "kevin-fine"
         case .worried: return "kevin-low"
@@ -80,6 +84,7 @@ struct Creature: View {
     /// Where the top of the head is, and how wide the head is next to the old drawing, for things he wears.
     private var head: (x: CGFloat, y: CGFloat, k: CGFloat)? {
         if saved, mood != .dead { return (490, 196, 2.19) }
+        if clip == .panic { return (495, 170, 2.19) }
         switch mood {
         case .happy: return (495, 170, 2.19)
         case .worried: return (390, 150, 2.2)

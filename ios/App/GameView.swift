@@ -313,9 +313,11 @@ struct LiveCreature: View {
     private var clip: Creature.Clip? {
         if world.isDead { return bornDead == false ? .fall : nil }
         if saved { return .saved }
+        if world.panic == true { return .panic }
         switch mood {
         case .happy: return .fine
         case .worried: return .low
+        case .sick: return .critical
         default: return nil
         }
     }
@@ -327,13 +329,13 @@ struct LiveCreature: View {
             let now = time()
             let alive = !world.isDead && !still
             let breath = alive ? sin(t * 2 * .pi / 3.4) : 0
-            let tremble = alive && mood == .sick ? sin(t * 2 * .pi * 7) * 1.6 : 0
+            let tremble = alive && mood == .sick && !filmReady ? sin(t * 2 * .pi * 7) * 1.6 : 0
             ZStack(alignment: .bottom) {
                 Creature(mood: mood, stage: world.stage, party: world.party, dizzy: dizzy, outfit: world.outfit.flatMap { Outfit(rawValue: $0.key) },
                          charge: world.isDead ? 0 : world.left(at: now) / max(1, world.window),
                          blink: alive && !filmReady && t.truncatingRemainder(dividingBy: 4.6) < 0.13, saved: saved,
                          film: still ? nil : clip.flatMap { Film.view($0.rawValue, loops: $0.loops, ready: $filmReady) }, filmReady: filmReady, clip: clip)
-                    .id(saved && !world.isDead ? 9 : mood.rawValue)
+                    .id(saved && !world.isDead ? 9 : world.panic == true && !world.isDead ? 8 : mood.rawValue)
                     .transition(.asymmetric(insertion: .scale(scale: 0.9, anchor: .bottom).combined(with: .opacity), removal: .opacity))
             }
             .scaleEffect(x: 1 - 0.012 * breath, y: 1 + 0.018 * breath, anchor: .bottom)
