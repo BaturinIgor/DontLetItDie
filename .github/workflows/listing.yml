@@ -6,10 +6,37 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
+  shots:
+    # The store pictures in the other languages: the same drawings with translated titles (store/shots/titles.json),
+    # drawn with the system font, which only a Mac has. They land on the branch "store-screens" next to en-US.
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: store-screens, path: store-screens }
+      - name: Draw
+        run: |
+          mkdir build
+          python3 store/shots/localize.py store-screens/src/shots.swift store/shots/titles.json build
+          cd store-screens/src
+          for f in ../../build/shots-*.swift; do
+            loc=$(basename "$f" .swift); loc=${loc#shots-}
+            mkdir -p "../$loc"
+            swiftc -O "$f" -o ../../build/shots && ../../build/shots screens posters "../$loc"
+            ls "../$loc"
+          done
+      - name: Put them on the branch "store-screens"
+        working-directory: store-screens
+        run: |
+          git add -A
+          git diff --cached --quiet || git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Store pictures in other languages, titles of ${GITHUB_SHA}"
+          git push -q origin HEAD:store-screens
   texts:
+    needs: shots
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
