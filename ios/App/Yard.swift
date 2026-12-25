@@ -179,7 +179,7 @@ struct YardView: View {
                 .overlay(alignment: .topLeading) { Circle().fill(night).frame(width: 46, height: 46).offset(x: -10, y: -4) }
                 .offset(x: -78, y: 96)
             ForEach(0..<7, id: \.self) { i in
-                Circle().fill(Color(hex: 0xFFF6D6)).frame(width: i % 2 == 0 ? 4 : 3).offset(x: CGFloat(-28 - i * 43), y: CGFloat(118 + (i * 37) % 70))
+                Circle().fill(Color(hex: 0xFFF6D6)).frame(width: i % 2 == 0 ? 4 : 3).offset(x: CGFloat(-70 - i * 43), y: CGFloat(118 + (i * 37) % 70))
             }
         }
         .accessibilityHidden(true)
