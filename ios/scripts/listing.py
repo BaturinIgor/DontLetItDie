@@ -10,7 +10,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 BUNDLE = "com.baturin.dontletitdie"
 API = "https://api.appstoreconnect.apple.com"
 SITE = "https://dontletitdie.kevin-world.workers.dev"
-SERVES = {"en-US": ["en-US", "en-GB", "en-AU", "en-CA"]}
+SERVES = {"en-US": ["en-US", "en-GB", "en-AU", "en-CA"], "es-ES": ["es-ES", "es-MX"], "fr-FR": ["fr-FR", "fr-CA"]}
 LIMITS = {"Name": 30, "Subtitle": 30, "Keywords": 100, "Promotional text": 170, "Description": 4000}
 
 
@@ -56,8 +56,9 @@ def put(kind, parent_kind, parent_name, parent, have, loc, attrs):
 
 def main():
     pages = {}
-    for path in sorted(glob.glob(os.path.join(ROOT, "store", "[a-z][a-z]-[A-Z][A-Z].md"))):
+    for path in sorted(glob.glob(os.path.join(ROOT, "store", "*.md"))):
         name = os.path.basename(path)[:-3]
+        if not re.fullmatch(r"[a-z]{2}(-[A-Z]{2})?", name): continue
         for loc in SERVES.get(name, [name]): pages[loc] = texts(path)
     print("locales", list(pages))
     if "--dry" in sys.argv: return
