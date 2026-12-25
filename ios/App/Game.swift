@@ -18,6 +18,7 @@ final class Game {
     private(set) var news: [Badge] = []
     @ObservationIgnored let api: WorldAPI
     @ObservationIgnored private var shift = 0.0
+    @ObservationIgnored private var synced = false
     @ObservationIgnored private var loop: Task<Void, Never>?
 
     init(api: WorldAPI? = nil) {
@@ -62,7 +63,12 @@ final class Game {
     }
 
     private func take(_ w: World) {
-        shift = w.now - Date().timeIntervalSince1970 * 1000
+        // Every answer is a little late (the network, the server's cache), and by a different amount each time. Taking each one
+        // as the truth made the clock, and the battery with it, twitch at every poll. The least late answer is the closest,
+        // so the clock only ever moves forward to it; a jump of half a minute means the phone's own clock was changed.
+        let seen = w.now - Date().timeIntervalSince1970 * 1000
+        shift = synced && abs(seen - shift) < 30_000 ? max(shift, seen) : seen
+        synced = true
         if let old = world, old.n != w.n { result = nil }
         let died = w.isDead && world?.isDead == false
         world = w
