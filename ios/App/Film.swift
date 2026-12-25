@@ -60,12 +60,15 @@ final class FilmLayerView: UIView {
     private var track: Film.Track?
     private var link: CADisplayLink?
     private var wall: CAShapeLayer?
+    /// The film frame his things were last laid out for: the film shows whole frames, and so do they.
+    private var shown = -1
 
     override func layoutSubviews() {
         super.layoutSubviews()
         CATransaction.begin(); CATransaction.setDisableActions(true)
         film.frame = bounds
         CATransaction.commit()
+        shown = -1
         follow()
     }
 
@@ -96,9 +99,10 @@ final class FilmLayerView: UIView {
     /// Hangs his things over the film. They are moved to his face before every frame the screen shows.
     func dress(_ wear: [Wear], track: Film.Track?) {
         let wear = track == nil ? [] : wear
+        self.track = track
         guard wear != worn.map(\.0) else { return }
         worn.forEach { $0.1.removeFromSuperlayer() }
-        self.track = track
+        shown = -1
         worn = wear.map { w in
             let l = CALayer()
             l.contents = UIImage(named: w.image)?.cgImage
@@ -110,7 +114,7 @@ final class FilmLayerView: UIView {
         wall?.removeFromSuperlayer(); wall = nil
         if wear.contains(where: { $0.rides == .helmet }) {
             let e = CAShapeLayer()
-            e.fillColor = UIColor(red: 0.36, green: 0.42, blue: 0.52, alpha: 1).cgColor
+            e.fillColor = UIColor(Wear.glass).cgColor
             e.anchorPoint = CGPoint(x: 0.5, y: Wear.wall.up / (Wear.wall.up + Wear.wall.down))
             e.isHidden = true
             layer.insertSublayer(e, below: film)
@@ -118,7 +122,7 @@ final class FilmLayerView: UIView {
         }
         link?.invalidate(); link = nil
         guard !worn.isEmpty else { return }
-        let l = CADisplayLink(target: Follower(self), selector: #selector(Follower.tick))
+        let l = CADisplayLink(target: Follower(self), selector: #selector(Follower.tick(_:)))
         l.preferredFrameRateRange = CAFrameRateRange(minimum: 24, maximum: 60, preferred: 30)
         l.isPaused = held
         l.add(to: .main, forMode: .common)
@@ -127,17 +131,19 @@ final class FilmLayerView: UIView {
     }
 
     /// The link holds its target strongly; this keeps it from holding the view.
-    private final class Follower: NSObject {
+    @MainActor private final class Follower: NSObject {
         weak var view: FilmLayerView?
         init(_ view: FilmLayerView) { self.view = view; super.init() }
-        @objc func tick() { view?.follow() }
+        @objc func tick(_ l: CADisplayLink) { if let view { view.follow() } else { l.invalidate() } }
     }
 
     fileprivate func follow() {
         guard !worn.isEmpty, let track, let p = player, bounds.width > 0, !track.f.isEmpty else { return }
         let t = p.currentTime().seconds
         let at = t.isFinite ? max(0, t * 24) : 0, n = track.f.count
-        let i = min(Int(at), n - 1), part = CGFloat(min(1, at - Double(i)))
+        let i = min(Int(at), n - 1), part: CGFloat = 0
+        guard i != shown else { return }
+        shown = i
         let a = track.f[i], b = track.f[i + 1 < n ? i + 1 : (looper != nil ? 0 : i)]
         guard a.count == 4, b.count == 4, let first = track.f.first, first.count == 4 else { return }
         let k = bounds.width / 720, u = track.u * k
@@ -160,8 +166,7 @@ final class FilmLayerView: UIView {
             if w.rides == .helmet, let wall {
                 let oval = CGRect(x: 0, y: 0, width: size.width * (Wear.wall.left + Wear.wall.right), height: size.height * (Wear.wall.up + Wear.wall.down))
                 wall.setAffineTransform(.identity)
-                wall.bounds = oval
-                wall.path = CGPath(ellipseIn: oval, transform: nil)
+                if wall.bounds.size != oval.size { wall.bounds = oval; wall.path = CGPath(ellipseIn: oval, transform: nil) }
                 wall.position = at
                 wall.setAffineTransform(turn)
                 wall.opacity = fade
