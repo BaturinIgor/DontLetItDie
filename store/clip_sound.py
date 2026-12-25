@@ -29,6 +29,7 @@ SOUNDS = {
 }
 every = lambda kind, start, stop, step: [(round(start + i * step, 3), kind) for i in range(int((stop - start) / step + 0.001))]
 TRACKS = {
+    "dead-peek": [(0, "flat"), (3.6, "pop"), (4.4, "beat"), (5.5, "beat"), (6.6, "beat"), (7.4, "thud"), (9.8, "ding")],
     "this-is-kevin": every("beat", 0.3, 9.6, 1.05) + [(0, "pop"), (2.2, "pop"), (4.8, "thud"), (7.4, "pop"), (9.8, "ding")],
     "somebody-else": [(0, "pop"), (0.9, "thud")] + every("tick", 2.4, 5.4, 1 / 3) + every("beat", 2.5, 5.3, 0.6) + [(5.4, "beep"), (5.9, "beep"), (6.3, "flat"), (8.4, "ding")],
     "one-minute": every("alarm", 0, 1.5, 0.4) + every("tick", 1.6, 5.8, 0.25) + every("beat", 1.7, 5.7, 0.5) + [(5.8, "charge"), (6.3, "ding"), (8.4, "ding")],

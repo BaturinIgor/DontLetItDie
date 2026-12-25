@@ -44,8 +44,8 @@ struct Creature: View {
     /// The films of Kevin. Each was cut out of a 720-pixel square; `box` lays that square over the 1024 picture so that
     /// the Kevin in it stands exactly where the drawn one does.
     enum Clip: String {
-        case fine = "kevin-fine", low = "kevin-low", saved = "kevin-saved", fall = "kevin-fall", critical = "kevin-critical", panic = "kevin-panic"
-        var loops: Bool { self != .saved && self != .fall }
+        case fine = "kevin-fine", low = "kevin-low", saved = "kevin-saved", fall = "kevin-fall", critical = "kevin-critical", panic = "kevin-panic", yawn = "kevin-yawn", dead = "kevin-deadlook"
+        var loops: Bool { self != .saved && self != .fall && self != .yawn }
         var box: (size: CGFloat, x: CGFloat, y: CGFloat) {
             switch self {
             case .fine: (1101.6, -70.5, -54)
@@ -54,6 +54,8 @@ struct Creature: View {
             case .fall: (1384, -315, -180)
             case .critical: (1383.2, -224.6, -177.8)
             case .panic: (1413.6, -224.3, -200.7)
+            case .yawn: (1388.7, -187.8, -182.7)
+            case .dead: (1388.2, -185.6, -183)
             }
         }
         /// The see-through battery window, with the room it moves in. The falling one keeps its drawn, empty battery.
@@ -62,7 +64,8 @@ struct Creature: View {
             case .fine: CGRect(x: 397, y: 647, width: 213, height: 95)
             case .low: CGRect(x: 333, y: 651, width: 180, height: 118)
             case .saved: CGRect(x: 382, y: 652, width: 201, height: 97)
-            case .fall, .critical: nil
+            case .fall, .critical, .dead: nil
+            case .yawn: CGRect(x: 396, y: 627, width: 214, height: 116)
             case .panic: CGRect(x: 396, y: 645, width: 216, height: 98)
             }
         }

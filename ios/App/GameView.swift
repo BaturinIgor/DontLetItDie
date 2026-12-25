@@ -309,13 +309,15 @@ struct LiveCreature: View {
     /// Whether he was already dead when this screen appeared. If he dies while we are looking, the film of the fall
     /// plays once and he stays as it leaves him; found dead, he lies by the socket as drawn.
     @State private var bornDead: Bool?
+    /// Now and then, when all is well, he yawns: one film of seven seconds between the long stretches of breathing.
+    @State private var yawning = false
 
     private var clip: Creature.Clip? {
-        if world.isDead { return bornDead == false ? .fall : nil }
+        if world.isDead { return bornDead == false ? .fall : .dead }
         if saved { return .saved }
         if world.panic == true { return .panic }
         switch mood {
-        case .happy: return .fine
+        case .happy: return yawning ? .yawn : .fine
         case .worried: return .low
         case .sick: return .critical
         default: return nil
@@ -335,7 +337,7 @@ struct LiveCreature: View {
                          charge: world.isDead ? 0 : world.left(at: now) / max(1, world.window),
                          blink: alive && !filmReady && t.truncatingRemainder(dividingBy: 4.6) < 0.13, saved: saved,
                          film: still ? nil : clip.flatMap { Film.view($0.rawValue, loops: $0.loops, ready: $filmReady) }, filmReady: filmReady, clip: clip)
-                    .id(saved && !world.isDead ? 9 : world.panic == true && !world.isDead ? 8 : mood.rawValue)
+                    .id(saved && !world.isDead ? 9 : world.panic == true && !world.isDead ? 8 : yawning && mood == .happy ? 7 : mood.rawValue)
                     .transition(.asymmetric(insertion: .scale(scale: 0.9, anchor: .bottom).combined(with: .opacity), removal: .opacity))
             }
             .scaleEffect(x: 1 - 0.012 * breath, y: 1 + 0.018 * breath, anchor: .bottom)
@@ -345,6 +347,16 @@ struct LiveCreature: View {
             .animation(still ? nil : .spring(duration: 0.45, bounce: 0.4), value: saved)
         }
         .onAppear { if bornDead == nil { bornDead = world.isDead } }
+        .task {
+            guard !still, DemoAPI.scene == nil else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(38))
+                guard !Task.isCancelled else { return }
+                yawning = true
+                try? await Task.sleep(for: .seconds(7)) // as long as the film of the yawn
+                yawning = false
+            }
+        }
         .onChange(of: world.isDead) { _, dead in if !dead { bornDead = false } }
     }
 }

@@ -103,6 +103,12 @@ class Clip:
 LOW = (196, 424, 304, 498)  # the battery window of the slumped film, in its 720 square
 
 
+def dead_peek(c):
+    c.kevin(7.4, "kdead", NIGHT, [(0, 210, "Kevin is dead.", 110, PALE), (3.6, 380, "He is just checking\nif anyone noticed.", 66, YELLOW)], start=170, y=600, floor=(18, 14, 20))
+    c.poster(2.4, "nobody", [(0.2, 230, "Nobody did.", 110, PALE)], zoom=(1.0, 1.08))
+    c.card(line="The next one is alive right now.\nBe somebody.")
+
+
 def three_seconds(c):
     c.kevin(3, "klow2", (255, 157, 92), [(0, 140, "THE WHOLE PLANET HAS", 64, INK), (0, 530, "TO PRESS ONE BUTTON", 64, INK)], floor=(232, 121, 58), charge=LOW, clock=3)
     c.kevin(6.2, "kfall", NIGHT, [(0.4, 160, "NOBODY PRESSED.", 80, PALE), (3.2, 420, "Everyone thought\nsomeone else would.", 62, PALE)], floor=(18, 14, 20))
@@ -139,6 +145,6 @@ def graveyard(c):
     c.card(line="The current one is still alive.\nFor now.")
 
 
-for make in (three_seconds, this_is_kevin, somebody_else, one_minute, graveyard):
+for make in (dead_peek, this_is_kevin, somebody_else, one_minute, graveyard):
     if only and make.__name__ != only: continue
     c = Clip(make.__name__.replace("_", "-")); make(c); c.done()

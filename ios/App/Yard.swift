@@ -99,6 +99,7 @@ struct YardView: View {
     @Environment(Game.self) private var game
     @Environment(Shop.self) private var shop
     @Environment(\.accessibilityReduceMotion) private var calm
+    @State private var ghostReady = false
     @Environment(\.dismiss) private var dismiss
     @State private var graves: [Grave]?
     @State private var failed = false
@@ -164,11 +165,14 @@ struct YardView: View {
 
     /// The last one to go still hangs around. It drifts slowly and never quite leaves.
     private var ghost: some View {
-        TimelineView(.animation(paused: calm)) { t in
-            let s = calm ? 0 : t.date.timeIntervalSinceReferenceDate
-            Image("Ghost").resizable().interpolation(.high).scaledToFit().frame(height: 92)
-                .opacity(0.82 + 0.1 * sin(s * 0.9)).offset(x: 6 * sin(s * 0.5), y: 7 * sin(s * 0.8))
+        // The film has him float by itself; the still picture stands in until it is ready and for reduced motion.
+        ZStack {
+            Image("Ghost").resizable().interpolation(.high).scaledToFit().frame(height: 92).opacity(ghostReady ? 0 : 0.88)
+            if !calm, DemoAPI.scene == nil, let film = Film.view("kevin-ghost", ready: $ghostReady) {
+                film.frame(width: 174, height: 174).offset(x: -3, y: 2).opacity(ghostReady ? 0.9 : 0)
+            }
         }
+        .frame(width: 92, height: 100)
         .accessibilityHidden(true)
     }
 
