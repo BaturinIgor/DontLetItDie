@@ -12,6 +12,11 @@ for folder in sorted(p for p in pathlib.Path("screens").iterdir() if (p / "manif
             if a["exportedFileName"].endswith(".png"):
                 shots[a["suggestedHumanReadableName"].rsplit("_", 2)[0]] = folder / a["exportedFileName"]
     names = sorted(shots)
+    if folder.name == "large":
+        # Full-size copies of the large phone, for the App Store page.
+        (out / "full").mkdir(exist_ok=True)
+        for n in names:
+            Image.open(shots[n]).convert("RGB").save(out / "full" / f"{n}.jpg", quality=90)
     for page in range(0, len(names), 8):
         part = names[page:page + 8]
         pics = []
