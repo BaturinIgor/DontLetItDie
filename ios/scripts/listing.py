@@ -97,10 +97,14 @@ def prepare(app, info, vid):
                    lootBox=False, messagingAndChat=False, userGeneratedContent=True, advertising=False, parentalControls=False,
                    ageAssurance=False, healthOrWellnessTopics=False)
     import requests
-    for _ in range(8):  # the list of questions changes; drop what this API version does not know and try again
+    for _ in range(20):  # the list of questions changes; drop what this API version does not know and try again
         r = requests.patch(API + f"/v1/ageRatingDeclarations/{info}", headers=headers(), timeout=60,
                            json={"data": {"type": "ageRatingDeclarations", "id": info, "attributes": answers}})
         if r.status_code < 300: print("age rating ok", sorted(answers)); break
+        missing = re.findall(r"value for the attribute '(\w+)'", r.text)
+        if missing:  # a question this script did not know yet: the answer is no
+            for k in missing: answers[k] = "NONE" if k in answers else False
+            print("age rating: adding", missing); continue
         unknown = [k for k in answers if re.search(r"\b%s\b" % k, r.text)]
         if r.status_code not in (400, 409, 422) or not unknown: problems.append("age rating: " + r.text[:400]); print("PROBLEM: age rating", r.status_code, r.text[:400]); break
         print("age rating: dropping", unknown)
