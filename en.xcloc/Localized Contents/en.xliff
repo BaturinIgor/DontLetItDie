@@ -1,0 +1,1666 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 http://docs.oasis-open.org/xliff/v1.2/os/xliff-core-1.2-strict.xsd">
+  <file original="App/InfoPlist.xcstrings" source-language="en" target-language="en" datatype="plaintext">
+    <header>
+      <tool tool-id="com.apple.dt.xcode" tool-name="Xcode" tool-version="26.3" build-num="17C529"/>
+    </header>
+    <body>
+      <trans-unit id="CFBundleDisplayName" xml:space="preserve">
+        <source>Don't Let It Die</source>
+        <target state="new">Don't Let It Die</target>
+        <note>Bundle display name</note>
+      </trans-unit>
+      <trans-unit id="CFBundleName" xml:space="preserve">
+        <source>DontLetItDie</source>
+        <target state="new">DontLetItDie</target>
+        <note>Bundle name</note>
+      </trans-unit>
+    </body>
+  </file>
+  <file original="App/Localizable.xcstrings" source-language="en" target-language="en" datatype="plaintext">
+    <header>
+      <tool tool-id="com.apple.dt.xcode" tool-name="Xcode" tool-version="26.3" build-num="17C529"/>
+    </header>
+    <body>
+      <trans-unit id="%@ #%lld is dead." xml:space="preserve">
+        <source>%1$@ #%2$lld is dead.</source>
+        <target state="new">%1$@ #%2$lld is dead.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="%@ #%lld. %@. Card %lld of %lld." xml:space="preserve">
+        <source>%1$@ #%2$lld. %3$@. Card %4$lld of %5$lld.</source>
+        <target state="new">%1$@ #%2$lld. %3$@. Card %4$lld of %5$lld.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="%@ %@ pressed %lld times. Not enough." xml:space="preserve">
+        <source>%1$@ %2$@ pressed %3$lld times. Not enough.</source>
+        <target state="new">%1$@ %2$@ pressed %3$lld times. Not enough.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="%@ %@ pressed last." xml:space="preserve">
+        <source>%1$@ %2$@ pressed last.</source>
+        <target state="new">%1$@ %2$@ pressed last.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="%@ %@ tried: %lld presses." xml:space="preserve">
+        <source>%1$@ %2$@ tried: %3$lld presses.</source>
+        <target state="new">%1$@ %2$@ tried: %3$lld presses.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="%@ candles burn here. The latest was lit in %@. A candle stays for good and everyone sees it." xml:space="preserve">
+        <source>%1$@ candles burn here. The latest was lit in %2$@. A candle stays for good and everyone sees it.</source>
+        <target state="new">%1$@ candles burn here. The latest was lit in %2$@. A candle stays for good and everyone sees it.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="%@ could use it. One press a day." xml:space="preserve">
+        <source>%@ could use it. One press a day.</source>
+        <target state="new">%@ could use it. One press a day.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="%@ dressed %@ today" xml:space="preserve">
+        <source>%1$@ dressed %2$@ today</source>
+        <target state="new">%1$@ dressed %2$@ today</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="%@ flowers lie here" xml:space="preserve">
+        <source>%@ flowers lie here</source>
+        <target state="new">%@ flowers lie here</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="%@ flowers lie here. One a day from each of us." xml:space="preserve">
+        <source>%@ flowers lie here. One a day from each of us.</source>
+        <target state="new">%@ flowers lie here. One a day from each of us.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="%@ has %@ left and I already pressed today. Your turn." xml:space="preserve">
+        <source>%1$@ has %2$@ left and I already pressed today. Your turn.</source>
+        <target state="new">%1$@ has %2$@ left and I already pressed today. Your turn.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="%@ is alive. For now." xml:space="preserve">
+        <source>%@ is alive. For now.</source>
+        <target state="new">%@ is alive. For now.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="%@ is dead." xml:space="preserve">
+        <source>%@ is dead.</source>
+        <target state="new">%@ is dead.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="%@ is your problem for %@. You have one extra press." xml:space="preserve">
+        <source>%1$@ is your problem for %2$@. You have one extra press.</source>
+        <target state="new">%1$@ is your problem for %2$@. You have one extra press.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="%@ just saved %@" xml:space="preserve">
+        <source>%1$@ just saved %2$@</source>
+        <target state="new">%1$@ just saved %2$@</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="%@ of players" xml:space="preserve">
+        <source>%@ of players</source>
+        <target state="new">%@ of players</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="%@ paid to bring %@ back" xml:space="preserve">
+        <source>%1$@ paid to bring %2$@ back</source>
+        <target state="new">%1$@ paid to bring %2$@ back</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="%@ people pressed for this one. They all get it back." xml:space="preserve">
+        <source>%@ people pressed for this one. They all get it back.</source>
+        <target state="new">%@ people pressed for this one. They all get it back.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="%@ pressed, probably from the bathroom" xml:space="preserve">
+        <source>%@ pressed, probably from the bathroom</source>
+        <target state="new">%@ pressed, probably from the bathroom</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="%@ pressed. Hero." xml:space="preserve">
+        <source>%@ pressed. Hero.</source>
+        <target state="new">%@ pressed. Hero.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="%@ presses. One short." xml:space="preserve">
+        <source>%@ presses. One short.</source>
+        <target state="new">%@ presses. One short.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="%@ woke up for this" xml:space="preserve">
+        <source>%@ woke up for this</source>
+        <target state="new">%@ woke up for this</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="%@, locked" xml:space="preserve">
+        <source>%@, locked</source>
+        <target state="new">%@, locked</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="%lld graves. Tap one to visit." xml:space="preserve">
+        <source>%lld graves. Tap one to visit.</source>
+        <target state="new">%lld graves. Tap one to visit.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="%lld of %lld" xml:space="preserve">
+        <source>%1$lld of %2$lld</source>
+        <target state="new">%1$lld of %2$lld</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="%lld of %lld presses until the next one" xml:space="preserve">
+        <source>%1$lld of %2$lld presses until the next one</source>
+        <target state="new">%1$lld of %2$lld presses until the next one</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="%lld of %lld. Some are secret: you find out what you did when you get one." xml:space="preserve">
+        <source>%1$lld of %2$lld. Some are secret: you find out what you did when you get one.</source>
+        <target state="new">%1$lld of %2$lld. Some are secret: you find out what you did when you get one.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="2 to 12 letters" xml:space="preserve">
+        <source>2 to 12 letters</source>
+        <target state="new">2 to 12 letters</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="A candle stays on %@'s grave for good, and everyone in the world sees it burn." xml:space="preserve">
+        <source>A candle stays on %@'s grave for good, and everyone in the world sees it burn.</source>
+        <target state="new">A candle stays on %@'s grave for good, and everyone in the world sees it burn.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="A press earns one, or two from the 7th day in a row. A watch shift earns three more." xml:space="preserve">
+        <source>A press earns one, or two from the 7th day in a row. A watch shift earns three more.</source>
+        <target state="new">A press earns one, or two from the 7th day in a row. A watch shift earns three more.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Alive for %@" xml:space="preserve">
+        <source>Alive for %@</source>
+        <target state="new">Alive for %@</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="All my blood is in my leaf." xml:space="preserve">
+        <source>All my blood is in my leaf.</source>
+        <target state="new">All my blood is in my leaf.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="An hour of danger: half the time, twice the leaves." xml:space="preserve">
+        <source>An hour of danger: half the time, twice the leaves.</source>
+        <target state="new">An hour of danger: half the time, twice the leaves.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="An hour of danger?" xml:space="preserve">
+        <source>An hour of danger?</source>
+        <target state="new">An hour of danger?</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Arrived. Looked around. Left." xml:space="preserve">
+        <source>Arrived. Looked around. Left.</source>
+        <target state="new">Arrived. Looked around. Left.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Badges" xml:space="preserve">
+        <source>Badges</source>
+        <target state="new">Badges</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Being checked" xml:space="preserve">
+        <source>Being checked</source>
+        <target state="new">Being checked</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Bow tie" xml:space="preserve">
+        <source>Bow tie</source>
+        <target state="new">Bow tie</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Bring %@ back" xml:space="preserve">
+        <source>Bring %@ back</source>
+        <target state="new">Bring %@ back</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Bring %@ back for everyone?" xml:space="preserve">
+        <source>Bring %@ back for everyone?</source>
+        <target state="new">Bring %@ back for everyone?</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Bring %@ back together?" xml:space="preserve">
+        <source>Bring %@ back together?</source>
+        <target state="new">Bring %@ back together?</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Bring it back" xml:space="preserve">
+        <source>Bring it back</source>
+        <target state="new">Bring it back</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Bring it back, %@" xml:space="preserve">
+        <source>Bring it back, %@</source>
+        <target state="new">Bring it back, %@</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Bring one back to life." xml:space="preserve">
+        <source>Bring one back to life.</source>
+        <target state="new">Bring one back to life.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Brought back" xml:space="preserve">
+        <source>Brought back</source>
+        <target state="new">Brought back</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Brought back %lld times. Took the hint." xml:space="preserve">
+        <source>Brought back %lld times. Took the hint.</source>
+        <target state="new">Brought back %lld times. Took the hint.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Call for help" xml:space="preserve">
+        <source>Call for help</source>
+        <target state="new">Call for help</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Call for help, and have a friend press for the first time." xml:space="preserve">
+        <source>Call for help, and have a friend press for the first time.</source>
+        <target state="new">Call for help, and have a friend press for the first time.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Calm" xml:space="preserve">
+        <source>Calm</source>
+        <target state="new">Calm</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Candles" xml:space="preserve">
+        <source>Candles</source>
+        <target state="new">Candles</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Cards" xml:space="preserve">
+        <source>Cards</source>
+        <target state="new">Cards</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Cared the most" xml:space="preserve">
+        <source>Cared the most</source>
+        <target state="new">Cared the most</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Catch the golden moment of the day." xml:space="preserve">
+        <source>Catch the golden moment of the day.</source>
+        <target state="new">Catch the golden moment of the day.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Caught today by %@. A new one hides tomorrow." xml:space="preserve">
+        <source>Caught today by %@. A new one hides tomorrow.</source>
+        <target state="new">Caught today by %@. A new one hides tomorrow.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Check your connection. Somebody else is hopefully pressing." xml:space="preserve">
+        <source>Check your connection. Somebody else is hopefully pressing.</source>
+        <target state="new">Check your connection. Somebody else is hopefully pressing.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Chef's hat" xml:space="preserve">
+        <source>Chef's hat</source>
+        <target state="new">Chef's hat</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Close" xml:space="preserve">
+        <source>Close</source>
+        <target state="new">Close</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Cold blood" xml:space="preserve">
+        <source>Cold blood</source>
+        <target state="new">Cold blood</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Collection" xml:space="preserve">
+        <source>Collection</source>
+        <target state="new">Collection</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Common" xml:space="preserve">
+        <source>Common</source>
+        <target state="new">Common</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Cowboy hat" xml:space="preserve">
+        <source>Cowboy hat</source>
+        <target state="new">Cowboy hat</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Creature of habit" xml:space="preserve">
+        <source>Creature of habit</source>
+        <target state="new">Creature of habit</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Delete" xml:space="preserve">
+        <source>Delete</source>
+        <target state="new">Delete</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Delete everything the server knows about you?" xml:space="preserve">
+        <source>Delete everything the server knows about you?</source>
+        <target state="new">Delete everything the server knows about you?</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Delete my data" xml:space="preserve">
+        <source>Delete my data</source>
+        <target state="new">Delete my data</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Dress %@" xml:space="preserve">
+        <source>Dress %@</source>
+        <target state="new">Dress %@</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Dress %@ for a day" xml:space="preserve">
+        <source>Dress %@ for a day</source>
+        <target state="new">Dress %@ for a day</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Dress %@, %@" xml:space="preserve">
+        <source>Dress %1$@, %2$@</source>
+        <target state="new">Dress %1$@, %2$@</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Easter eggs found: %lld of %lld" xml:space="preserve">
+        <source>Easter eggs found: %1$lld of %2$lld</source>
+        <target state="new">Easter eggs found: %1$lld of %2$lld</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Ends in %@." xml:space="preserve">
+        <source>Ends in %@.</source>
+        <target state="new">Ends in %@.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Everyone assumed someone would." xml:space="preserve">
+        <source>Everyone assumed someone would.</source>
+        <target state="new">Everyone assumed someone would.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Fewer than 0.1% of players" xml:space="preserve">
+        <source>Fewer than 0.1% of players</source>
+        <target state="new">Fewer than 0.1% of players</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="For one hour the timer is half as long and every press earns twice the leaves." xml:space="preserve">
+        <source>For one hour the timer is half as long and every press earns twice the leaves.</source>
+        <target state="new">For one hour the timer is half as long and every press earns twice the leaves.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Get 20 leaves" xml:space="preserve">
+        <source>Get 20 leaves</source>
+        <target state="new">Get 20 leaves</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Get 20 leaves, %@" xml:space="preserve">
+        <source>Get 20 leaves, %@</source>
+        <target state="new">Get 20 leaves, %@</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Give %lld" xml:space="preserve">
+        <source>Give %lld</source>
+        <target state="new">Give %lld</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Go to sleep" xml:space="preserve">
+        <source>Go to sleep</source>
+        <target state="new">Go to sleep</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Goes on right away and stays for 24 hours. Everyone sees which country it came from." xml:space="preserve">
+        <source>Goes on right away and stays for 24 hours. Everyone sees which country it came from.</source>
+        <target state="new">Goes on right away and stays for 24 hours. Everyone sees which country it came from.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Golden moment" xml:space="preserve">
+        <source>Golden moment</source>
+        <target state="new">Golden moment</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Golden touch" xml:space="preserve">
+        <source>Golden touch</source>
+        <target state="new">Golden touch</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Gone forever in %@" xml:space="preserve">
+        <source>Gone forever in %@</source>
+        <target state="new">Gone forever in %@</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Graves" xml:space="preserve">
+        <source>Graves</source>
+        <target state="new">Graves</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Graveyard" xml:space="preserve">
+        <source>Graveyard</source>
+        <target state="new">Graveyard</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Handle with care" xml:space="preserve">
+        <source>Handle with care</source>
+        <target state="new">Handle with care</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Has hatched" xml:space="preserve">
+        <source>Has hatched</source>
+        <target state="new">Has hatched</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Help is on the way." xml:space="preserve">
+        <source>Help is on the way.</source>
+        <target state="new">Help is on the way.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Here for %@. We were busy." xml:space="preserve">
+        <source>Here for %@. We were busy.</source>
+        <target state="new">Here for %@. We were busy.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="How it works" xml:space="preserve">
+        <source>How it works</source>
+        <target state="new">How it works</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="I have six fans and you are not one of them." xml:space="preserve">
+        <source>I have six fans and you are not one of them.</source>
+        <target state="new">I have six fans and you are not one of them.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="I saved %@ with %@ left." xml:space="preserve">
+        <source>I saved %1$@ with %2$@ left.</source>
+        <target state="new">I saved %1$@ with %2$@ left.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="I was there" xml:space="preserve">
+        <source>I was there</source>
+        <target state="new">I was there</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="In the queue" xml:space="preserve">
+        <source>In the queue</source>
+        <target state="new">In the queue</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="It begins" xml:space="preserve">
+        <source>It begins</source>
+        <target state="new">It begins</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="It flowers" xml:space="preserve">
+        <source>It flowers</source>
+        <target state="new">It flowers</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="It is alive again. Someone was faster." xml:space="preserve">
+        <source>It is alive again. Someone was faster.</source>
+        <target state="new">It is alive again. Someone was faster.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="It is already dressed. Yours goes on in %@ and stays for 24 hours." xml:space="preserve">
+        <source>It is already dressed. Yours goes on in %@ and stays for 24 hours.</source>
+        <target state="new">It is already dressed. Yours goes on in %@ and stays for 24 hours.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="It was not enough" xml:space="preserve">
+        <source>It was not enough</source>
+        <target state="new">It was not enough</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="It wears the unlocked ones in turn, a new one every day." xml:space="preserve">
+        <source>It wears the unlocked ones in turn, a new one every day.</source>
+        <target state="new">It wears the unlocked ones in turn, a new one every day.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Join the rescue, %@" xml:space="preserve">
+        <source>Join the rescue, %@</source>
+        <target state="new">Join the rescue, %@</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Join the rescue: %lld of %lld" xml:space="preserve">
+        <source>Join the rescue: %1$lld of %2$lld</source>
+        <target state="new">Join the rescue: %1$lld of %2$lld</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Keep %@ alive" xml:space="preserve">
+        <source>Keep %@ alive</source>
+        <target state="new">Keep %@ alive</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Kept alive %@. Then everyone had plans." xml:space="preserve">
+        <source>Kept alive %@. Then everyone had plans.</source>
+        <target state="new">Kept alive %@. Then everyone had plans.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Last hope. The only one in the world." xml:space="preserve">
+        <source>Last hope. The only one in the world.</source>
+        <target state="new">Last hope. The only one in the world.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Last pressed by" xml:space="preserve">
+        <source>Last pressed by</source>
+        <target state="new">Last pressed by</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Leave a flower" xml:space="preserve">
+        <source>Leave a flower</source>
+        <target state="new">Leave a flower</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Legend" xml:space="preserve">
+        <source>Legend</source>
+        <target state="new">Legend</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Legendary" xml:space="preserve">
+        <source>Legendary</source>
+        <target state="new">Legendary</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Let down by" xml:space="preserve">
+        <source>Let down by</source>
+        <target state="new">Let down by</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Light a candle, %@" xml:space="preserve">
+        <source>Light a candle, %@</source>
+        <target state="new">Light a candle, %@</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Lived %@" xml:space="preserve">
+        <source>Lived %@</source>
+        <target state="new">Lived %@</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Lived %@. Everyone assumed someone would." xml:space="preserve">
+        <source>Lived %@. Everyone assumed someone would.</source>
+        <target state="new">Lived %@. Everyone assumed someone would.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Lived %@. The socket was right there." xml:space="preserve">
+        <source>Lived %@. The socket was right there.</source>
+        <target state="new">Lived %@. The socket was right there.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Long live the king" xml:space="preserve">
+        <source>Long live the king</source>
+        <target state="new">Long live the king</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Look in while it lies dead." xml:space="preserve">
+        <source>Look in while it lies dead.</source>
+        <target state="new">Look in while it lies dead.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Loved most by %@. Not enough, evidently." xml:space="preserve">
+        <source>Loved most by %@. Not enough, evidently.</source>
+        <target state="new">Loved most by %@. Not enough, evidently.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Message received" xml:space="preserve">
+        <source>Message received</source>
+        <target state="new">Message received</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Midwife" xml:space="preserve">
+        <source>Midwife</source>
+        <target state="new">Midwife</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Moustache club" xml:space="preserve">
+        <source>Moustache club</source>
+        <target state="new">Moustache club</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="My rank: %@. What is yours?" xml:space="preserve">
+        <source>My rank: %@. What is yours?</source>
+        <target state="new">My rank: %@. What is yours?</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Mythic" xml:space="preserve">
+        <source>Mythic</source>
+        <target state="new">Mythic</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Name" xml:space="preserve">
+        <source>Name</source>
+        <target state="new">Name</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Name a future creature" xml:space="preserve">
+        <source>Name a future creature</source>
+        <target state="new">Name a future creature</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Name it" xml:space="preserve">
+        <source>Name it</source>
+        <target state="new">Name it</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Name it, %@" xml:space="preserve">
+        <source>Name it, %@</source>
+        <target state="new">Name it, %@</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Name the next one" xml:space="preserve">
+        <source>Name the next one</source>
+        <target state="new">Name the next one</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Necromancer" xml:space="preserve">
+        <source>Necromancer</source>
+        <target state="new">Necromancer</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Never met them" xml:space="preserve">
+        <source>Never met them</source>
+        <target state="new">Never met them</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Never plugged in. Not even once." xml:space="preserve">
+        <source>Never plugged in. Not even once.</source>
+        <target state="new">Never plugged in. Not even once.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="New badge: %@" xml:space="preserve">
+        <source>New badge: %@</source>
+        <target state="new">New badge: %@</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="No cards yet. Press the button to get your first one." xml:space="preserve">
+        <source>No cards yet. Press the button to get your first one.</source>
+        <target state="new">No cards yet. Press the button to get your first one.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="No connection. Trying again." xml:space="preserve">
+        <source>No connection. Trying again.</source>
+        <target state="new">No connection. Trying again.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="No life of my own" xml:space="preserve">
+        <source>No life of my own</source>
+        <target state="new">No life of my own</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="No, leave it alone" xml:space="preserve">
+        <source>No, leave it alone</source>
+        <target state="new">No, leave it alone</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Nobody asked" xml:space="preserve">
+        <source>Nobody asked</source>
+        <target state="new">Nobody asked</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Nobody has died yet. Let's keep it that way." xml:space="preserve">
+        <source>Nobody has died yet. Let's keep it that way.</source>
+        <target state="new">Nobody has died yet. Let's keep it that way.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Nobody has it yet" xml:space="preserve">
+        <source>Nobody has it yet</source>
+        <target state="new">Nobody has it yet</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Nobody has pressed yet. This one is on you." xml:space="preserve">
+        <source>Nobody has pressed yet. This one is on you.</source>
+        <target state="new">Nobody has pressed yet. This one is on you.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Nobody pressed. Not one of us." xml:space="preserve">
+        <source>Nobody pressed. Not one of us.</source>
+        <target state="new">Nobody pressed. Not one of us.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Not a one-off" xml:space="preserve">
+        <source>Not a one-off</source>
+        <target state="new">Not a one-off</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Not enough leaves yet." xml:space="preserve">
+        <source>Not enough leaves yet.</source>
+        <target state="new">Not enough leaves yet.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Not my problem" xml:space="preserve">
+        <source>Not my problem</source>
+        <target state="new">Not my problem</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Not now" xml:space="preserve">
+        <source>Not now</source>
+        <target state="new">Not now</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Now and then you get a shift: a few minutes when it is all up to you, with one extra press. We will send a notification when it starts, one if the battery fails during your day, and one if it dies while you were helping." xml:space="preserve">
+        <source>Now and then you get a shift: a few minutes when it is all up to you, with one extra press. We will send a notification when it starts, one if the battery fails during your day, and one if it dies while you were helping.</source>
+        <target state="new">Now and then you get a shift: a few minutes when it is all up to you, with one extra press. We will send a notification when it starts, one if the battery fails during your day, and one if it dies while you were helping.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="OK" xml:space="preserve">
+        <source>OK</source>
+        <target state="new">OK</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Off" xml:space="preserve">
+        <source>Off</source>
+        <target state="new">Off</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Oh no. Oh no no no." xml:space="preserve">
+        <source>Oh no. Oh no no no.</source>
+        <target state="new">Oh no. Oh no no no.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="On" xml:space="preserve">
+        <source>On</source>
+        <target state="new">On</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="On my watch" xml:space="preserve">
+        <source>On my watch</source>
+        <target state="new">On my watch</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="On today, so not tomorrow." xml:space="preserve">
+        <source>On today, so not tomorrow.</source>
+        <target state="new">On today, so not tomorrow.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="One %@ for the whole world. %@ people pressed today." xml:space="preserve">
+        <source>One %1$@ for the whole world. %2$@ people pressed today.</source>
+        <target state="new">One %1$@ for the whole world. %2$@ people pressed today.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="One creature for the whole world. Somebody has to press." xml:space="preserve">
+        <source>One creature for the whole world. Somebody has to press.</source>
+        <target state="new">One creature for the whole world. Somebody has to press.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="One press a day. The later you dare, the better your rank." xml:space="preserve">
+        <source>One press a day. The later you dare, the better your rank.</source>
+        <target state="new">One press a day. The later you dare, the better your rank.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="One vote a day. The question with the most leaves is asked next, and the others keep theirs. Leaves choose the question, never the answer." xml:space="preserve">
+        <source>One vote a day. The question with the most leaves is asked next, and the others keep theirs. Leaves choose the question, never the answer.</source>
+        <target state="new">One vote a day. The question with the most leaves is asked next, and the others keep theirs. Leaves choose the question, never the answer.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="One-time purchase. If someone else is faster, your life is kept for the next time." xml:space="preserve">
+        <source>One-time purchase. If someone else is faster, your life is kept for the next time.</source>
+        <target state="new">One-time purchase. If someone else is faster, your life is kept for the next time.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Outfits" xml:space="preserve">
+        <source>Outfits</source>
+        <target state="new">Outfits</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Overprotective" xml:space="preserve">
+        <source>Overprotective</source>
+        <target state="new">Overprotective</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="People" xml:space="preserve">
+        <source>People</source>
+        <target state="new">People</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Personal space" xml:space="preserve">
+        <source>Personal space</source>
+        <target state="new">Personal space</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Pick another, it is paid for" xml:space="preserve">
+        <source>Pick another, it is paid for</source>
+        <target state="new">Pick another, it is paid for</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Pirate hat" xml:space="preserve">
+        <source>Pirate hat</source>
+        <target state="new">Pirate hat</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Press 3 days in a row." xml:space="preserve">
+        <source>Press 3 days in a row.</source>
+        <target state="new">Press 3 days in a row.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Press 7 days in a row." xml:space="preserve">
+        <source>Press 7 days in a row.</source>
+        <target state="new">Press 7 days in a row.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Press 30 days in a row." xml:space="preserve">
+        <source>Press 30 days in a row.</source>
+        <target state="new">Press 30 days in a row.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Press 100 days in a row." xml:space="preserve">
+        <source>Press 100 days in a row.</source>
+        <target state="new">Press 100 days in a row.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Press during a watch shift." xml:space="preserve">
+        <source>Press during a watch shift.</source>
+        <target state="new">Press during a watch shift.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Press for the first time." xml:space="preserve">
+        <source>Press for the first time.</source>
+        <target state="new">Press for the first time.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Press in the very last second." xml:space="preserve">
+        <source>Press in the very last second.</source>
+        <target state="new">Press in the very last second.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Press the button once, then you can vote." xml:space="preserve">
+        <source>Press the button once, then you can vote.</source>
+        <target state="new">Press the button once, then you can vote.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Press with almost no time left." xml:space="preserve">
+        <source>Press with almost no time left.</source>
+        <target state="new">Press with almost no time left.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Press with less than a fifth of the time left." xml:space="preserve">
+        <source>Press with less than a fifth of the time left.</source>
+        <target state="new">Press with less than a fifth of the time left.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Presses" xml:space="preserve">
+        <source>Presses</source>
+        <target state="new">Presses</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Presses: 0. Witnesses: all of you." xml:space="preserve">
+        <source>Presses: 0. Witnesses: all of you.</source>
+        <target state="new">Presses: 0. Witnesses: all of you.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Privacy" xml:space="preserve">
+        <source>Privacy</source>
+        <target state="new">Privacy</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Put me on the list" xml:space="preserve">
+        <source>Put me on the list</source>
+        <target state="new">Put me on the list</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Rank: %@. The later you dare press, the higher." xml:space="preserve">
+        <source>Rank: %@. The later you dare press, the higher.</source>
+        <target state="new">Rank: %@. The later you dare press, the higher.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Rare" xml:space="preserve">
+        <source>Rare</source>
+        <target state="new">Rare</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Recruiter" xml:space="preserve">
+        <source>Recruiter</source>
+        <target state="new">Recruiter</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Refunds unavailable. So is %@." xml:space="preserve">
+        <source>Refunds unavailable. So is %@.</source>
+        <target state="new">Refunds unavailable. So is %@.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Report a name" xml:space="preserve">
+        <source>Report a name</source>
+        <target state="new">Report a name</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Reserved for %@ #%lld" xml:space="preserve">
+        <source>Reserved for %1$@ #%2$lld</source>
+        <target state="new">Reserved for %1$@ #%2$lld</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Responsible" xml:space="preserve">
+        <source>Responsible</source>
+        <target state="new">Responsible</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Rest in peace" xml:space="preserve">
+        <source>Rest in peace</source>
+        <target state="new">Rest in peace</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Save 3 different creatures." xml:space="preserve">
+        <source>Save 3 different creatures.</source>
+        <target state="new">Save 3 different creatures.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Save a creature and you get its card. Once it is gone, nobody can get that card any more. They are never for sale." xml:space="preserve">
+        <source>Save a creature and you get its card. Once it is gone, nobody can get that card any more. They are never for sale.</source>
+        <target state="new">Save a creature and you get its card. Once it is gone, nobody can get that card any more. They are never for sale.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Save one that is over 100 days old." xml:space="preserve">
+        <source>Save one that is over 100 days old.</source>
+        <target state="new">Save one that is over 100 days old.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Save one that is over a month old." xml:space="preserve">
+        <source>Save one that is over a month old.</source>
+        <target state="new">Save one that is over a month old.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Save one that is over a week old." xml:space="preserve">
+        <source>Save one that is over a week old.</source>
+        <target state="new">Save one that is over a week old.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Secret" xml:space="preserve">
+        <source>Secret</source>
+        <target state="new">Secret</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Secret badge. I am not telling you how." xml:space="preserve">
+        <source>Secret badge. I am not telling you how.</source>
+        <target state="new">Secret badge. I am not telling you how.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Seek help" xml:space="preserve">
+        <source>Seek help</source>
+        <target state="new">Seek help</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Send the new name" xml:space="preserve">
+        <source>Send the new name</source>
+        <target state="new">Send the new name</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Serial saviour" xml:space="preserve">
+        <source>Serial saviour</source>
+        <target state="new">Serial saviour</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Settings" xml:space="preserve">
+        <source>Settings</source>
+        <target state="new">Settings</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Seven countries pressed in a row, and you were one of them." xml:space="preserve">
+        <source>Seven countries pressed in a row, and you were one of them.</source>
+        <target state="new">Seven countries pressed in a row, and you were one of them.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Share %@" xml:space="preserve">
+        <source>Share %@</source>
+        <target state="new">Share %@</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Share the card" xml:space="preserve">
+        <source>Share the card</source>
+        <target state="new">Share the card</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Share the grave" xml:space="preserve">
+        <source>Share the grave</source>
+        <target state="new">Share the grave</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Share the live page" xml:space="preserve">
+        <source>Share the live page</source>
+        <target state="new">Share the live page</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Share the picture" xml:space="preserve">
+        <source>Share the picture</source>
+        <target state="new">Share the picture</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Show off" xml:space="preserve">
+        <source>Show off</source>
+        <target state="new">Show off</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Solid gold" xml:space="preserve">
+        <source>Solid gold</source>
+        <target state="new">Solid gold</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Someone is paying for it right now. Give them a minute." xml:space="preserve">
+        <source>Someone is paying for it right now. Give them a minute.</source>
+        <target state="new">Someone is paying for it right now. Give them a minute.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Someone paid for this. Still dead." xml:space="preserve">
+        <source>Someone paid for this. Still dead.</source>
+        <target state="new">Someone paid for this. Still dead.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Someone was faster. Your life is saved for the next time it dies." xml:space="preserve">
+        <source>Someone was faster. Your life is saved for the next time it dies.</source>
+        <target state="new">Someone was faster. Your life is saved for the next time it dies.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Sound" xml:space="preserve">
+        <source>Sound</source>
+        <target state="new">Sound</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Space helmet" xml:space="preserve">
+        <source>Space helmet</source>
+        <target state="new">Space helmet</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Still alive" xml:space="preserve">
+        <source>Still alive</source>
+        <target state="new">Still alive</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Still out there. Once a day, at a secret time, the next press turns to gold: a golden card and 10 leaves. Press now, or wait for it?" xml:space="preserve">
+        <source>Still out there. Once a day, at a secret time, the next press turns to gold: a golden card and 10 leaves. Press now, or wait for it?</source>
+        <target state="new">Still out there. Once a day, at a secret time, the next press turns to gold: a golden card and 10 leaves. Press now, or wait for it?</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Stop that." xml:space="preserve">
+        <source>Stop that.</source>
+        <target state="new">Stop that.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Story picture" xml:space="preserve">
+        <source>Story picture</source>
+        <target state="new">Story picture</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Sunglasses" xml:space="preserve">
+        <source>Sunglasses</source>
+        <target state="new">Sunglasses</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Support" xml:space="preserve">
+        <source>Support</source>
+        <target state="new">Support</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Tell everyone who let this happen" xml:space="preserve">
+        <source>Tell everyone who let this happen</source>
+        <target state="new">Tell everyone who let this happen</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Tell the world" xml:space="preserve">
+        <source>Tell the world</source>
+        <target state="new">Tell the world</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Terms" xml:space="preserve">
+        <source>Terms</source>
+        <target state="new">Terms</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="That did not work. Try again." xml:space="preserve">
+        <source>That did not work. Try again.</source>
+        <target state="new">That did not work. Try again.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="The App Store has not confirmed the purchase. If you were charged, it will arrive by itself." xml:space="preserve">
+        <source>The App Store has not confirmed the purchase. If you were charged, it will arrive by itself.</source>
+        <target state="new">The App Store has not confirmed the purchase. If you were charged, it will arrive by itself.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="The App Store is not answering. Try again in a moment." xml:space="preserve">
+        <source>The App Store is not answering. Try again in a moment.</source>
+        <target state="new">The App Store is not answering. Try again in a moment.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="The battery fails in %@. Everyone gets a press then." xml:space="preserve">
+        <source>The battery fails in %@. Everyone gets a press then.</source>
+        <target state="new">The battery fails in %@. Everyone gets a press then.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="The battery just failed. %@ has one minute." xml:space="preserve">
+        <source>The battery just failed. %@ has one minute.</source>
+        <target state="new">The battery just failed. %@ has one minute.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="The button is down there." xml:space="preserve">
+        <source>The button is down there.</source>
+        <target state="new">The button is down there.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="The golden moment" xml:space="preserve">
+        <source>The golden moment</source>
+        <target state="new">The golden moment</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="The graveyard is closed right now. Try again later." xml:space="preserve">
+        <source>The graveyard is closed right now. Try again later.</source>
+        <target state="new">The graveyard is closed right now. Try again later.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="The last second" xml:space="preserve">
+        <source>The last second</source>
+        <target state="new">The last second</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="The next free creature gets the winning name." xml:space="preserve">
+        <source>The next free creature gets the winning name.</source>
+        <target state="new">The next free creature gets the winning name.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="The purchase did not go through. You were not charged." xml:space="preserve">
+        <source>The purchase did not go through. You were not charged.</source>
+        <target state="new">The purchase did not go through. You were not charged.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="The socket was right there." xml:space="preserve">
+        <source>The socket was right there.</source>
+        <target state="new">The socket was right there.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="The socket was right there. Last to press: %@. Everyone else assumed someone would." xml:space="preserve">
+        <source>The socket was right there. Last to press: %@. Everyone else assumed someone would.</source>
+        <target state="new">The socket was right there. Last to press: %@. Everyone else assumed someone would.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="The socket was right there. Nobody pressed. Not one of us." xml:space="preserve">
+        <source>The socket was right there. Nobody pressed. Not one of us.</source>
+        <target state="new">The socket was right there. Nobody pressed. Not one of us.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="The whole world gets %@ back, and everyone sees which country it was. It is safe for an hour after that." xml:space="preserve">
+        <source>The whole world gets %@ back, and everyone sees which country it was. It is safe for an hour after that.</source>
+        <target state="new">The whole world gets %@ back, and everyone sees which country it was. It is safe for an hour after that.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="The winner goes on the gravestone." xml:space="preserve">
+        <source>The winner goes on the gravestone.</source>
+        <target state="new">The winner goes on the gravestone.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="The winner is worn for a day." xml:space="preserve">
+        <source>The winner is worn for a day.</source>
+        <target state="new">The winner is worn for a day.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="The world today" xml:space="preserve">
+        <source>The world today</source>
+        <target state="new">The world today</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="There is one creature for the whole world. If nobody presses before the timer runs out, it dies. Everyone gets one press a day. The more people play, the shorter the timer." xml:space="preserve">
+        <source>There is one creature for the whole world. If nobody presses before the timer runs out, it dies. Everyone gets one press a day. The more people play, the shorter the timer.</source>
+        <target state="new">There is one creature for the whole world. If nobody presses before the timer runs out, it dies. Everyone gets one press a day. The more people play, the shorter the timer.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="There is only one creature, so whatever it wears, the whole world sees." xml:space="preserve">
+        <source>There is only one creature, so whatever it wears, the whole world sees.</source>
+        <target state="new">There is only one creature, so whatever it wears, the whole world sees.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="They trusted us" xml:space="preserve">
+        <source>They trusted us</source>
+        <target state="new">They trusted us</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="This time it takes %lld people, and %lld are in. Each puts in one life, and each one who joins adds a minute. If the world falls short, you keep your life for the next time." xml:space="preserve">
+        <source>This time it takes %1$lld people, and %2$lld are in. Each puts in one life, and each one who joins adds a minute. If the world falls short, you keep your life for the next time.</source>
+        <target state="new">This time it takes %1$lld people, and %2$lld are in. Each puts in one life, and each one who joins adds a minute. If the world falls short, you keep your life for the next time.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="This vote is over." xml:space="preserve">
+        <source>This vote is over.</source>
+        <target state="new">This vote is over.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Time left: %@" xml:space="preserve">
+        <source>Time left: %@</source>
+        <target state="new">Time left: %@</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Too late. It is already gone." xml:space="preserve">
+        <source>Too late. It is already gone.</source>
+        <target state="new">Too late. It is already gone.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Top hat" xml:space="preserve">
+        <source>Top hat</source>
+        <target state="new">Top hat</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Try again" xml:space="preserve">
+        <source>Try again</source>
+        <target state="new">Try again</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Unlocked by everyone together" xml:space="preserve">
+        <source>Unlocked by everyone together</source>
+        <target state="new">Unlocked by everyone together</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Unlucky for some" xml:space="preserve">
+        <source>Unlucky for some</source>
+        <target state="new">Unlucky for some</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Use 2 to 12 letters." xml:space="preserve">
+        <source>Use 2 to 12 letters.</source>
+        <target state="new">Use 2 to 12 letters.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Use your saved life" xml:space="preserve">
+        <source>Use your saved life</source>
+        <target state="new">Use your saved life</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Waiting for approval. We will finish it as soon as it is confirmed." xml:space="preserve">
+        <source>Waiting for approval. We will finish it as soon as it is confirmed.</source>
+        <target state="new">Waiting for approval. We will finish it as soon as it is confirmed.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Want to stand watch?" xml:space="preserve">
+        <source>Want to stand watch?</source>
+        <target state="new">Want to stand watch?</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Wardrobe" xml:space="preserve">
+        <source>Wardrobe</source>
+        <target state="new">Wardrobe</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Watch shifts" xml:space="preserve">
+        <source>Watch shifts</source>
+        <target state="new">Watch shifts</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="We can't reach it" xml:space="preserve">
+        <source>We can't reach it</source>
+        <target state="new">We can't reach it</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="What do we call the next one?" xml:space="preserve">
+        <source>What do we call the next one?</source>
+        <target state="new">What do we call the next one?</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="What do we vote on next?" xml:space="preserve">
+        <source>What do we vote on next?</source>
+        <target state="new">What do we vote on next?</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="What should it wear tomorrow?" xml:space="preserve">
+        <source>What should it wear tomorrow?</source>
+        <target state="new">What should it wear tomorrow?</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Who saves %@ most" xml:space="preserve">
+        <source>Who saves %@ most</source>
+        <target state="new">Who saves %@ most</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="World" xml:space="preserve">
+        <source>World</source>
+        <target state="new">World</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="World peace" xml:space="preserve">
+        <source>World peace</source>
+        <target state="new">World peace</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Wrong way up" xml:space="preserve">
+        <source>Wrong way up</source>
+        <target state="new">Wrong way up</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Yes, let it sweat" xml:space="preserve">
+        <source>Yes, let it sweat</source>
+        <target state="new">Yes, let it sweat</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Yes?" xml:space="preserve">
+        <source>Yes?</source>
+        <target state="new">Yes?</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="You are in. %lld more needed. If the world falls short, you keep your life." xml:space="preserve">
+        <source>You are in. %lld more needed. If the world falls short, you keep your life.</source>
+        <target state="new">You are in. %lld more needed. If the world falls short, you keep your life.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="You are on watch" xml:space="preserve">
+        <source>You are on watch</source>
+        <target state="new">You are on watch</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="You caught the golden moment. Only one person a day does." xml:space="preserve">
+        <source>You caught the golden moment. Only one person a day does.</source>
+        <target state="new">You caught the golden moment. Only one person a day does.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="You did your part. Back in %@." xml:space="preserve">
+        <source>You did your part. Back in %@.</source>
+        <target state="new">You did your part. Back in %@.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="You had your chance to pay this time." xml:space="preserve">
+        <source>You had your chance to pay this time.</source>
+        <target state="new">You had your chance to pay this time.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="You have %lld leaves" xml:space="preserve">
+        <source>You have %lld leaves</source>
+        <target state="new">You have %lld leaves</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="You have already used your press today." xml:space="preserve">
+        <source>You have already used your press today.</source>
+        <target state="new">You have already used your press today.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="You have already voted." xml:space="preserve">
+        <source>You have already voted.</source>
+        <target state="new">You have already voted.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="You kept %@ alive on %lld days. %@ people are with him." xml:space="preserve">
+        <source>You kept %1$@ alive on %2$lld days. %3$@ people are with him.</source>
+        <target state="new">You kept %1$@ alive on %2$lld days. %3$@ people are with him.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="You left a flower on a grave." xml:space="preserve">
+        <source>You left a flower on a grave.</source>
+        <target state="new">You left a flower on a grave.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="You poked it until it complained." xml:space="preserve">
+        <source>You poked it until it complained.</source>
+        <target state="new">You poked it until it complained.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="You pressed between 2 and 5 at night." xml:space="preserve">
+        <source>You pressed between 2 and 5 at night.</source>
+        <target state="new">You pressed between 2 and 5 at night.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="You pressed when the timer was still full." xml:space="preserve">
+        <source>You pressed when the timer was still full.</source>
+        <target state="new">You pressed when the timer was still full.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="You pressed with exactly 13 seconds left." xml:space="preserve">
+        <source>You pressed with exactly 13 seconds left.</source>
+        <target state="new">You pressed with exactly 13 seconds left.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="You saved %@ with %@ left" xml:space="preserve">
+        <source>You saved %1$@ with %2$@ left</source>
+        <target state="new">You saved %1$@ with %2$@ left</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="You shook the phone. It felt that." xml:space="preserve">
+        <source>You shook the phone. It felt that.</source>
+        <target state="new">You shook the phone. It felt that.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="You tapped SOS in Morse code on it." xml:space="preserve">
+        <source>You tapped SOS in Morse code on it.</source>
+        <target state="new">You tapped SOS in Morse code on it.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="You turned the phone upside down." xml:space="preserve">
+        <source>You turned the phone upside down.</source>
+        <target state="new">You turned the phone upside down.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="You were the last to press. It died anyway." xml:space="preserve">
+        <source>You were the last to press. It died anyway.</source>
+        <target state="new">You were the last to press. It died anyway.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Your card" xml:space="preserve">
+        <source>Your card</source>
+        <target state="new">Your card</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Your name joins the queue, and the next free creature gets it. The whole world will have to say it. A person checks every name first." xml:space="preserve">
+        <source>Your name joins the queue, and the next free creature gets it. The whole world will have to say it. A person checks every name first.</source>
+        <target state="new">Your name joins the queue, and the next free creature gets it. The whole world will have to say it. A person checks every name first.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Your paid name is waiting. Choose it again, it will not cost anything." xml:space="preserve">
+        <source>Your paid name is waiting. Choose it again, it will not cost anything.</source>
+        <target state="new">Your paid name is waiting. Choose it again, it will not cost anything.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Your paid outfit is waiting. Choose it again, it will not cost anything." xml:space="preserve">
+        <source>Your paid outfit is waiting. Choose it again, it will not cost anything.</source>
+        <target state="new">Your paid outfit is waiting. Choose it again, it will not cost anything.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Your press is back" xml:space="preserve">
+        <source>Your press is back</source>
+        <target state="new">Your press is back</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Your presses so far: %lld. The longer it lives, the rarer your card." xml:space="preserve">
+        <source>Your presses so far: %lld. The longer it lives, the rarer your card.</source>
+        <target state="new">Your presses so far: %lld. The longer it lives, the rarer your card.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Your presses: %lld. This card can no longer be earned." xml:space="preserve">
+        <source>Your presses: %lld. This card can no longer be earned.</source>
+        <target state="new">Your presses: %lld. This card can no longer be earned.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Your saves, rank, cards, badges, leaves, saved lives and names in the queue will be gone." xml:space="preserve">
+        <source>Your saves, rank, cards, badges, leaves, saved lives and names in the queue will be gone.</source>
+        <target state="new">Your saves, rank, cards, badges, leaves, saved lives and names in the queue will be gone.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Yours was the first press of its life." xml:space="preserve">
+        <source>Yours was the first press of its life.</source>
+        <target state="new">Yours was the first press of its life.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="everyone else" xml:space="preserve">
+        <source>everyone else</source>
+        <target state="new">everyone else</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="push.death.body" xml:space="preserve">
+        <source>The socket was right there. A few minutes are left to bring %@ back.</source>
+        <target state="translated">The socket was right there. A few minutes are left to bring %@ back.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="push.death.title" xml:space="preserve">
+        <source>%@ is dead</source>
+        <target state="translated">%@ is dead</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="push.duty.body" xml:space="preserve">
+        <source>%@ is your problem now. You get one extra press.</source>
+        <target state="translated">%@ is your problem now. You get one extra press.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="push.duty.title" xml:space="preserve">
+        <source>You are on watch</source>
+        <target state="translated">You are on watch</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="push.friend.body" xml:space="preserve">
+        <source>Someone you called just saved %1$@ with %3$@ seconds left. You get 3 leaves.</source>
+        <target state="translated">Someone you called just saved %1$@ with %3$@ seconds left. You get 3 leaves.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="push.friend.title" xml:space="preserve">
+        <source>Your friend pressed</source>
+        <target state="translated">Your friend pressed</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="push.named.body" xml:space="preserve">
+        <source>You named it. Now keep it alive.</source>
+        <target state="translated">You named it. Now keep it alive.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="push.named.title" xml:space="preserve">
+        <source>%@ has hatched</source>
+        <target state="translated">%@ has hatched</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="push.panic.body" xml:space="preserve">
+        <source>The battery just failed. One press saves %@.</source>
+        <target state="translated">The battery just failed. One press saves %@.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="push.panic.title" xml:space="preserve">
+        <source>%@ has 60 seconds</source>
+        <target state="translated">%@ has 60 seconds</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="push.rejected.body" xml:space="preserve">
+        <source>We can't show “%@” to the whole world. Pick another one, it's already paid for.</source>
+        <target state="translated">We can't show “%@” to the whole world. Pick another one, it's already paid for.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="push.rejected.title" xml:space="preserve">
+        <source>About that name</source>
+        <target state="translated">About that name</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="seconds until %@'s battery is flat" xml:space="preserve">
+        <source>seconds until %@'s battery is flat</source>
+        <target state="new">seconds until %@'s battery is flat</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="someone in %@" xml:space="preserve">
+        <source>someone in %@</source>
+        <target state="new">someone in %@</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="someone, somewhere" xml:space="preserve">
+        <source>someone, somewhere</source>
+        <target state="new">someone, somewhere</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="until %@'s battery is flat" xml:space="preserve">
+        <source>until %@'s battery is flat</source>
+        <target state="new">until %@'s battery is flat</target>
+        <note/>
+      </trans-unit>
+    </body>
+  </file>
+  <file original="Shared/InfoPlist.xcstrings" source-language="en" target-language="en" datatype="plaintext">
+    <header>
+      <tool tool-id="com.apple.dt.xcode" tool-name="Xcode" tool-version="26.3" build-num="17C529"/>
+    </header>
+    <body>
+      <trans-unit id="CFBundleDisplayName" xml:space="preserve">
+        <source>Don't Let It Die</source>
+        <target state="new">Don't Let It Die</target>
+        <note>Bundle display name</note>
+      </trans-unit>
+      <trans-unit id="CFBundleName" xml:space="preserve">
+        <source>KevinWidgets</source>
+        <target state="new">KevinWidgets</target>
+        <note>Bundle name</note>
+      </trans-unit>
+    </body>
+  </file>
+  <file original="Shared/Localizable.xcstrings" source-language="en" target-language="en" datatype="plaintext">
+    <header>
+      <tool tool-id="com.apple.dt.xcode" tool-name="Xcode" tool-version="26.3" build-num="17C529"/>
+    </header>
+    <body>
+      <trans-unit id="%@ is alive" xml:space="preserve">
+        <source>%@ is alive</source>
+        <target state="new">%@ is alive</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="%@ is dead" xml:space="preserve">
+        <source>%@ is dead</source>
+        <target state="new">%@ is dead</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Bow tie" xml:space="preserve">
+        <source>Bow tie</source>
+        <target state="new">Bow tie</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Chef's hat" xml:space="preserve">
+        <source>Chef's hat</source>
+        <target state="new">Chef's hat</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Cowboy hat" xml:space="preserve">
+        <source>Cowboy hat</source>
+        <target state="new">Cowboy hat</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Don't Let It Die" xml:space="preserve">
+        <source>Don't Let It Die</source>
+        <target state="new">Don't Let It Die</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Go and look" xml:space="preserve">
+        <source>Go and look</source>
+        <target state="new">Go and look</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="How the creature feels right now, and how long it has left." xml:space="preserve">
+        <source>How the creature feels right now, and how long it has left.</source>
+        <target state="new">How the creature feels right now, and how long it has left.</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Is %@ still alive?" xml:space="preserve">
+        <source>Is %@ still alive?</source>
+        <target state="new">Is %@ still alive?</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Is it still alive?" xml:space="preserve">
+        <source>Is it still alive?</source>
+        <target state="new">Is it still alive?</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Pirate hat" xml:space="preserve">
+        <source>Pirate hat</source>
+        <target state="new">Pirate hat</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Solid gold" xml:space="preserve">
+        <source>Solid gold</source>
+        <target state="new">Solid gold</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Space helmet" xml:space="preserve">
+        <source>Space helmet</source>
+        <target state="new">Space helmet</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Sunglasses" xml:space="preserve">
+        <source>Sunglasses</source>
+        <target state="new">Sunglasses</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Tap to check" xml:space="preserve">
+        <source>Tap to check</source>
+        <target state="new">Tap to check</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Top hat" xml:space="preserve">
+        <source>Top hat</source>
+        <target state="new">Top hat</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="someone in %@" xml:space="preserve">
+        <source>someone in %@</source>
+        <target state="new">someone in %@</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="someone, somewhere" xml:space="preserve">
+        <source>someone, somewhere</source>
+        <target state="new">someone, somewhere</target>
+        <note/>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

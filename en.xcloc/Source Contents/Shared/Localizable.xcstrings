@@ -1,0 +1,60 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ is alive" : {
+
+    },
+    "%@ is dead" : {
+
+    },
+    "Bow tie" : {
+
+    },
+    "Chef's hat" : {
+
+    },
+    "Cowboy hat" : {
+
+    },
+    "Don't Let It Die" : {
+
+    },
+    "Go and look" : {
+
+    },
+    "How the creature feels right now, and how long it has left." : {
+
+    },
+    "Is %@ still alive?" : {
+
+    },
+    "Is it still alive?" : {
+
+    },
+    "Pirate hat" : {
+
+    },
+    "Solid gold" : {
+
+    },
+    "someone in %@" : {
+
+    },
+    "someone, somewhere" : {
+
+    },
+    "Space helmet" : {
+
+    },
+    "Sunglasses" : {
+
+    },
+    "Tap to check" : {
+
+    },
+    "Top hat" : {
+
+    }
+  },
+  "version" : "1.1"
+}
