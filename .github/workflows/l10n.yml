@@ -1,0 +1,26 @@
+name: Strings
+# Asks Xcode for every string the app shows (it knows which literals are localized and with which placeholders)
+# and leaves the list on the branch "l10n-keys". The translations are made from that list.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  export:
+    runs-on: macos-15-intel # arm64 Macs are often not handed out at all
+    timeout-minutes: 40
+    defaults: { run: { working-directory: ios } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && xcodegen generate
+      - name: Export
+        run: |
+          xcodebuild -exportLocalizations -project DontLetItDie.xcodeproj -localizationPath "$RUNNER_TEMP/l10n" -exportLanguage en \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee export.log | grep -E "error:|\*\* |Export" || true
+          ls -R "$RUNNER_TEMP/l10n" | head -60 || { tail -80 export.log; exit 1; }
+      - name: Put the list on the branch "l10n-keys"
+        run: |
+          cd "$RUNNER_TEMP/l10n"
+          git init -q -b l10n-keys && git add .
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Strings of ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" l10n-keys

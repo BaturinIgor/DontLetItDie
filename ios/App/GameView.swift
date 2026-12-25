@@ -328,7 +328,7 @@ struct LiveCreature: View {
 
     private func kevin(_ clip: Creature.Clip?, blink: Bool) -> some View {
         Creature(mood: mood, stage: world.stage, party: world.party, dizzy: dizzy, outfit: world.outfit.flatMap { Outfit(rawValue: $0.key) },
-                 charge: world.isDead ? 0 : world.left(at: time()) / max(1, world.window), blink: blink, saved: saved,
+                 charge: world.charge(at: time()), blink: blink, saved: saved,
                  film: still ? nil : clip.flatMap { Film.view($0.rawValue, loops: $0.loops, playing: !covered, ready: $filmReady) }, filmReady: filmReady, clip: clip)
             .id(saved && !world.isDead ? 9 : world.panic == true && !world.isDead ? 8 : yawning && mood == .happy ? 7 : mood.rawValue)
             .transition(.asymmetric(insertion: .scale(scale: 0.9, anchor: .bottom).combined(with: .opacity), removal: .opacity))
@@ -340,7 +340,7 @@ struct LiveCreature: View {
         // With a film on screen the drawing under it changes only when the battery does, and this body already runs
         // four times a second: build him once here, and let the display's clock do no more than move him.
         // Only the last minute, when the battery visibly runs out, is drawn frame by frame.
-        let steady = clip != nil && filmReady && world.left(at: time()) > 60_000
+        let steady = clip != nil && filmReady && world.left(at: time()) > 60_000 && world.panic != true
         let built = kevin(clip, blink: false)
         return TimelineView(.animation(minimumInterval: 1.0 / 30, paused: still || DemoAPI.scene != nil || world.isDead || covered || Film.frugal)) { frame in
             let t = frame.date.timeIntervalSinceReferenceDate

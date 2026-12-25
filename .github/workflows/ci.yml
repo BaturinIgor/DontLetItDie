@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     # Store texts and the scripts that talk to App Store Connect build nothing, and a run they start would cancel a real one.
-    paths-ignore: ['store/**', 'ios/scripts/listing.py', 'ios/scripts/purchases.py', '.github/workflows/listing.yml', '.github/workflows/purchases.yml']
+    paths-ignore: ['store/**', 'ios/scripts/listing.py', 'ios/scripts/purchases.py', '.github/workflows/listing.yml', '.github/workflows/purchases.yml', '.github/workflows/l10n.yml', 'ios/scripts/l10n/**', 'ios/Localization/**']
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true

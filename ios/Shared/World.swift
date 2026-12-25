@@ -50,7 +50,12 @@ struct World: Codable, Equatable {
 
     var isDead: Bool { died != nil }
     func left(at time: Double) -> Double { isDead ? 0 : max(0, deadline - time) }
-    func mood(at time: Double) -> Mood { isDead ? .dead : Mood(fraction: left(at: time) / max(1, window)) }
+    func mood(at time: Double) -> Mood { isDead ? .dead : panic == true ? .sick : Mood(fraction: charge(at: time)) }
+    /// How full the battery is drawn, 0...1. In the minute of danger it has failed: whatever is left of that minute sits in the red.
+    func charge(at time: Double) -> Double {
+        let f = min(1, max(0, left(at: time) / max(1, window)))
+        return isDead ? 0 : panic == true ? f * 0.18 : f
+    }
     func age(at time: Double) -> Double { (died ?? time) - born }
 }
 
