@@ -134,12 +134,12 @@ struct GameView: View {
                 .font(.system(.callout, design: .rounded, weight: .bold)).lineLimit(2)
             }
             .accessibilityElement(children: .combine)
-            HStack(spacing: 8) {
-                round("Collection", "cards", look) { Image(systemName: "rectangle.stack.fill") } go: { sheet = .cards }
-                round("The world today", "today", look) { Image(systemName: "globe") } go: { sheet = .today }
+            HStack(alignment: .top, spacing: 8) {
+                round("Collection", "cards", look, caption: "Cards") { Image(systemName: "rectangle.stack.fill") } go: { sheet = .cards }
+                round("The world today", "today", look, caption: "World") { Image(systemName: "globe") } go: { sheet = .today }
                     .overlay(alignment: .topTrailing) { if canVote(w, now) { Circle().fill(Look.red).frame(width: 13, height: 13).accessibilityHidden(true) } }
-                round("Wardrobe", "wardrobe", look) { Image(systemName: "tshirt.fill") } go: { sheet = .wardrobe }
-                round("Graveyard", "yard", look) { UnevenRoundedRectangle(topLeadingRadius: 9, topTrailingRadius: 9).frame(width: 17, height: 21) } go: { sheet = .yard }
+                round("Wardrobe", "wardrobe", look, caption: "Outfits") { Image(systemName: "tshirt.fill") } go: { sheet = .wardrobe }
+                round("Graveyard", "yard", look, caption: "Graves") { UnevenRoundedRectangle(topLeadingRadius: 9, topTrailingRadius: 9).frame(width: 17, height: 21) } go: { sheet = .yard }
                 Spacer(minLength: 0)
                 round("Settings", "about", look) { Image(systemName: "gearshape.fill") } go: { sheet = .about }
             }
@@ -148,8 +148,14 @@ struct GameView: View {
         .padding(.top, 8)
     }
 
-    private func round(_ title: LocalizedStringKey, _ id: String, _ look: Look, @ViewBuilder icon: () -> some View, go: @escaping () -> Void) -> some View {
-        Button(action: go, label: icon).buttonStyle(Pill(fill: look.card, side: 0)).accessibilityLabel(Text(title)).accessibilityIdentifier(id)
+    /// A round button of the row under the name. The four that open a page carry a word under them: icons alone were guessed wrong.
+    private func round(_ title: LocalizedStringKey, _ id: String, _ look: Look, caption: LocalizedStringKey? = nil, @ViewBuilder icon: () -> some View, go: @escaping () -> Void) -> some View {
+        VStack(spacing: 3) {
+            Button(action: go, label: icon).buttonStyle(Pill(fill: look.card, side: 0)).accessibilityLabel(Text(title)).accessibilityIdentifier(id)
+            if let caption {
+                Text(caption).font(.system(size: 10, weight: .bold, design: .rounded)).foregroundStyle(look.ink.opacity(0.8)).lineLimit(1).fixedSize().accessibilityHidden(true)
+            }
+        }
     }
 
     private func canVote(_ w: World, _ now: Double) -> Bool {
