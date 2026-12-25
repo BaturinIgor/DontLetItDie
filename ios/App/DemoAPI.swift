@@ -9,7 +9,9 @@ actor DemoAPI: WorldAPI {
                           shares: ["first": 1, "streak3": 0.41, "duty": 0.22, "witness": 0.37, "streak7": 0.12, "coldblood": 0.09, "three": 0.08, "week": 0.31, "night": 0.04, "needless": 0.18, "newborn": 0.002, "legend": 0.006, "streak30": 0.011, "necro": 0.0004, "lastone": 0.0021])
     private static var ms: Double { Date().timeIntervalSince1970 * 1000 }
 
+    private let falls: Bool
     init(scene: String) {
+        falls = scene == "fall"
         let now = Self.ms, day = 86_400_000.0
         var w = World(now: now, n: 47, name: "Kevin", born: now - 6 * day - 15_000_000, died: nil, stage: 1, window: 3_600_000, deadline: now + 2_592_000, saves: 41_208, revived: 0, players: 18_430, party: scene == "party",
                       last: .init(country: "BR", at: now - 8000, left: 9000), revive: nil,
@@ -17,6 +19,7 @@ actor DemoAPI: WorldAPI {
         switch scene {
         case "worried": w.window = 60_000; w.deadline = now + 27_000
         case "sick": w.window = 60_000; w.deadline = now + 11_500
+        case "fall": w.window = 60_000; w.deadline = now + 6_000 // dies while we watch
         case "dead": w.died = now - 20_000; w.revive = .init(until: now + 580_000, product: "revive.1", held: false)
         case "small": w.window = 19_800_000; w.deadline = now + 18_600_000; w.stage = 0; w.born = now - 9_000_000; w.players = 3
         case "week": w.stage = 2; w.born = now - 8 * day
@@ -39,6 +42,7 @@ actor DemoAPI: WorldAPI {
 
     private func reply(left: Double? = nil, rank: Rank? = nil, revived: Bool? = nil) -> Reply {
         world.now = Self.ms
+        if falls, world.died == nil, world.now >= world.deadline { world.died = world.deadline; world.revive = .init(until: world.deadline + 600_000, product: "revive.1", held: false) }
         return Reply(state: world, me: mine, left: left, rank: rank, revived: revived)
     }
     func me() async throws -> Reply { reply() }

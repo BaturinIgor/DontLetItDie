@@ -38,11 +38,37 @@ struct Creature: View {
     /// A moving Kevin to show in place of the standing picture, cut out of its background, and whether it has its first frame.
     var film: AnyView?
     var filmReady = false
+    /// Which clip that film is. It decides where the film lies over the picture and where its battery window is.
+    var clip: Clip?
 
-    /// The film stands in only for the plain standing pose.
-    private var filming: Bool { film != nil && mood == .happy && !saved && outfit != .gold }
+    /// The films of Kevin. Each was cut out of a 720-pixel square; `box` lays that square over the 1024 picture so that
+    /// the Kevin in it stands exactly where the drawn one does.
+    enum Clip: String {
+        case fine = "kevin-fine", low = "kevin-low", saved = "kevin-saved", fall = "kevin-fall"
+        var loops: Bool { self == .fine || self == .low }
+        var box: (size: CGFloat, x: CGFloat, y: CGFloat) {
+            switch self {
+            case .fine: (1101.6, -70.5, -54)
+            case .low: (1368, -46.5, -166)
+            case .saved: (1384, -140.4, -179.7)
+            case .fall: (1384, -315, -180)
+            }
+        }
+        /// The see-through battery window, with the room it moves in. The falling one keeps its drawn, empty battery.
+        var window: CGRect? {
+            switch self {
+            case .fine: CGRect(x: 397, y: 647, width: 213, height: 95)
+            case .low: CGRect(x: 333, y: 651, width: 180, height: 118)
+            case .saved: CGRect(x: 382, y: 652, width: 201, height: 97)
+            case .fall: nil
+            }
+        }
+    }
+
+    private var filming: Bool { film != nil && clip != nil && outfit != .gold }
 
     private var pose: String {
+        if clip == .fall { return "kevin-critical" } // what he was doing just before
         if saved, mood != .dead { return "kevin-saved" }
         switch mood {
         case .happy: return blink ? "kevin-blink" : "kevin-fine"
@@ -69,7 +95,7 @@ struct Creature: View {
             .colorMultiply(outfit == .gold ? Color(hex: 0xFFD75E) : .white)
             .opacity(filming && filmReady ? 0 : 1)
             .overlay {
-                if filming, let film {
+                if filming, let film, let clip {
                     // The clip is 720 wide with Kevin smaller in it; this lays him exactly over the picture.
                     // Its battery window is see-through, so the charge is drawn behind and his outline frames it.
                     GeometryReader { g in
@@ -77,11 +103,13 @@ struct Creature: View {
                         ZStack(alignment: .topLeading) {
                             Canvas { c, size in
                                 c.scaleBy(x: size.width / 1024, y: size.height / 1024)
-                                c.fill(Path(CGRect(x: 384, y: 628, width: 246, height: 130)), with: .color(Color(hex: 0xF7E9D0)))
-                                cell(&c, CGRect(x: 397, y: 647, width: 213, height: 95), Color(hex: 0x141412))
+                                if let w = clip.window {
+                                    c.fill(Path(w.insetBy(dx: -14, dy: -16)), with: .color(Color(hex: 0xF7E9D0)))
+                                    cell(&c, w, Color(hex: 0x141412))
+                                }
                             }
                             .frame(width: g.size.width, height: g.size.height) // the film is wider than the picture and must not stretch this
-                            film.frame(width: 1101.6 * k, height: 1101.6 * k).offset(x: -70.5 * k, y: -54 * k)
+                            film.frame(width: clip.box.size * k, height: clip.box.size * k).offset(x: clip.box.x * k, y: clip.box.y * k)
                         }
                         .opacity(filmReady ? 1 : 0)
                     }
@@ -100,8 +128,9 @@ struct Creature: View {
     private func paint(_ c: inout GraphicsContext, _ size: CGSize) {
         c.scaleBy(x: size.width / 1024, y: size.height / 1024)
         let dark = Color(hex: 0x141412)
-        if saved, mood != .dead { cell(&c, CGRect(x: 382, y: 652, width: 199, height: 89), dark)
-        } else if mood == .happy { if !(filming && filmReady) { cell(&c, CGRect(x: 397, y: 647, width: 213, height: 95), dark) }
+        if filming && filmReady { // the film has its own battery window, and the charge lies behind it
+        } else if saved, mood != .dead { cell(&c, CGRect(x: 382, y: 652, width: 199, height: 89), dark)
+        } else if mood == .happy { cell(&c, CGRect(x: 397, y: 647, width: 213, height: 95), dark)
         } else if mood == .worried { cell(&c, CGRect(x: 349, y: 682, width: 168, height: 76), dark) }
         // sitting, the plug covers the battery; dead, it is painted black in the picture
         guard let head else { return }

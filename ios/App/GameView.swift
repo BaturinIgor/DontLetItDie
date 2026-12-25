@@ -59,7 +59,7 @@ struct GameView: View {
             guard !still else { return offerWatch() }
             withAnimation(.easeOut(duration: 0.12)) { squash = true }
             saved = true
-            Task { try? await Task.sleep(for: .seconds(2.5)); saved = false }
+            Task { try? await Task.sleep(for: .seconds(9)); saved = false } // as long as the film of his relief
             withAnimation(.spring(duration: 0.45, bounce: 0.6).delay(0.12)) { squash = false }
             offerWatch()
         }
@@ -295,9 +295,23 @@ struct LiveCreature: View {
     /// The server's time in milliseconds.
     var time: () -> Double
     @State private var filmReady = false
+    /// Whether he was already dead when this screen appeared. If he dies while we are looking, the film of the fall
+    /// plays once and he stays as it leaves him; found dead, he lies by the socket as drawn.
+    @State private var bornDead: Bool?
+
+    private var clip: Creature.Clip? {
+        if world.isDead { return bornDead == false ? .fall : nil }
+        if saved { return .saved }
+        switch mood {
+        case .happy: return .fine
+        case .worried: return .low
+        default: return nil
+        }
+    }
 
     var body: some View {
-        TimelineView(.animation(paused: still || DemoAPI.scene != nil)) { frame in
+        let clip = clip
+        return TimelineView(.animation(paused: still || DemoAPI.scene != nil)) { frame in
             let t = frame.date.timeIntervalSinceReferenceDate
             let now = time()
             let alive = !world.isDead && !still
@@ -307,7 +321,7 @@ struct LiveCreature: View {
                 Creature(mood: mood, stage: world.stage, party: world.party, dizzy: dizzy, outfit: world.outfit.flatMap { Outfit(rawValue: $0.key) },
                          charge: world.isDead ? 0 : world.left(at: now) / max(1, world.window),
                          blink: alive && !filmReady && t.truncatingRemainder(dividingBy: 4.6) < 0.13, saved: saved,
-                         film: still ? nil : Film.view("kevin-fine", ready: $filmReady), filmReady: filmReady)
+                         film: still ? nil : clip.flatMap { Film.view($0.rawValue, loops: $0.loops, ready: $filmReady) }, filmReady: filmReady, clip: clip)
                     .id(saved && !world.isDead ? 9 : mood.rawValue)
                     .transition(.asymmetric(insertion: .scale(scale: 0.9, anchor: .bottom).combined(with: .opacity), removal: .opacity))
             }
@@ -317,6 +331,8 @@ struct LiveCreature: View {
             .animation(still ? nil : .spring(duration: 0.5, bounce: 0.35), value: mood)
             .animation(still ? nil : .spring(duration: 0.45, bounce: 0.4), value: saved)
         }
+        .onAppear { if bornDead == nil { bornDead = world.isDead } }
+        .onChange(of: world.isDead) { _, dead in if !dead { bornDead = false } }
     }
 }
 

@@ -5,20 +5,21 @@ import UIKit
 /// A looping, silent, see-through clip of Kevin (HEVC with alpha), played by the system's own video layer:
 /// decoding is done in hardware and costs the interface nothing.
 enum Film {
-    static func view(_ name: String, ready: Binding<Bool>) -> AnyView? {
+    static func view(_ name: String, loops: Bool = true, ready: Binding<Bool>) -> AnyView? {
         guard let url = Bundle.main.url(forResource: name, withExtension: "mov") else { return nil }
-        return AnyView(FilmView(url: url, ready: ready).allowsHitTesting(false))
+        return AnyView(FilmView(url: url, loops: loops, ready: ready).id(name).allowsHitTesting(false))
     }
 }
 
 private struct FilmView: UIViewRepresentable {
     var url: URL
+    var loops: Bool
     @Binding var ready: Bool
 
     func makeUIView(context: Context) -> FilmLayerView {
         let v = FilmLayerView()
         DispatchQueue.main.async { ready = false } // a new player has nothing to show yet
-        v.start(url) { ready = true }
+        v.start(url, loops: loops) { ready = true }
         return v
     }
     func updateUIView(_ v: FilmLayerView, context: Context) {}
@@ -33,7 +34,8 @@ final class FilmLayerView: UIView {
     private var watch: NSKeyValueObservation?
     private var wake: NSObjectProtocol?
 
-    func start(_ url: URL, ready: @escaping () -> Void) {
+    /// A clip that does not loop plays once and rests on its last frame.
+    func start(_ url: URL, loops: Bool, ready: @escaping () -> Void) {
         backgroundColor = .clear
         isOpaque = false
         let item = AVPlayerItem(url: url)
@@ -42,7 +44,7 @@ final class FilmLayerView: UIView {
         p.allowsExternalPlayback = false
         p.preventsDisplaySleepDuringVideoPlayback = false
         p.automaticallyWaitsToMinimizeStalling = false
-        looper = AVPlayerLooper(player: p, templateItem: item)
+        if loops { looper = AVPlayerLooper(player: p, templateItem: item) } else { p.insert(item, after: nil); p.actionAtItemEnd = .pause }
         film.player = p
         film.videoGravity = .resizeAspect
         film.pixelBufferAttributes = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
@@ -50,7 +52,7 @@ final class FilmLayerView: UIView {
         watch = film.observe(\.isReadyForDisplay, options: [.initial, .new]) { layer, _ in
             if layer.isReadyForDisplay { DispatchQueue.main.async(execute: ready) }
         }
-        wake = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak p] _ in p?.play() }
+        wake = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak p] _ in if loops || (p?.currentItem.map { $0.currentTime() < $0.duration } ?? false) { p?.play() } }
         player = p
         p.play()
     }

@@ -30,6 +30,11 @@ final class ScreensTests: XCTestCase {
         snap(app, "sheet-today-next")
         for s in ["buy", "share"] { snap(open("dead", sheet: s), "sheet-\(s)") }
     }
+    func testTheFall() {
+        let app = open("fall")
+        sleep(9); snap(app, "fall-midway")
+        sleep(8); snap(app, "fall-end")
+    }
     func testLargeText() {
         let big = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
         snap(open("alive", extra: big), "large-alive"); snap(open("dead", extra: big), "large-dead")
