@@ -80,6 +80,7 @@ struct Creature: View {
                                 c.fill(Path(CGRect(x: 384, y: 628, width: 246, height: 130)), with: .color(Color(hex: 0xF7E9D0)))
                                 cell(&c, CGRect(x: 397, y: 647, width: 213, height: 95), Color(hex: 0x141412))
                             }
+                            .frame(width: g.size.width, height: g.size.height) // the film is wider than the picture and must not stretch this
                             film.frame(width: 1101.6 * k, height: 1101.6 * k).offset(x: -70.5 * k, y: -54 * k)
                         }
                         .opacity(filmReady ? 1 : 0)
