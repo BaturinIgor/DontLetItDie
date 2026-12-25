@@ -393,7 +393,7 @@ test('a friend who presses through your link pays you once', async () => {
 });
 
 test('once a day the battery fails: a minute is left, a press saves it and earns double, and without one it dies', async () => {
-  await mf.dispose(); mf = new Miniflare({ ...options, bindings: { ...options.bindings, NURSERY: '40', PANIC: '1' } });
+  await mf.dispose(); mf = new Miniflare({ ...options, bindings: { ...options.bindings, NURSERY: '40', PANIC: '0' } });
   const a = await join(), b = await join(), c = await join();
   await press(a);
   const strike = async () => { for (let i = 0; i < 100; i++) { await wait(30 * MIN); const s = (await me(a)).state; if (s.panic) return s; } };
@@ -407,6 +407,15 @@ test('once a day the battery fails: a minute is left, a press saves it and earns
   assert.ok(s, 'it strikes again the next day');
   await wait(MIN + 1000);
   assert.notEqual((await me(c)).state.died, null);
+});
+
+test('the battery does not fail while fewer people play than it takes to answer in a minute', async () => {
+  await mf.dispose(); mf = new Miniflare({ ...options, bindings: { ...options.bindings, NURSERY: '40', PANIC: '150' } });
+  const a = await join();
+  for (let day = 0; day < 3; day++) {
+    await press(a);
+    for (let i = 0; i < 42; i++) { await wait(30 * MIN); const s = (await me(a)).state; assert.equal(s.panic, false); assert.equal(s.died, null); }
+  }
 });
 
 test('the battery can be drained on request in the test world only', async () => {

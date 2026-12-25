@@ -129,7 +129,7 @@ export class World extends DurableObject<Env> {
   }
   /**
    * The minute of danger: once a day, at a moment nobody knows, the battery fails and a minute is left, however much
-   * was saved up. Without it a creature of a small crowd lives for days and nothing ever happens. Off unless PANIC is set.
+   * was saved up. Without it a creature of a small crowd lives for days and nothing ever happens. Off unless PANIC is set: it is the number of players a day from which it happens.
    * The moment is drawn between 15:00 and 21:00 UTC, when most of the world is awake.
    */
   private panic(now: number) {
@@ -151,7 +151,8 @@ export class World extends DurableObject<Env> {
     const p = this.panic(now), c = this.current();
     if (!p || p.done || now < p.at) return;
     this.sql.exec(`UPDATE panic SET done=1, at=? WHERE day=?`, now, p.day);
-    if (c.died !== null || c.deadline - now <= MIN) return;
+    // A small crowd cannot answer within a minute, and the creature would die of this every day (see docs/growth.md).
+    if (c.died !== null || c.deadline - now <= MIN || this.players(now) < Number(this.env.PANIC)) return;
     this.sql.exec(`UPDATE creature SET win=?, deadline=? WHERE n=?`, MIN, now + MIN, c.n);
     this.sql.exec(`INSERT INTO outbox(user, kind, args, expires) SELECT id, 'panic', ?, ? FROM user WHERE push IS NOT NULL AND (((? / 60000 + tz) % 1440 + 1440) % 1440) BETWEEN 480 AND 1380 LIMIT 5000`, JSON.stringify([c.name]), now + 5 * MIN, now); // nobody is woken at night
   }
