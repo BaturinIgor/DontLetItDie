@@ -14,11 +14,14 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: store-screens, path: store-screens }
       - name: Create products
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY: ${{ secrets.ASC_KEY_P8 || secrets.ASC_PRIVATE_KEY }}
+          SHOTS: store-screens/iap
         run: |
           pip install -q pyjwt cryptography requests
           python3 ios/scripts/purchases.py

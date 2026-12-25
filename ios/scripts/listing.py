@@ -4,7 +4,7 @@
 Changes only the version that is still being prepared and submits nothing. A text file serves the locales listed in SERVES.
 Needs ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY in the environment. With --dry it only checks the lengths.
 """
-import glob, os, re, sys, time
+import glob, hashlib, os, re, sys, time
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 BUNDLE = "com.baturin.dontletitdie"
@@ -54,6 +54,40 @@ def put(kind, parent_kind, parent_name, parent, have, loc, attrs):
     print(kind, loc, "ok" if ok is not None else "FAILED")
 
 
+def screenshots(vid, folder):
+    """Puts the pictures of folder/<locale>/NN.png up as the 6.9-inch set of that locale, replacing what is there."""
+    import requests
+    locs = {l["attributes"]["locale"]: l["id"] for l in call("GET", f"/v1/appStoreVersions/{vid}/appStoreVersionLocalizations", params={"limit": 50})["data"]}
+    for loc in sorted(os.listdir(folder)):
+        files = sorted(glob.glob(os.path.join(folder, loc, "[0-9][0-9].png")))[:10]
+        if loc not in locs or not files: continue
+        sets = call("GET", f"/v1/appStoreVersionLocalizations/{locs[loc]}/appScreenshotSets", params={"limit": 50})["data"]
+        one = next((x for x in sets if x["attributes"]["screenshotDisplayType"] == "APP_IPHONE_67"), None)
+        if one:
+            for old in call("GET", f"/v1/appScreenshotSets/{one['id']}/appScreenshots", params={"limit": 50})["data"]:
+                call("DELETE", f"/v1/appScreenshots/{old['id']}")
+            sid = one["id"]
+        else:
+            d = call("POST", "/v1/appScreenshotSets", {"data": {"type": "appScreenshotSets", "attributes": {"screenshotDisplayType": "APP_IPHONE_67"},
+                     "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": locs[loc]}}}}})
+            if not d: continue
+            sid = d["data"]["id"]
+        for path in files:
+            blob = open(path, "rb").read()
+            d = call("POST", "/v1/appScreenshots", {"data": {"type": "appScreenshots", "attributes": {"fileName": os.path.basename(path), "fileSize": len(blob)},
+                     "relationships": {"appScreenshotSet": {"data": {"type": "appScreenshotSets", "id": sid}}}}})
+            if not d: continue
+            bad = False
+            for op in d["data"]["attributes"]["uploadOperations"]:
+                r = requests.request(op["method"], op["url"], headers={h["name"]: h["value"] for h in op["requestHeaders"]},
+                                     data=blob[op["offset"]:op["offset"] + op["length"]], timeout=180)
+                if r.status_code >= 300: bad = True; problems.append(f"{loc} {path}: upload {r.status_code}"); print("PROBLEM: upload", loc, path, r.status_code)
+            if bad: continue
+            ok = call("PATCH", f"/v1/appScreenshots/{d['data']['id']}", {"data": {"type": "appScreenshots", "id": d["data"]["id"],
+                      "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(blob).hexdigest()}}})
+            print("screenshot", loc, os.path.basename(path), "ok" if ok is not None else "FAILED")
+
+
 def main():
     pages = {}
     for path in sorted(glob.glob(os.path.join(ROOT, "store", "*.md"))):
@@ -79,6 +113,7 @@ def main():
         put("appStoreVersionLocalizations", "appStoreVersions", "appStoreVersion", vid, have, loc,
             {"description": t["Description"], "keywords": t["Keywords"], "promotionalText": t["Promotional text"],
              "supportUrl": SITE + "/support", "marketingUrl": SITE})
+    if os.environ.get("SCREENS") and os.path.isdir(os.environ["SCREENS"]): screenshots(vid, os.environ["SCREENS"])
     print(len(problems), "problems"); sys.exit(1 if problems else 0)
 
 

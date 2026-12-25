@@ -4,7 +4,7 @@
 Needs ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY in the environment. Prices are set in US dollars, with Apple's own
 equivalents everywhere else. Nothing here submits anything for review.
 """
-import os, sys, time, jwt, requests
+import hashlib, os, sys, time, jwt, requests
 
 BUNDLE = "com.baturin.dontletitdie"
 BASE = "USA"
@@ -61,6 +61,26 @@ def pages(path, params=None):
 
 def rel(kind, ident): return {"data": {"type": kind, "id": ident}}
 
+SHOTS = {"revive": "revive", "name": "name", "outfit": "outfit", "leaves": "leaves", "candle": "candle"}
+
+def review_shot(iid, pid, folder):
+    """Apple reviews a purchase only with a picture of where it is sold. One per purchase, put up once."""
+    path = os.path.join(folder, SHOTS[pid.split(".")[-2]] + ".png")
+    if not os.path.exists(path): print("no picture for", pid); return
+    if (call("GET", f"/v2/inAppPurchases/{iid}/appStoreReviewScreenshot", quiet=True) or {}).get("data"): print(pid, "has a picture"); return
+    blob = open(path, "rb").read()
+    d = call("POST", "/v1/inAppPurchaseAppStoreReviewScreenshots", {"data": {"type": "inAppPurchaseAppStoreReviewScreenshots",
+             "attributes": {"fileName": os.path.basename(path), "fileSize": len(blob)}, "relationships": {"inAppPurchaseV2": rel("inAppPurchases", iid)}}})
+    if not d: return
+    for op in d["data"]["attributes"]["uploadOperations"]:
+        r = requests.request(op["method"], op["url"], headers={h["name"]: h["value"] for h in op["requestHeaders"]},
+                             data=blob[op["offset"]:op["offset"] + op["length"]], timeout=120)
+        if r.status_code >= 300: problems.append(f"{pid}: upload {r.status_code}"); print("PROBLEM: upload", pid, r.status_code); return
+    sid = d["data"]["id"]
+    if call("PATCH", f"/v1/inAppPurchaseAppStoreReviewScreenshots/{sid}", {"data": {"type": "inAppPurchaseAppStoreReviewScreenshots", "id": sid,
+            "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(blob).hexdigest()}}}): print(pid, "picture uploaded")
+
+
 def main():
     apps = call("GET", "/v1/apps", params={"filter[bundleId]": BUNDLE})
     if not apps or not apps["data"]: sys.exit(f"No app with bundle id {BUNDLE} in App Store Connect")
@@ -99,6 +119,7 @@ def main():
                                    "relationships": {"inAppPurchaseV2": rel("inAppPurchases", iid),
                                                      "inAppPurchasePricePoint": rel("inAppPurchasePricePoints", point["id"])}}]}):
                 print(pid, "price", item["price"])
+        if os.environ.get("SHOTS"): review_shot(iid, pid, os.environ["SHOTS"])
     for i in pages(f"/v1/apps/{app}/inAppPurchasesV2", {"limit": 50}): print("STATE", i["attributes"]["productId"], i["attributes"]["state"])
     print(len(problems), "problems")
     sys.exit(1 if problems else 0)
