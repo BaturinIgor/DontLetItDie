@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       prepare:
-        description: "Also fill age rating, price, territories, review notes and attach the newest build (only = skip pictures, state = just report, submit = prepare and send to App Review: on the owner's word only)"
+        description: "Also fill age rating, price, territories, review notes and attach the newest build (only = skip pictures, state = just report, release = put the approved version on sale, submit = prepare and send to App Review: on the owner's word only)"
         default: ""
       build:
         description: "With submit: the build number that must be the one attached, or nothing is sent"

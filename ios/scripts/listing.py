@@ -185,6 +185,17 @@ def main():
     print("locales", list(pages))
     if "--dry" in sys.argv: return
     app = call("GET", "/v1/apps", params={"filter[bundleId]": BUNDLE})["data"][0]["id"]
+    if os.environ.get("PREPARE") in ("state", "release"):  # texts are locked once a version is approved: touch nothing else
+        versions = call("GET", f"/v1/apps/{app}/appStoreVersions", params={"filter[platform]": "IOS", "limit": 5})["data"]
+        v = versions[0]; vid = v["id"]; print("version", v["attributes"]["versionString"], v["attributes"]["appStoreState"])
+        if os.environ["PREPARE"] == "release":
+            if v["attributes"]["appStoreState"] != "PENDING_DEVELOPER_RELEASE": problems.append("not waiting for release"); print("PROBLEM: not waiting for release")
+            elif call("POST", "/v1/appStoreVersionReleaseRequests", {"data": {"type": "appStoreVersionReleaseRequests",
+                      "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}}) is not None:
+                print("RELEASED"); v = call("GET", f"/v1/appStoreVersions/{vid}"); print("version state", v["data"]["attributes"]["appStoreState"])
+        for i in call("GET", f"/v1/apps/{app}/inAppPurchasesV2", params={"limit": 50})["data"]: print("STATE", i["attributes"]["productId"], i["attributes"]["state"])
+        b = call("GET", f"/v1/appStoreVersions/{vid}/build"); print("build", b["data"]["attributes"]["version"] if b and b.get("data") else None)
+        print(len(problems), "problems"); sys.exit(1 if problems else 0)
     infos = call("GET", f"/v1/apps/{app}/appInfos")["data"]
     info = next((i for i in infos if i["attributes"].get("appStoreState") != "READY_FOR_SALE"), infos[0])["id"]
     call("PATCH", f"/v1/appInfos/{info}", {"data": {"type": "appInfos", "id": info, "relationships": {
