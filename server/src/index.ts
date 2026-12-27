@@ -1,5 +1,9 @@
 import type { Env } from './world';
 import { headline } from './rules';
+
+/** The real world. It was started afresh for the launch: what was pressed while the game was being built stays in 'earth'. */
+const EARTH = 'earth-1';
+
 export { World } from './world';
 
 const json = (body: unknown, status = 200, cache = 'no-store') =>
@@ -14,7 +18,7 @@ async function page(req: Request, env: Env, url: URL): Promise<Response> {
   const file = await env.ASSETS.fetch(req);
   if (!(file.headers.get('content-type') ?? '').includes('text/html')) return file;
   try {
-    const r = await env.WORLD.get(env.WORLD.idFromName('earth')).handle('GET', '/v1/state', null, 'XX', null) as { status: number; body: any };
+    const r = await env.WORLD.get(env.WORLD.idFromName(EARTH)).handle('GET', '/v1/state', null, 'XX', null) as { status: number; body: any };
     if (r.status !== 200) return file;
     const h = headline(r.body), set = (v: string) => ({ element(e: { setAttribute(k: string, v: string): void }) { e.setAttribute('content', v); } });
     const out = new HTMLRewriter()
@@ -38,7 +42,7 @@ export default {
     // Builds that buy in Apple's sandbox (TestFlight, App Review, development) live in a world of their own,
     // so a purchase that cost nothing never touches the real Kevin.
     const test = req.headers.get('x-world') === 'test' || url.searchParams.get('world') === 'test';
-    const world = env.WORLD.get(env.WORLD.idFromName(test ? 'sandbox' : 'earth'));
+    const world = env.WORLD.get(env.WORLD.idFromName(test ? 'sandbox' : EARTH));
     const country = (env.TEST_CLOCK === '1' && req.headers.get('x-country')) || String(req.cf?.country ?? 'XX'), auth = req.headers.get('authorization');
 
     if (method === 'GET' && (url.pathname === '/v1/state' || url.pathname === '/v1/graves')) {
