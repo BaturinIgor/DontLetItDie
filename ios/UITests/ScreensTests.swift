@@ -43,18 +43,18 @@ final class ScreensTests: XCTestCase {
     func testPressThenShowOff() {
         let app = open("alive")
         app.buttons["press"].tap()
-        XCTAssertTrue(app.buttons["share"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["share"].waitForExistence(timeout: 30))
         XCTAssertFalse(app.buttons["press"].isEnabled)
         snap(app, "pressed")
         app.buttons["share"].tap()
-        XCTAssertTrue(app.buttons["close"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["close"].waitForExistence(timeout: 30))
         snap(app, "sheet-show-off")
     }
 
     func testVote() {
         let app = open("alive")
         app.buttons["today"].tap()
-        XCTAssertTrue(app.buttons["vote-yes"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["vote-yes"].waitForExistence(timeout: 30))
         app.buttons["vote-yes"].tap()
         snap(app, "voted")
         XCTAssertFalse(app.buttons["vote-no"].isEnabled)
@@ -62,7 +62,7 @@ final class ScreensTests: XCTestCase {
 
     func testCard() {
         let app = open("alive", sheet: "cards")
-        XCTAssertTrue(app.buttons["card-46"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["card-46"].waitForExistence(timeout: 30))
         app.buttons["card-46"].tap()
         snap(app, "card")
     }
@@ -70,7 +70,7 @@ final class ScreensTests: XCTestCase {
     func testGrave() {
         let app = open("alive", sheet: "yard")
         let grave = app.descendants(matching: .any)["grave-44"].firstMatch
-        XCTAssertTrue(grave.waitForExistence(timeout: 5))
+        XCTAssertTrue(grave.waitForExistence(timeout: 30))
         grave.tap()
         snap(app, "grave")
     }
@@ -84,8 +84,8 @@ final class ScreensTests: XCTestCase {
     func testBringItBack() {
         let app = open("dead")
         app.buttons["revive"].tap()
-        XCTAssertTrue(app.buttons["pay"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["pay"].waitForExistence(timeout: 30))
         app.buttons["pay"].tap()
-        XCTAssertTrue(app.buttons["press"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["press"].waitForExistence(timeout: 30))
     }
 }

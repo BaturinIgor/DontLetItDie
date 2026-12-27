@@ -122,7 +122,8 @@ struct GameView: View {
         .padding(.horizontal, 20)
         .padding(.bottom, 12)
         // This screen can't scroll: the largest sizes would cut its texts. The sheets follow the setting fully.
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        // The dark screen holds the most text; on the smallest phone the largest sizes pushed its title under the clock.
+        .dynamicTypeSize(...(w.isDead ? DynamicTypeSize.xLarge : DynamicTypeSize.xxxLarge))
     }
 
     private func header(_ w: World, _ now: Double, _ look: Look) -> some View {
@@ -176,6 +177,10 @@ struct GameView: View {
         .padding(.top, 14)
     }
 
+    private func hatted(_ w: World) -> Bool {
+        Wear.worn(outfit: w.outfit.flatMap { Outfit(rawValue: $0.key) }, party: w.party, stage: w.stage).contains { $0.rides == .crown }
+    }
+
     private func stage(_ w: World, _ now: Double, _ mood: Mood, _ look: Look) -> some View {
         GeometryReader { g in
             let digits = Say.countdown(w.left(at: now))
@@ -201,7 +206,8 @@ struct GameView: View {
                 }
                 LiveCreature(world: w, mood: mood, dizzy: eggs?.dizzy ?? false, saved: saved, covered: sheet != nil || phase != .active, time: { game.now })
                     .scaleEffect(x: squash ? 1.16 : 1, y: squash ? 0.8 : 1, anchor: .bottom)
-                    .frame(width: min(250, g.size.width * 0.68), height: g.size.height * 0.6)
+                    // A hat stands above his picture: on a short screen he gives it the room, so it stays clear of the words under the time.
+                    .frame(width: min(250, g.size.width * 0.68), height: g.size.height * (hatted(w) ? 0.53 : 0.6))
                     .rotationEffect(.degrees(eggs?.flipped == true && !w.isDead ? 180 : 0))
                     .animation(.spring(duration: 0.6), value: eggs?.flipped)
                     .contentShape(.rect)
