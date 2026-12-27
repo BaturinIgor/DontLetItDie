@@ -8,5 +8,7 @@
 | 28 дек | толпа (если готова), иначе this-is-kevin | This is Kevin. He lives only while strangers keep pressing one button. Free on the App Store: Don't Let It Die. | He is alive right now. For now. |
 | 29 дек | somebody-else | 8 billion people. One Kevin. Everyone assumes somebody else will press. Don't Let It Die, free on the App Store. | Be somebody. |
 | 30 дек | one-minute | Once a day his battery fails and the whole world gets one minute. Don't Let It Die, free on the App Store. | Where were you at the last one? |
-| 31 дек | graveyard | Every Kevin the world forgot gets a grave. The current one is still alive. Don't Let It Die, free on the App Store. | Visit them. Bring a flower. |
-| когда умрёт первый Кевин | dead-peek | Kevin is dead. The socket was right there. The next one is alive right now. Don't Let It Die, free on the App Store. | Nobody pressed. Not even you. |
+| после первой смерти, на следующий день за dead-peek (пока могил нет, не публиковать) | graveyard | Every Kevin the world forgot gets a grave. The current one is still alive. Don't Let It Die, free on the App Store. | Visit them. Bring a flower. |
+| в день, когда умрёт первый Кевин (вне очереди) | dead-peek | Kevin is dead. The socket was right there. The next one is alive right now. Don't Let It Die, free on the App Store. | Nobody pressed. Not even you. |
+
+31 дек: «толпа», если готова и Игорь сказал «да»; иначе пост пропускаем.
