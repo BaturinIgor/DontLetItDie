@@ -46,12 +46,20 @@ struct WardrobeView: View {
 
     private func tile(_ o: Outfit, open: Bool) -> some View {
         VStack(spacing: 6) {
-            Creature(mood: .happy, stage: 1, shadow: false, outfit: o).brightness(open ? 0 : -1).opacity(open ? 1 : 0.35)
-            Text(verbatim: open ? o.title : (o.needs ?? 0).formatted(.number.notation(.compactName)))
-                .font(.system(.footnote, design: .rounded, weight: .bold)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
+            // What is still locked is shown as it will look, only paler: a blacked-out shape of layered pictures turned to mud.
+            Creature(mood: .happy, stage: 1, shadow: false, outfit: o)
+                .padding(.top, 16).padding(.horizontal, 6) // a tall hat stands above his picture and has to stay inside the tile
+                .saturation(open ? 1 : 0.15).opacity(open ? 1 : 0.5)
+            if open {
+                Text(verbatim: o.title)
+                    .font(.system(.footnote, design: .rounded, weight: .bold)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
+            } else {
+                Label { Text(verbatim: (o.needs ?? 0).formatted(.number.notation(.compactName))) } icon: { Image(systemName: "lock.fill") }
+                    .font(.system(.footnote, design: .rounded, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8).opacity(0.7)
+            }
         }
         .padding(10).frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Look.of(.happy).sky, in: .rect(cornerRadius: 22))
+        .background(Look.of(.happy).sky.opacity(open ? 1 : 0.55), in: .rect(cornerRadius: 22))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(open ? Text(verbatim: o.title) : Text("\(o.title), locked"))
     }
