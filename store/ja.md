@@ -46,3 +46,8 @@ Don't Let It Die: ケビンを救え
 
 Terms: https://dontletitdie.kevin-world.workers.dev/terms
 Privacy: https://dontletitdie.kevin-world.workers.dev/privacy
+
+## What's new
+ケビンの衣装が新しくなりました。すべて描き直し、うなだれても、あくびをしても、慌てても、ずれません。
+
+本物の金色ケビンも登場。機嫌はよくなっていません。

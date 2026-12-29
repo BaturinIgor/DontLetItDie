@@ -11,7 +11,7 @@ BUNDLE = "com.baturin.dontletitdie"
 API = "https://api.appstoreconnect.apple.com"
 SITE = "https://dontletitdie.kevin-world.workers.dev"
 SERVES = {"en-US": ["en-US", "en-GB", "en-AU", "en-CA"], "es-ES": ["es-ES", "es-MX"], "fr-FR": ["fr-FR", "fr-CA"]}
-LIMITS = {"Name": 30, "Subtitle": 30, "Keywords": 100, "Promotional text": 170, "Description": 4000}
+LIMITS = {"Name": 30, "Subtitle": 30, "Keywords": 100, "Promotional text": 170, "Description": 4000, "What's new": 4000}
 
 
 def texts(path):
@@ -141,7 +141,7 @@ def prepare(app, info, vid):
                     "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}})
     have = (detail or {}).get("attributes", {})
     print("review notes", "ok" if ok is not None else "FAILED", "| contact entered:", all(have.get(k) for k in ("contactFirstName", "contactLastName", "contactPhone", "contactEmail")))
-    call("PATCH", f"/v1/appStoreVersions/{vid}", {"data": {"type": "appStoreVersions", "id": vid, "attributes": {"copyright": "2026 Dawnwell", "releaseType": "MANUAL"}}})
+    call("PATCH", f"/v1/appStoreVersions/{vid}", {"data": {"type": "appStoreVersions", "id": vid, "attributes": {"copyright": "2026 Dawnwell", "releaseType": "AFTER_APPROVAL"}}})
     builds = call("GET", "/v1/builds", params={"filter[app]": app, "sort": "-uploadedDate", "limit": 5, "filter[processingState]": "VALID"})
     if builds and builds["data"]:
         b = builds["data"][0]
@@ -196,6 +196,14 @@ def main():
         for i in call("GET", f"/v1/apps/{app}/inAppPurchasesV2", params={"limit": 50})["data"]: print("STATE", i["attributes"]["productId"], i["attributes"]["state"])
         b = call("GET", f"/v1/appStoreVersions/{vid}/build"); print("build", b["data"]["attributes"]["version"] if b and b.get("data") else None)
         print(len(problems), "problems"); sys.exit(1 if problems else 0)
+    versions = call("GET", f"/v1/apps/{app}/appStoreVersions", params={"filter[platform]": "IOS", "limit": 5})["data"]
+    version = next((v for v in versions if v["attributes"]["appStoreState"] not in ("READY_FOR_SALE", "REPLACED_WITH_NEW_VERSION")), None)
+    if not version:  # everything is on sale: open the next version, the one the project is set to
+        number = re.search(r'MARKETING_VERSION: *"?([0-9.]+)', open(os.path.join(ROOT, "ios", "project.yml")).read())[1]
+        version = call("POST", "/v1/appStoreVersions", {"data": {"type": "appStoreVersions", "attributes": {"platform": "IOS", "versionString": number, "releaseType": "AFTER_APPROVAL"},
+                       "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})
+        if not version: sys.exit(1)
+        version = version["data"]
     infos = call("GET", f"/v1/apps/{app}/appInfos")["data"]
     info = next((i for i in infos if i["attributes"].get("appStoreState") != "READY_FOR_SALE"), infos[0])["id"]
     call("PATCH", f"/v1/appInfos/{info}", {"data": {"type": "appInfos", "id": info, "relationships": {
@@ -204,13 +212,11 @@ def main():
     for loc, t in pages.items():
         put("appInfoLocalizations", "appInfos", "appInfo", info, have, loc,
             {"name": t["Name"], "subtitle": t["Subtitle"], "privacyPolicyUrl": SITE + "/privacy"})
-    versions = call("GET", f"/v1/apps/{app}/appStoreVersions", params={"filter[platform]": "IOS", "limit": 5})["data"]
-    version = next(v for v in versions if v["attributes"]["appStoreState"] not in ("READY_FOR_SALE", "REPLACED_WITH_NEW_VERSION"))
     vid = version["id"]; print("version", version["attributes"]["versionString"], version["attributes"]["appStoreState"])
     have = {l["attributes"]["locale"]: l["id"] for l in call("GET", f"/v1/appStoreVersions/{vid}/appStoreVersionLocalizations", params={"limit": 50})["data"]}
     for loc, t in pages.items():
         put("appStoreVersionLocalizations", "appStoreVersions", "appStoreVersion", vid, have, loc,
-            {"description": t["Description"], "keywords": t["Keywords"], "promotionalText": t["Promotional text"],
+            {"description": t["Description"], "keywords": t["Keywords"], "promotionalText": t["Promotional text"], "whatsNew": t["What's new"],
              "supportUrl": SITE + "/support", "marketingUrl": SITE})
     if os.environ.get("PREPARE") in ("only", "yes"): prepare(app, info, vid)
     if os.environ.get("PREPARE") == "state":

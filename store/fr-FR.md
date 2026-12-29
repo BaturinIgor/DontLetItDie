@@ -46,3 +46,8 @@ Pas de compte, pas de publicité. Appuyer est gratuit pour toujours. Les achats 
 
 Terms: https://dontletitdie.kevin-world.workers.dev/terms
 Privacy: https://dontletitdie.kevin-world.workers.dev/privacy
+
+## What's new
+Kevin a une nouvelle garde-robe. Chaque tenue a été redessinée et reste en place quand il s'affaisse, bâille ou panique.
+
+Il y a aussi un vrai Kevin en or. Son humeur ne s'est pas améliorée.

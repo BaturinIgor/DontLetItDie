@@ -46,3 +46,8 @@ Sem conta, sem anúncios. Apertar é grátis para sempre. As compras são opcion
 
 Terms: https://dontletitdie.kevin-world.workers.dev/terms
 Privacy: https://dontletitdie.kevin-world.workers.dev/privacy
+
+## What's new
+O Kevin tem um guarda-roupa novo. Todas as roupas foram redesenhadas e agora ficam no lugar quando ele desaba, boceja ou entra em pânico.
+
+Também há um Kevin dourado de verdade. O humor dele não melhorou.

@@ -46,3 +46,8 @@ Kein Konto, keine Werbung. Drücken ist für immer kostenlos. Käufe sind freiwi
 
 Terms: https://dontletitdie.kevin-world.workers.dev/terms
 Privacy: https://dontletitdie.kevin-world.workers.dev/privacy
+
+## What's new
+Kevin hat eine neue Garderobe. Jedes Outfit ist neu gezeichnet und sitzt jetzt auch, wenn er zusammensackt, gähnt oder in Panik gerät.
+
+Es gibt jetzt auch einen richtigen goldenen Kevin. Seine Laune hat das nicht verbessert.

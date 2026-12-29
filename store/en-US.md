@@ -50,3 +50,8 @@ No account, no ads. Pressing is free forever. Purchases are optional: bringing a
 
 Terms: https://dontletitdie.kevin-world.workers.dev/terms
 Privacy: https://dontletitdie.kevin-world.workers.dev/privacy
+
+## What's new
+Kevin has a new wardrobe. Every outfit is redrawn and now stays on when he slumps, yawns or panics.
+
+There is also a proper gold Kevin. It has not improved his mood.

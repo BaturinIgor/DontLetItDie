@@ -46,3 +46,8 @@ Sin cuenta, sin anuncios. Pulsar es gratis para siempre. Las compras son opciona
 
 Terms: https://dontletitdie.kevin-world.workers.dev/terms
 Privacy: https://dontletitdie.kevin-world.workers.dev/privacy
+
+## What's new
+Kevin estrena armario. Todos los atuendos están redibujados y ya no se le caen cuando se encoge, bosteza o entra en pánico.
+
+También hay un Kevin dorado de verdad. No le ha mejorado el humor.

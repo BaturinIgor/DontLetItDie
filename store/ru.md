@@ -46,3 +46,8 @@ Don't Let It Die: спаси Кевина
 
 Terms: https://dontletitdie.kevin-world.workers.dev/terms
 Privacy: https://dontletitdie.kevin-world.workers.dev/privacy
+
+## What's new
+У Кевина новый гардероб. Все наряды нарисованы заново и больше не съезжают, когда он сутулится, зевает или паникует.
+
+Ещё появился настоящий золотой Кевин. Настроение у него лучше не стало.
