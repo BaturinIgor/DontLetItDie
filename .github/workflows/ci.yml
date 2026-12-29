@@ -20,11 +20,13 @@ jobs:
       - run: npm ci
       - run: npm run types
       - run: npm test
+  # Three machines at once: the unit tests, and the screens of each phone.
   app:
     runs-on: macos-15-intel # arm64 Macs are often not handed out at all
-    permissions:
-      contents: write # only for the branch with the screenshots
-    timeout-minutes: 130 # both phones, one after the other; on a slow machine 75 was not enough
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix: { part: [unit, small, large] }
     defaults: { run: { working-directory: ios } }
     steps:
       - uses: actions/checkout@v4
@@ -36,34 +38,39 @@ jobs:
       - run: brew install xcodegen && xcodegen generate
       - id: sim
         run: python3 scripts/pick_simulators.py | tee -a "$GITHUB_OUTPUT"
-      - name: Build and unit tests
+      - name: Build and test
+        env:
+          PART: ${{ matrix.part }}
+          DEVICE: ${{ matrix.part == 'small' && steps.sim.outputs.small || steps.sim.outputs.large }}
         run: |
           set -o pipefail
-          xcodebuild test -project DontLetItDie.xcodeproj -scheme DontLetItDie -destination "id=${{ steps.sim.outputs.large }}" \
-            -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO 2>&1 | tee xcodebuild.log \
+          scheme=Screens; [ "$PART" = unit ] && scheme=DontLetItDie
+          xcodebuild test -project DontLetItDie.xcodeproj -scheme "$scheme" -destination "id=$DEVICE" -derivedDataPath DerivedData \
+            -resultBundlePath "$PART.xcresult" CODE_SIGNING_ALLOWED=NO 2>&1 | tee xcodebuild.log \
             | grep -E "error:|Test Case .*(passed|failed)|Executed|\*\* " || { tail -80 xcodebuild.log; exit 1; }
-      - name: Screens on both iPhones
-        run: |
-          set -o pipefail
-          for size in small:${{ steps.sim.outputs.small }} large:${{ steps.sim.outputs.large }}; do
-            name=${size%%:*}; id=${size#*:}; ok=0
-            xcodebuild test -project DontLetItDie.xcodeproj -scheme Screens -destination "id=$id" -derivedDataPath DerivedData \
-              -resultBundlePath "$name.xcresult" CODE_SIGNING_ALLOWED=NO 2>&1 | tee xcodebuild.log \
-              | grep -E "error:|Test Case .*(passed|failed)|Executed|\*\* " || ok=1
-            mkdir -p "screens/$name"
-            xcrun xcresulttool export attachments --path "$name.xcresult" --output-path "screens/$name" || true
-            [ $ok = 0 ] || failed=1
-          done
-          [ -z "${failed:-}" ]
+      - name: Take the pictures out
+        if: always() && matrix.part != 'unit'
+        run: mkdir -p "screens/${{ matrix.part }}" && xcrun xcresulttool export attachments --path "${{ matrix.part }}.xcresult" --output-path "screens/${{ matrix.part }}"
       - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: screens, path: ios/screens, if-no-files-found: ignore }
+        if: always() && matrix.part != 'unit'
+        with: { name: "screens-${{ matrix.part }}", path: ios/screens, if-no-files-found: ignore }
+  overview:
+    needs: app
+    if: ${{ !cancelled() && github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # only for the branch with the screenshots
+    defaults: { run: { working-directory: ios } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: "screens-*", path: ios/screens, merge-multiple: true }
       - name: Put an overview of the screenshots on the branch "screens"
-        if: always() && github.event_name == 'push'
         run: |
           [ -d screens ] || exit 0
           python3 -m venv "$RUNNER_TEMP/v" && "$RUNNER_TEMP/v/bin/pip" -q install pillow
           "$RUNNER_TEMP/v/bin/python" scripts/sheets.py
-          cd sheets && git init -q -b screens && git add . 
+          cd sheets && git init -q -b screens && git add .
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Screens of ${GITHUB_SHA}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" screens
