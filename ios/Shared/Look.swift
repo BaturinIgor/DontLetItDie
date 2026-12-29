@@ -113,13 +113,14 @@ struct Creature: View {
                 if !(filming && filmReady), let face, let w = worn.first(where: { $0.rides == .helmet }) {
                     GeometryReader { g in
                         let k = g.size.width / 1024, r = face.tilt * .pi / 180
-                        let wide = w.width * face.u * k, high = wide * w.ratio
+                        let lean = w.lean(pose == "kevin-low"), wx = w.x * lean.fit + lean.dx, wy = w.y + lean.dy
+                        let wide = w.width * lean.fit * face.u * k, high = wide * w.ratio
                         let ew = wide * (Wear.wall.left + Wear.wall.right), eh = high * (Wear.wall.up + Wear.wall.down)
                         let pin = UnitPoint(x: 0.5, y: Wear.wall.up / (Wear.wall.up + Wear.wall.down))
                         Ellipse().fill(Wear.glass).frame(width: ew, height: eh)
                             .rotationEffect(.radians(r), anchor: pin)
-                            .offset(x: (face.x + (w.x * cos(r) - w.y * sin(r)) * face.u) * k - pin.x * ew,
-                                    y: (face.y + (w.x * sin(r) + w.y * cos(r)) * face.u) * k - pin.y * eh)
+                            .offset(x: (face.x + (wx * cos(r) - wy * sin(r)) * face.u) * k - pin.x * ew,
+                                    y: (face.y + (wx * sin(r) + wy * cos(r)) * face.u) * k - pin.y * eh)
                     }
                 }
             }
@@ -155,8 +156,8 @@ struct Creature: View {
                         let k = g.size.width / 1024, r = face.tilt * .pi / 180
                         ZStack(alignment: .topLeading) {
                             ForEach(worn, id: \.image) { w in
-                                let wide = w.width * face.u * k, high = wide * w.ratio
-                                let lean = w.rides == .crown && pose == "kevin-low" ? Wear.lean : .zero, wx = w.x + lean.dx, wy = w.y + lean.dy
+                                let lean = w.lean(pose == "kevin-low"), wide = w.width * lean.fit * face.u * k, high = wide * w.ratio
+                                let wx = w.x * lean.fit + lean.dx, wy = w.y + lean.dy
                                 Self.picture(w.image).resizable().interpolation(.high).frame(width: wide, height: high)
                                     .rotationEffect(.radians(r), anchor: w.anchor)
                                     .offset(x: (face.x + (wx * cos(r) - wy * sin(r)) * face.u) * k - w.anchor.x * wide,

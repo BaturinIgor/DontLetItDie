@@ -25,6 +25,10 @@ enum Film {
         var gone: [CGFloat]?
         /// A film in which he is seen a little from the side: hats lean with the top of his head.
         var side: Bool?
+        /// His head is drawn narrower in this film than in the picture the hats were cut from: hats shrink by this much.
+        var fit: CGFloat?
+        /// Only his eyes move in this film: hats stay where they were in its first frame.
+        var firm: Bool?
     }
     static let tracks: [String: Track] = {
         guard let url = Bundle.main.url(forResource: "wear", withExtension: "json"), let data = try? Data(contentsOf: url) else { return [:] }
@@ -153,11 +157,12 @@ final class FilmLayerView: UIView {
         let fade: Float = track.gone.flatMap { $0.count == 2 ? Float(max(0, min(1, ($0[1] - CGFloat(at)) / ($0[1] - $0[0])))) : nil } ?? 1
         CATransaction.begin(); CATransaction.setDisableActions(true)
         for (w, l) in worn {
-            let still = w.rides == .body && track.hold == true
+            let hat = w.rides == .crown, still = (w.rides == .body && track.hold == true) || (hat && track.firm == true)
             let x = (still ? first[0] : mix(0)) * k, y = (still ? first[1] : mix(1)) * k, r = (still ? first[2] : mix(2)) * .pi / 180
-            let sink = w.rides == .crown || (w.rides == .helmet && track.hold == true) ? mix(3) : 0
-            let lean = w.rides == .crown && track.side == true ? Wear.lean : .zero, wx = w.x + lean.dx, wy = w.y + lean.dy + sink
-            let size = CGSize(width: w.width * u, height: w.width * w.ratio * u)
+            let sink = w.rides == .crown || (w.rides == .helmet && track.hold == true) ? (still ? first[3] : mix(3)) : 0
+            let lean = w.lean(track.side == true), fit = (hat ? track.fit ?? 1 : 1) * lean.fit
+            let wx = w.x * fit + lean.dx, wy = w.y + lean.dy + sink
+            let size = CGSize(width: w.width * fit * u, height: w.width * fit * w.ratio * u)
             let at = CGPoint(x: x + (wx * cos(r) - wy * sin(r)) * u, y: y + (wx * sin(r) + wy * cos(r)) * u)
             let turn = CGAffineTransform(rotationAngle: r)
             l.setAffineTransform(.identity)
