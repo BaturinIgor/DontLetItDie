@@ -77,9 +77,9 @@ struct Creature: View {
     private var pose: String {
         if clip == .fall { return "kevin-critical" } // what he was doing just before
         if saved, mood != .dead { return "kevin-saved" }
-        if clip == .panic { return "kevin-fine" }
+        if clip == .panic { return outfit == .gold ? "kevin-gold" : "kevin-fine" }
         switch mood {
-        case .happy: return blink ? "kevin-blink" : "kevin-fine"
+        case .happy: return outfit == .gold ? "kevin-gold" : blink ? "kevin-blink" : "kevin-fine"
         case .worried: return "kevin-low"
         case .sick: return "kevin-critical"
         case .dead: return "kevin-dead"
@@ -88,7 +88,7 @@ struct Creature: View {
     /// His face in the standing picture: the point between the bags under his eyes, how far apart they are, and his tilt.
     private var face: (x: CGFloat, y: CGFloat, u: CGFloat, tilt: CGFloat)? {
         switch pose {
-        case "kevin-fine", "kevin-blink": return (519.2, 505.4, 264.6, 0)
+        case "kevin-fine", "kevin-blink", "kevin-gold": return (519.2, 505.4, 264.6, 0)
         case "kevin-low": return (385, 527.9, 239.6, -5.3)
         case "kevin-critical": return (549.4, 531.2, 257.3, 2.9)
         case "kevin-saved": return (494.2, 520.2, 259, 0)
@@ -106,7 +106,7 @@ struct Creature: View {
 
     var body: some View {
         Self.picture(pose).resizable().interpolation(.high).scaledToFit()
-            .colorMultiply(outfit == .gold ? Color(hex: 0xFFD75E) : .white)
+            .colorMultiply(outfit == .gold && pose != "kevin-gold" ? Color(hex: 0xFFD75E) : .white)
             .opacity(filming && filmReady ? 0 : 1)
             .background {
                 // The far wall of the helmet, behind him. In the film it lies under the film instead.
@@ -156,10 +156,11 @@ struct Creature: View {
                         ZStack(alignment: .topLeading) {
                             ForEach(worn, id: \.image) { w in
                                 let wide = w.width * face.u * k, high = wide * w.ratio
-                                Image(w.image).resizable().interpolation(.high).frame(width: wide, height: high)
+                                let lean = w.rides == .crown && pose == "kevin-low" ? Wear.lean : .zero, wx = w.x + lean.dx, wy = w.y + lean.dy
+                                Self.picture(w.image).resizable().interpolation(.high).frame(width: wide, height: high)
                                     .rotationEffect(.radians(r), anchor: w.anchor)
-                                    .offset(x: (face.x + (w.x * cos(r) - w.y * sin(r)) * face.u) * k - w.anchor.x * wide,
-                                            y: (face.y + (w.x * sin(r) + w.y * cos(r)) * face.u) * k - w.anchor.y * high)
+                                    .offset(x: (face.x + (wx * cos(r) - wy * sin(r)) * face.u) * k - w.anchor.x * wide,
+                                            y: (face.y + (wx * sin(r) + wy * cos(r)) * face.u) * k - w.anchor.y * high)
                             }
                         }
                         .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)

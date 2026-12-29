@@ -46,7 +46,7 @@ struct WardrobeView: View {
 
     private func tile(_ o: Outfit, open: Bool) -> some View {
         VStack(spacing: 6) {
-                // What is still locked is shown in full colour on a paler tile: his picture is layers, and fading them lets one show through another.
+            // What is still locked is shown in full colour on a paler tile: his picture is layers, and fading them lets one show through another.
             Creature(mood: .happy, stage: 1, shadow: false, outfit: o)
                 .padding(.top, 18) // a tall hat stands above his picture and has to stay inside the tile
             if open {

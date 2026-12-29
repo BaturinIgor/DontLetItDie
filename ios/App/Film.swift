@@ -23,6 +23,8 @@ enum Film {
         var hold: Bool?
         /// The frames over which his things fade away, in the film where he falls over.
         var gone: [CGFloat]?
+        /// A film in which he is seen a little from the side: hats lean with the top of his head.
+        var side: Bool?
     }
     static let tracks: [String: Track] = {
         guard let url = Bundle.main.url(forResource: "wear", withExtension: "json"), let data = try? Data(contentsOf: url) else { return [:] }
@@ -154,8 +156,9 @@ final class FilmLayerView: UIView {
             let still = w.rides == .body && track.hold == true
             let x = (still ? first[0] : mix(0)) * k, y = (still ? first[1] : mix(1)) * k, r = (still ? first[2] : mix(2)) * .pi / 180
             let sink = w.rides == .crown || (w.rides == .helmet && track.hold == true) ? mix(3) : 0
+            let lean = w.rides == .crown && track.side == true ? Wear.lean : .zero, wx = w.x + lean.dx, wy = w.y + lean.dy + sink
             let size = CGSize(width: w.width * u, height: w.width * w.ratio * u)
-            let at = CGPoint(x: x + (w.x * cos(r) - (w.y + sink) * sin(r)) * u, y: y + (w.x * sin(r) + (w.y + sink) * cos(r)) * u)
+            let at = CGPoint(x: x + (wx * cos(r) - wy * sin(r)) * u, y: y + (wx * sin(r) + wy * cos(r)) * u)
             let turn = CGAffineTransform(rotationAngle: r)
             l.setAffineTransform(.identity)
             l.bounds = CGRect(origin: .zero, size: size)

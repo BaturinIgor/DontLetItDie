@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Something Kevin has on: a cut-out picture hung on his face. Every measure is in units of the distance between the
+/// Something Kevin has on: cut out of a drawing of him wearing it, and hung on his face. Every measure is in units of the distance between the
 /// two bags under his eyes, and counted from the point midway between them, so the same numbers fit every pose and film.
 struct Wear: Equatable {
     var image: String
@@ -15,20 +15,22 @@ struct Wear: Equatable {
     /// the crown; a bow tie stays on his body while the face above it yawns; the helmet sinks with a yawn.
     var rides = Rides.face
     enum Rides { case face, crown, body, helmet }
-    /// The far wall of the helmet, seen through the glass: it lies behind him. In shares of the picture, around the pin.
-    static let glass = Color(red: 0.36, green: 0.42, blue: 0.52)
-    static let wall = (left: 0.40, right: 0.40, up: 0.44, down: 0.38)
+    /// The glass of the helmet: a pale tint that lies behind him, so that his face stays clear. In shares of the picture, around the pin.
+    static let glass = Color(red: 0.80, green: 0.93, blue: 0.95).opacity(0.45)
+    static let wall = (left: 0.484, right: 0.484, up: 0.472, down: 0.472)
+    /// Slumped, he is seen a little from the side: the top of his head lies to the right of his eyes, and a hat goes with it.
+    static let lean = CGVector(dx: 0.3, dy: -0.1)
 
-    static let tophat = Wear(image: "wear-tophat", width: 2.15, ratio: 0.868, anchor: UnitPoint(x: 0.52, y: 0.84), x: 0, y: -0.86, rides: .crown)
-    static let monocle = Wear(image: "wear-monocle", width: 1.006, ratio: 1.123, anchor: UnitPoint(x: 0.36, y: 0.33), x: 0.494, y: -0.253)
-    static let cowboy = Wear(image: "wear-cowboy", width: 2.85, ratio: 0.53, anchor: UnitPoint(x: 0.5, y: 0.8), x: 0, y: -0.88, rides: .crown)
-    static let chef = Wear(image: "wear-chef", width: 2.25, ratio: 0.932, anchor: UnitPoint(x: 0.45, y: 0.9), x: 0, y: -0.8, rides: .crown)
-    static let pirate = Wear(image: "wear-pirate", width: 2.6, ratio: 0.543, anchor: UnitPoint(x: 0.5, y: 0.85), x: 0, y: -0.84, rides: .crown)
-    static let crown = Wear(image: "wear-crown", width: 1.8, ratio: 0.726, anchor: UnitPoint(x: 0.5, y: 0.9), x: 0, y: -0.86, rides: .crown)
-    static let party = Wear(image: "wear-party", width: 1.2, ratio: 1.538, anchor: UnitPoint(x: 0.5, y: 0.95), x: -0.03, y: -0.88, rides: .crown)
-    static let shades = Wear(image: "wear-shades", width: 2.3, ratio: 0.517, anchor: UnitPoint(x: 0.5, y: 0.5), x: 0.05, y: -0.19)
-    static let bow = Wear(image: "wear-bow", width: 0.44, ratio: 0.77, anchor: UnitPoint(x: 0.5, y: 0.5), x: 0.02, y: 0.345, rides: .body)
-    static let astro = Wear(image: "wear-astro", width: 2.95, ratio: 0.819, anchor: UnitPoint(x: 0.5, y: 0.55), x: -0.02, y: -0.58, rides: .helmet)
+    static let tophat = Wear(image: "wear-tophat", width: 1.661, ratio: 0.871, anchor: UnitPoint(x: 0.5, y: 0.84), x: -0.484, y: -0.966, rides: .crown)
+    static let monocle = Wear(image: "wear-monocle", width: 0.896, ratio: 1.382, anchor: UnitPoint(x: 0.42, y: 0.32), x: 0.404, y: -0.305)
+    static let cowboy = Wear(image: "wear-cowboy", width: 2.993, ratio: 0.453, anchor: UnitPoint(x: 0.5, y: 0.8), x: -0.097, y: -0.798, rides: .crown)
+    static let chef = Wear(image: "wear-chef", width: 2.404, ratio: 0.615, anchor: UnitPoint(x: 0.5, y: 0.93), x: -0.006, y: -0.815, rides: .crown)
+    static let pirate = Wear(image: "wear-pirate", width: 2.706, ratio: 0.473, anchor: UnitPoint(x: 0.5, y: 0.85), x: -0.078, y: -0.725, rides: .crown)
+    static let crown = Wear(image: "wear-crown", width: 1.888, ratio: 0.549, anchor: UnitPoint(x: 0.5, y: 0.92), x: -0.021, y: -0.742, rides: .crown)
+    static let party = Wear(image: "wear-party", width: 0.901, ratio: 1.26, anchor: UnitPoint(x: 0.62, y: 0.9), x: -0.6, y: -0.958, rides: .crown)
+    static let shades = Wear(image: "wear-shades", width: 2.063, ratio: 0.403, anchor: UnitPoint(x: 0.5, y: 0.5), x: -0.054, y: -0.247)
+    static let bow = Wear(image: "wear-bow", width: 0.671, ratio: 0.583, anchor: UnitPoint(x: 0.5, y: 0.5), x: 0.008, y: 0.455, rides: .body)
+    static let astro = Wear(image: "wear-astro", width: 2.235, ratio: 0.92, anchor: UnitPoint(x: 0.5, y: 0.49), x: -0.059, y: -0.521, rides: .helmet)
 
     /// A party hat beats what he chose, and a hundred days of life earn a crown when he chose nothing.
     static func worn(outfit: Outfit?, party: Bool, stage: Int) -> [Wear] {
