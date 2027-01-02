@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Second batch of vertical clips: short jokes that loop, each one idea, picture and sound in one pass.
+"""Second and third batch of vertical clips: short jokes that loop, each one idea, picture and sound in one pass.
 usage: clips2.py <dir with keyed frame folders> <app icon> <out dir> <clip name> [still times...]
 With still times it writes PNG stills instead of the film."""
 import sys, glob, subprocess, wave, pathlib, functools
@@ -174,6 +174,85 @@ def yawn(t):
     return img
 
 
+# Third batch: every clip speaks to the viewer in its first frame, as dont-scroll did (57% stayed, against 17% for new-year).
+
+def do_nothing(t):
+    left = max(0, 8 - t)
+    if t < 8:
+        img = stage(YELLOW, SAND, 1470)
+        put(img, "kfall", min(66, t * 8.2), 1250, W / 2, 620, 0.04 + 0.7 * left / 8)
+        if t < 3.2: say(img, 210, "Do nothing\nfor 8 seconds.", 112, INK)
+        elif t < 5.8: say(img, 210, "Good. That is what\neveryone else does.", 94, INK, t - 3.2)
+        else: say(img, 210, "Keep doing\nnothing.", 112, INK, t - 5.8)
+        say(img, 480, f"{int(np.ceil(left))}", 190, RED)
+        return img
+    u = t - 8; img = stage(NIGHT, FLOOR, 1470); put(img, "kfall", min(149, 66 + u * 46), 1250, W / 2, 620, 0.0)
+    say(img, 230, "Perfect.", 170, YELLOW, u - 0.2); say(img, 450, "You killed him.", 104, PALE, u - 1.5)
+    return img
+
+
+def pause(t):
+    left = max(0, 7 - t)
+    if t < 7:
+        img = stage(YELLOW, SAND); put(img, "knerv", 160 + t * 24, 1080, W / 2, 610, 0.03 + 0.5 * left / 7)
+        if t < 4: say(img, 210, "Pause this video.\nOr he dies.", 108, INK)
+        else: say(img, 210, "You are still\nwatching.", 108, INK, t - 4)
+        say(img, 480, f"{int(np.ceil(left))}", 190, RED)
+        return img
+    u = t - 7; img = stage(NIGHT, FLOOR); put(img, "kdead", 20 + u * 24, 1180, W / 2, 560, 0.0)
+    say(img, 230, "You had one button.", 92, PALE, u); say(img, 400, "He is still looking at you.", 66, YELLOW, u - 1.7)
+    return img
+
+
+READ = [(0.0, "Keep reading.\nIt keeps him awake."), (2.0, "If you stop,\nhe falls asleep."), (3.8, "So this sentence\nis for him."), (5.4, "This one too."), (6.6, "You are doing great."), (7.9, "He is so tired."), (9.1, "There is\nno more text.")]
+
+
+def keep_reading(t):
+    img = stage(NIGHT, FLOOR); k = max(i for i, (at, _) in enumerate(READ) if t >= at)
+    # While there is text he stands; then his eyes close and he goes.
+    if t < 9.1: put(img, "klow2", t * 15, 1180, W / 2 + 90, 620, 0.5 - t * 0.04)
+    elif t < 10.9: put(img, "kfall", 84 + (t - 9.1) * 12, 1180, W / 2, 620, 0.08)
+    else: put(img, "kfall", min(149, 106 + (t - 10.9) * 40), 1180, W / 2, 620, 0.0)
+    if t < 10.9: say(img, 250, READ[k][1], 92, PALE, 9 if k == 0 else t - READ[k][0])
+    else: say(img, 250, "Why did you stop?", 100, YELLOW, t - 10.9)
+    return img
+
+
+def staring(t):
+    img = stage(YELLOW, SAND); on = 1.6 <= t < 8.2
+    if t < 8.2: put(img, "kfine", 76 + 12 * abs((t + 1) % 2 - 1), 1560, W / 2, 560, 0.6)  # the part of the film where he does not blink
+    else: put(img, "kfine", min(38, 26 + (t - 8.2) * 15) if t < 9.4 else 38 + (t - 9.4) * 24, 1560, W / 2, 560, 0.6)
+    if t < 1.6: say(img, 210, "Staring contest.\nYou against Kevin.", 98, INK)
+    elif on:
+        say(img, 210, "Do not blink." if t < 5 else "Your eyes are dry.", 112, INK, t - (1.6 if t < 5 else 5)); say(img, 370, f"{t - 1.6:.1f}", 150, RED)
+    elif t < 9.4: say(img, 210, "...", 150, INK, t - 8.2)
+    else: say(img, 210, "He blinked. You win.", 98, INK, t - 9.4); say(img, 370, "He has never won anything.", 68, RED, t - 10.9)
+    return img
+
+
+def behind_you(t):
+    img = stage(NIGHT, FLOOR)
+    f = (34 if t < 2.2 else 30 + (t - 2.2) * 5) if t < 4.2 else 100 + (t - 4.2) * 9 if t < 6.2 else 190 + (t - 6.2) * 5 if t < 8.6 else 325 + (t - 8.6) * 9
+    put(img, "knerv", f, 1180, W / 2, 590, 0.5)
+    if t < 2.2: say(img, 230, "Do not turn around.\nKevin is checking.", 94, PALE)
+    elif t < 4.2: say(img, 230, "Right side: clear.", 112, PALE, t - 2.2)
+    elif t < 6.2: say(img, 230, "Left side: clear.", 112, PALE, t - 4.2)
+    elif t < 8.6: say(img, 230, "Oh.", 200, RED, t - 6.2)
+    else: say(img, 230, "It is your homework.", 94, YELLOW, t - 8.6)
+    return img
+
+
+def sound_on(t):
+    img = stage(NIGHT, FLOOR, 1470); slow = t > 5.2
+    put(img, "kcrit", 60 + t * (12 if slow else 24), 1150, W / 2 - 40, 640, max(0.05, 0.3 - t * 0.03))
+    if t < 2.6: say(img, 230, "Turn your sound on.\nListen to him.", 94, PALE)
+    elif t < 5.2: say(img, 230, "That is his heart.", 110, PALE, t - 2.6)
+    elif t < 8: say(img, 230, "It is getting slower.", 102, PALE, t - 5.2)
+    elif t < 9.6: pass
+    else: say(img, 230, "Just kidding.\nHe runs on a battery.", 88, YELLOW, t - 9.6)
+    return img
+
+
 def tone(hz, length, decay, gain, end=None):
     t = np.arange(int(length * R)) / R; f = hz + ((end or hz) - hz) * t / length
     return np.sin(2 * np.pi * np.cumsum(f) / R) * np.minimum(1, t / 0.005) * np.exp(-t * decay) * np.minimum(1, (length - t) / 0.02) * gain
@@ -193,6 +272,12 @@ CLIPS = {
     "one-percent": (one_percent, 5.6, "One Kevin for the whole world.\nHe lives on your presses.", every("alarm", 0, 2.4, 0.42) + [(2.6, "thud")] + every("beat", 3.2, 5.4, 1.0)),
     "job": (job, 9.8, "One Kevin for the whole world.\nYour shift starts now.", [(0, "thud")] + [(a, "pop") for a, _ in JOB] + [(7.2, "ding")]),
     "yawn": (yawn, 10.0, "One Kevin for the whole world.\nKeep him awake.", [(0, "thud"), (2.4, "pop"), (7, "ding"), (7.8, "pop")] + every("tick", 0.8, 2.4, 0.8)),
+    "do-nothing": (do_nothing, 11.4, "One Kevin for the whole world.\nDo something.", [(0, "thud"), (3.2, "pop"), (5.8, "pop")] + every("tick", 1, 8, 1) + [(8.9, "thud"), (9.5, "pop")]),
+    "pause": (pause, 10.8, "One Kevin for the whole world.\nHere is a better button.", [(0, "thud"), (4, "pop")] + every("tick", 1, 7, 1) + every("beat", 4.5, 7, 0.6) + [(7, "thud"), (8.7, "pop")]),
+    "keep-reading": (keep_reading, 13.2, "One Kevin for the whole world.\nKeep him awake.", [(a, "pop") for a, _ in READ] + [(11.6, "thud")]),
+    "staring": (staring, 13.0, "One Kevin for the whole world.\nKeep an eye on him.", [(0, "thud"), (1.6, "ding"), (5, "pop"), (9.4, "charge"), (10.9, "pop")] + every("tick", 2.6, 8.2, 1)),
+    "behind-you": (behind_you, 10.8, "One Kevin for the whole world.\nWatch his back too.", [(0, "thud"), (2.2, "pop"), (4.2, "pop"), (6.2, "thud"), (8.6, "ding")] + every("beat", 0.9, 6, 1.0) + every("beat", 6.9, 8.4, 0.5)),
+    "sound-on": (sound_on, 12.0, "One Kevin for the whole world.\nKeep him charged.", every("beat", 0.2, 5.2, 0.8) + [(6.0, "beat"), (7.4, "beat"), (9.6, "ding")]),
 }
 END = 2.4
 draw, joke, line, events = CLIPS[name]
